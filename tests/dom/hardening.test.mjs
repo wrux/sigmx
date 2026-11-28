@@ -260,6 +260,19 @@ test('requests: header names are case-insensitive, non-submit buttons are not su
   assert.deepEqual(fetches, [], 'an invalid form sends nothing and announces nothing');
 });
 
+test('requests: an invalid form fires `invalid` once per attempt, not once to check and again to report', async (t) => {
+  mockFetch(t, () => new native.Response(null, { status: 204 }));
+  const { render } = app(t);
+  const el = await render(
+    '<form><input name="q" required><button id="b" type="button" data-on:click="@post(\'/f\', { contentType: \'form\' })"></button></form>',
+  );
+  let invalid = 0;
+  el.querySelector('input').addEventListener('invalid', () => invalid++);
+  await click(el.querySelector('#b'));
+  await tick(20);
+  assert.equal(invalid, 1);
+});
+
 test('requests: the finished event and the returned promise carry the final response', async (t) => {
   mockFetch(t, () => new native.Response(null, { status: 204 }));
   const { $, render } = app(t);

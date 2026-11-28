@@ -14,9 +14,12 @@ export const boost = dir('boost', 10, (ctx) => {
   let current = path();
   // Without `evt` (a history traversal) the page is fetched but no entry is pushed.
   const go = (url: { href: string }, evt?: Event, form?: HTMLFormElement, method = 'get') => {
-    evt?.preventDefault();
-    const p = runtime.call(method, { ...ctx, el: form ?? el, evt }, [url.href, { contentType: form && 'form' }]);
-    Promise.resolve(p).then((r) => {
+    // A history traversal has already moved the address: remember it before fetching.
+    if (evt) evt.preventDefault();
+    else current = path();
+    Promise.resolve(
+      runtime.call(method, { ...ctx, el: form ?? el, evt }, [url.href, { contentType: form && 'form' }]),
+    ).then((r) => {
       if (!evt) return;
       // The address becomes the final URL: redirects are followed, GET forms carry their fields.
       const next = new URL(r && (r.redirected || (form && method === 'get')) ? r.url : url.href);
@@ -53,10 +56,6 @@ export const boost = dir('boost', 10, (ctx) => {
     if (!e.defaultPrevented && !form.target && method !== 'dialog' && url.origin === loc.origin)
       go(url, e, form, method === 'post' ? 'post' : 'get');
   });
-  listen(window, 'popstate', () => {
-    const now = path();
-    if (now === current) return; // a hash change: nothing to fetch
-    current = now;
-    go(loc);
-  });
+  // The same path is a hash change: nothing to fetch.
+  listen(window, 'popstate', () => path() !== current && go(loc));
 });

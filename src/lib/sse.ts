@@ -37,10 +37,10 @@ export const readEvents = async (
     sep.lastIndex = buffer.length - 3;
     if (done) return parseBlock(buffer, state, onEvent);
     buffer += value;
-    for (let m = sep.exec(buffer); m; m = sep.exec(buffer)) {
+    // biome-ignore lint/suspicious/noAssignInExpressions: the smallest form of an exec loop that resets lastIndex
+    for (let m: RegExpExecArray | null; (m = sep.exec(buffer)); sep.lastIndex = 0) {
       parseBlock(buffer.slice(0, m.index), state, onEvent);
       buffer = buffer.slice(m.index + m[0].length);
-      sep.lastIndex = 0;
     }
   }
 };

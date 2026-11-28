@@ -37,7 +37,7 @@ export const applyElements = srv('patch-elements', (runtime, { elements = '', se
   if (selector)
     for (const t of document.querySelectorAll(selector)) {
       const c = parsed.cloneNode(true) as DocumentFragment;
-      mode === 'remove' ? t.remove() : patch(t, [...c.childNodes], c);
+      patch(t, [...c.childNodes], c); // `remove` ignores the nodes it is given
     }
   else {
     if (!swap) throw new Error(`mode "${mode}" needs a selector`);

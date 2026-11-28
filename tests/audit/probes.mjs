@@ -745,7 +745,10 @@ gone('requests', 'GET streams pause while the tab is hidden', async (h) => {
 probe('requests', 'contentType form posts urlencoded fields and respects validity', async (h) => {
   const calls = h.mockFetch(() => h.json({}));
   h.app();
-  h.stub(HTMLFormElement.prototype, 'reportValidity', () => false);
+  // reportValidity is what decides; the stub only keeps it quiet.
+  h.stub(HTMLFormElement.prototype, 'reportValidity', function () {
+    return this.checkValidity();
+  });
   const el = await h.render(
     '<form data-on:submit="@post(\'/form\', { contentType: \'form\' })"><input name="q" value="v" required></form>',
   );

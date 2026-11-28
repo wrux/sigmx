@@ -212,8 +212,9 @@ test('contentType form posts urlencoded fields, appends them to GET queries, and
   const original = HTMLFormElement.prototype.reportValidity;
   t.after(() => (HTMLFormElement.prototype.reportValidity = original));
   HTMLFormElement.prototype.reportValidity = function () {
-    reported.push(this.id);
-    return false;
+    const ok = this.checkValidity();
+    if (!ok) reported.push(this.id);
+    return ok;
   };
   const el = await render(
     '<div><form id="f" data-on:submit="@post(\'/api/form\', { contentType: \'form\' })"><input name="email" value="a@b"><input name="tag" value="x"><button type="submit"></button></form>' +

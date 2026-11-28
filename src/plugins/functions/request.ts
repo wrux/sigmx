@@ -25,121 +25,121 @@ export type RequestResult = { url: string; status: number; redirected: boolean }
 const inflight = new Map<string, AbortController>();
 let seq = 0;
 
-const send = async (name: string, ctx: ActionCtx, url: string, o: RequestOptions = {}): Promise<RequestResult> => {
-  const { el, evt, store, runtime, error } = ctx;
-  if (!url) throw error(`@${name} needs a URL`);
-  const method = name.toUpperCase();
-  const u = new URL(url, location.href);
-  const query = u.searchParams;
-  const key = `${method} ${u.href}`; // resolved, before any signals are appended
-  const hasBody = name[0] === 'p'; // post, put and patch carry a body; get and delete carry a query
-  const headers = new Headers({ Accept: 'text/event-stream, text/html, application/json', 'Sigmx-Request': 'true' });
-  let body: BodyInit | undefined;
-  if (o.contentType !== 'form') {
-    const json = JSON.stringify(o.payload ?? untracked(() => store.snapshot(o.filter ?? { exclude: /(^|\.)_/ })));
-    if (hasBody) {
-      body = json;
-      headers.set('Content-Type', 'application/json');
-    } else query.set('sigmx', json);
-  } else {
-    const form = (o.selector ? document.querySelector(o.selector) : el.closest('form')) as HTMLFormElement | null;
-    if (!form) throw error('no form found', { selector: o.selector });
-    if (!form.noValidate && !form.checkValidity()) return void form.reportValidity();
-    // Only a real submit button may be the submitter; FormData throws for anything else.
-    const submitter =
-      (evt as SubmitEvent | undefined)?.submitter ??
-      (el instanceof HTMLButtonElement && el.form === form && el.type === 'submit' ? el : null);
-    const fd = new FormData(form, submitter);
-    const params = new URLSearchParams(fd as unknown as Record<string, string>);
-    if (!hasBody) for (const [k, v] of params) query.append(k, v);
-    else if (form.enctype === 'multipart/form-data') body = fd;
-    else body = params; // fetch labels it application/x-www-form-urlencoded
-  }
-  // The caller's headers go on last, so they replace a default whatever case they are written in.
-  for (const [k, v] of new Headers(o.headers)) headers.set(k, v);
-
-  const ac = new AbortController();
-  const signal = ac.signal;
-  if (o.abort !== 'none') {
-    inflight.get(key)?.abort();
-    inflight.set(key, ac);
-  }
-  const forget = ctx.cleanup(() => ac.abort());
-  const rid = ++seq;
-  const emit = (type: string, extra?: object) => runtime.emit('fetch', { el, type, method, url, rid, ...extra });
-  const retry = { attempts: 5, interval: 1000, factor: 2, max: 30_000, ...o.retry };
-  let attempt = 0;
-  let wait = retry.interval;
-  let lastId: string | undefined;
-  let last: RequestResult;
-  // Set while a response is being applied: what throws then is the page's problem, not the network's.
-  let applying = 0;
-
-  emit('started');
-  try {
-    while (!signal.aborted) {
-      if (lastId) headers.set('Last-Event-ID', lastId);
-      try {
-        const res = await fetch(u.href, { method, headers, body, signal });
-        last = { url: res.url, status: res.status, redirected: res.redirected };
-        const ct = `${res.headers.get('content-type')}`;
-        if (!res.ok) {
-          emit('error', { status: res.status });
-          if (!retry.onStatusError) break;
-        } else if (!res.body) break;
-        else if (ct.includes('text/event-stream')) {
-          attempt = 0;
-          wait = retry.interval;
-          await readEvents(res.body, (e) => {
-            lastId = e.id ?? lastId;
-            if (e.retry) wait = retry.interval = e.retry;
-            applying = 1;
-            route(runtime, el, e);
-            applying = 0;
-          });
-          if (!o.reconnect) break;
-        } else {
-          const text = await res.text();
-          // Response headers `sigmx-<name>` become camel-cased fields of the event: selector, mode, onlyIfMissing.
-          const data: Record<string, string> = {};
-          for (const [k, v] of res.headers) if (k.startsWith('sigmx-')) data[camel(k.slice(6))] = v;
-          applying = 1;
-          if (ct.includes('text/html')) runtime.handle('patch-elements', { ...data, elements: text });
-          else if (ct.includes('application/json')) {
-            // A JSON reply must be JSON: `patch-signals` evaluates anything else as an object literal,
-            // which is for event streams you write yourself, never for a body that merely failed to parse.
-            JSON.parse(text);
-            runtime.handle('patch-signals', { ...data, signals: text });
-          }
-          break;
-        }
-      } catch (e) {
-        if (signal.aborted) break;
-        if (applying) throw e;
-      }
-      // A network error, a status error with `onStatusError`, or a stream that closed with `reconnect`.
-      if (attempt++ >= retry.attempts) throw new Error('retries exhausted');
-      // Resolves after `wait`, or as soon as the request aborts; a timer left behind by an abort resolves nothing.
-      await new Promise((resolve) => {
-        setTimeout(resolve, wait);
-        signal.onabort = resolve;
-      });
-      wait = Math.min(wait * retry.factor, retry.max);
+/** One verb: `name` is the lower-case method; post, put and patch carry a body. */
+const make = (name: string) =>
+  act(name, async (ctx: ActionCtx, url: string, o: RequestOptions = {}): Promise<RequestResult> => {
+    const { el, evt, store, runtime, error } = ctx;
+    if (!url) throw error(`@${name} needs a URL`);
+    const method = name.toUpperCase();
+    const u = new URL(url, location.href);
+    const query = u.searchParams;
+    const key = method + u.href; // resolved, before any signals are appended
+    const hasBody = name[0] === 'p'; // post, put and patch carry a body; get and delete carry a query
+    const headers = new Headers({ Accept: 'text/event-stream, text/html, application/json', 'Sigmx-Request': 'true' });
+    let body: BodyInit | undefined;
+    if (o.contentType !== 'form') {
+      const json = JSON.stringify(o.payload ?? untracked(() => store.snapshot(o.filter ?? { exclude: /(^|\.)_/ })));
+      if (hasBody) {
+        body = json;
+        headers.set('Content-Type', 'application/json');
+      } else query.set('sigmx', json);
+    } else {
+      const form = (o.selector ? document.querySelector(o.selector) : el.closest('form')) as HTMLFormElement | null;
+      if (!form) throw error('no form found', { selector: o.selector });
+      // reportValidity fires `invalid` once and shows the messages; checking first would fire it twice.
+      if (!form.noValidate && !form.reportValidity()) return;
+      // Only a real submit button may be the submitter; FormData throws for anything else.
+      const submitter =
+        (evt as SubmitEvent | undefined)?.submitter ??
+        (el instanceof HTMLButtonElement && el.form === form && el.type === 'submit' ? el : null);
+      const fd = new FormData(form, submitter);
+      const params = new URLSearchParams(fd as unknown as Record<string, string>);
+      if (!hasBody) for (const [k, v] of params) query.append(k, v);
+      else if (form.enctype === 'multipart/form-data') body = fd;
+      else body = params; // fetch labels it application/x-www-form-urlencoded
     }
-    return last;
-  } catch (e: any) {
-    const message = e?.message;
-    emit('error', { message });
-    throw error(`${method} ${url}: ${message ?? e}`);
-  } finally {
-    ac.abort(); // releases a still-open body and any pending backoff
-    forget();
-    emit('finished', last);
-    if (inflight.get(key) === ac) inflight.delete(key);
-  }
-};
+    // The caller's headers go on last, so they replace a default whatever case they are written in.
+    for (const [k, v] of new Headers(o.headers)) headers.set(k, v);
 
-const make = (name: string) => act(name, (ctx, url: string, o?: RequestOptions) => send(name, ctx, url, o));
+    const ac = new AbortController();
+    const signal = ac.signal;
+    if (o.abort !== 'none') {
+      inflight.get(key)?.abort();
+      inflight.set(key, ac);
+    }
+    const forget = ctx.cleanup(() => ac.abort());
+    const rid = ++seq;
+    const emit = (type: string, extra?: object) => runtime.emit('fetch', { el, type, method, url, rid, ...extra });
+    const retry = { attempts: 5, interval: 1000, factor: 2, max: 30_000, ...o.retry };
+    let attempt = 0;
+    let wait = retry.interval;
+    let last: RequestResult;
+    // Set while a response is being applied: what throws then is the page's problem, not the network's.
+    let applying = 0;
+
+    emit('started');
+    try {
+      while (!signal.aborted) {
+        try {
+          const res = await fetch(u.href, { method, headers, body, signal });
+          last = { url: res.url, status: res.status, redirected: res.redirected };
+          const ct = `${res.headers.get('content-type')}`;
+          if (!res.ok) {
+            emit('error', { status: res.status });
+            if (!retry.onStatusError) break;
+          } else if (!res.body) break;
+          else if (ct.includes('text/event-stream')) {
+            attempt = 0;
+            wait = retry.interval;
+            await readEvents(res.body, (e) => {
+              // Sent on every later attempt; `headers` outlives the stream, so an empty id keeps the last one.
+              if (e.id) headers.set('Last-Event-ID', e.id);
+              if (e.retry) wait = retry.interval = e.retry;
+              applying = 1;
+              route(runtime, el, e);
+              applying = 0;
+            });
+            if (!o.reconnect) break;
+          } else {
+            const text = await res.text();
+            // Response headers `sigmx-<name>` become camel-cased fields of the event: selector, mode, onlyIfMissing.
+            const data: Record<string, string> = {};
+            for (const [k, v] of res.headers) if (k.startsWith('sigmx-')) data[camel(k.slice(6))] = v;
+            applying = 1;
+            if (ct.includes('text/html')) runtime.handle('patch-elements', { ...data, elements: text });
+            else if (ct.includes('application/json')) {
+              // A JSON reply must be JSON: `patch-signals` evaluates anything else as an object literal,
+              // which is for event streams you write yourself, never for a body that merely failed to parse.
+              JSON.parse(text);
+              runtime.handle('patch-signals', { ...data, signals: text });
+            }
+            break;
+          }
+        } catch (e) {
+          if (signal.aborted) break;
+          if (applying) throw e;
+        }
+        // A network error, a status error with `onStatusError`, or a stream that closed with `reconnect`.
+        if (attempt++ >= retry.attempts) throw new Error('retries exhausted');
+        // Resolves after `wait`, or as soon as the request aborts; a timer left behind by an abort resolves nothing.
+        await new Promise((resolve) => {
+          setTimeout(resolve, wait);
+          signal.onabort = resolve;
+        });
+        wait = Math.min(wait * retry.factor, retry.max);
+      }
+      return last;
+    } catch (e: any) {
+      const message = e?.message;
+      emit('error', { message });
+      throw error(`${method} ${url}: ${message ?? e}`);
+    } finally {
+      ac.abort(); // releases a still-open body and any pending backoff
+      forget();
+      emit('finished', last);
+      if (inflight.get(key) === ac) inflight.delete(key);
+    }
+  });
 
 // Marked pure so a bundle that imports one verb does not keep the other four.
 /** `@get(url, options)`: signals travel in the `sigmx` query parameter. */
