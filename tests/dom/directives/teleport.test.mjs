@@ -15,5 +15,5 @@ test('teleport moves the element and reports a missing target', async (t) => {
   assert.equal(target.children[1].id, 'a');
   assert.equal(target.children[2].id, 'b');
   assert.equal(stage.querySelectorAll('p').length, 1);
-  assert.match(errors.at(-1).message, /: 14 #nope$/);
+  assert.match(errors.at(-1).message, /: 14$/);
 });

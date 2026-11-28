@@ -29,7 +29,7 @@ let seq = 0;
 const make = (name: string) =>
   act(name, async (ctx: ActionCtx, url: string, o: RequestOptions = {}): Promise<RequestResult> => {
     const { el, evt, store, runtime, error } = ctx;
-    if (!url) throw error(`11 ${name}`); // the request needs a URL
+    if (!url) throw error('11'); // the request needs a URL
     const method = name.toUpperCase();
     const u = new URL(url, location.href);
     const query = u.searchParams;
@@ -130,9 +130,8 @@ const make = (name: string) =>
       }
       return last;
     } catch (e: any) {
-      const message = e?.message;
-      emit('error', { message });
-      throw error(`10 ${method} ${url} ${message ?? e}`); // the request failed
+      emit('error', { message: e?.message }); // the reason travels on the event, not in the error
+      throw error('10'); // the request failed
     } finally {
       ac.abort(); // releases a still-open body and any pending backoff
       forget();

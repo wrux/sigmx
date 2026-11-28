@@ -111,7 +111,7 @@ test('recase keeps leading underscores, knows all four styles, rejects unknown o
   assert.equal(recase('user.first-name', 'camel'), 'user.firstName');
   assert.equal(recase('first-name', 'snake'), 'first_name');
   assert.equal(recase('first-name', 'pascal'), 'FirstName');
-  assert.throws(() => recase('x', 'shouty'), /Error: 3 shouty$/);
+  assert.throws(() => recase('x', 'shouty'), /Error: 3$/);
 });
 
 test('merge respects ifMissing and computed leaves even when the patch value is an object', () => {

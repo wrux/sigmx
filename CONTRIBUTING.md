@@ -44,7 +44,7 @@ Every file under `src/plugins` needs a DOM test of the same name under `tests/do
 - Plugin arguments are append-only: precompiled expression tables are keyed by source text, so a plugin that gains an argument must keep the existing ones in place.
 - A directive whose value is text rather than an expression sets `literal: true`; the runtime gives it `__dynamic` for free.
 
-- Errors thrown in client code are numeric codes plus detail (``throw error(`14 ${selector}`)``), with a comment saying what the code means. A new error takes the next free number and a row in the table in `website/src/content/docs/guides/errors.md`.
+- Errors thrown in client code are bare numeric codes (`throw error('14')`), with a comment saying what the code means. A new error takes the next free number and a row in the table in `website/src/content/docs/guides/errors.md`.
 
 Document the plugin on its reference page under `website/src/content/docs/reference/` with a live demo for each modifier.
 

@@ -46,7 +46,7 @@ The definition says what the directive accepts:
 | `literal` | `true` when the value is plain text (a selector, a mask, a duration) rather than an expression; `__dynamic` then opts an attribute back into evaluation |
 | `args` | extra names the expression may reference, in the order you pass them to `evaluate` |
 
-The runtime checks `key` and `value` before calling `mount` and reports `data-x: 5 required key` or `data-x: 5 forbidden value` through `onError` (see [error codes](/guides/errors/#error-codes)), so `mount` can assume the contract holds.
+The runtime checks `key` and `value` before calling `mount` and reports `data-x: 5` through `onError` (see [error codes](/guides/errors/#error-codes)), so `mount` can assume the contract holds.
 
 ## The context
 

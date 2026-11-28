@@ -5,7 +5,7 @@ import { dir } from '../def.js';
 export const removeMe = dir('remove-me', 34, ({ el, evaluate, value, error }) => {
   const delay = value ? String(evaluate()) : ''; // a literal delay, or an expression with `__dynamic`
   const ms = delay ? toMs([delay], -1) : 0;
-  if (ms < 0) throw error(`15 ${delay}`); // unparsable delay
+  if (ms < 0) throw error('15'); // unparsable delay
   const t = setTimeout(() => el.remove(), ms);
   return () => clearTimeout(t);
 });

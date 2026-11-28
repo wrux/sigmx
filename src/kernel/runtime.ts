@@ -62,7 +62,7 @@ export const createRuntime = (options: RuntimeOptions): Sigmx => {
     emit: (type, detail) => document.dispatchEvent(new CustomEvent(`sigmx-${type}`, { detail })),
     call: (name, ctx, args) => {
       const a = runtime.actions[name];
-      if (!a) throw ctx.error(`4 ${name}`); // unknown action
+      if (!a) throw ctx.error('4'); // unknown action
       return a.call(ctx, ...args);
     },
     eventPrefixes,
@@ -188,7 +188,7 @@ export const createRuntime = (options: RuntimeOptions): Sigmx => {
       // Contract checks: a keyed directive without a key would otherwise write to the path ''.
       for (const k of ['key', 'value'] as const) {
         const rule = plugin[k];
-        if (rule && (rule === 'required') === !ctx[k]) throw error(`5 ${rule} ${k}`); // e.g. `5 required key`: the key or value contract is broken
+        if (rule && (rule === 'required') === !ctx[k]) throw error('5'); // the key or value contract is broken
       }
       const r: unknown = plugin.mount(ctx);
       if (typeof r === 'function') cleanup(r as () => void);

@@ -170,7 +170,7 @@ test('an exception while applying a response is reported once and not retried', 
   await until(() => errors.length === 1);
   await tick(30);
   assert.equal(calls.length, 1, 'no retry for a handler error');
-  assert.match(errors[0].message, /GET \/api\/bad-mode/);
+  assert.match(errors[0].message, /: 10$/);
 });
 
 test('a second request to the same URL aborts the first unless abort is none; unmount aborts too', async (t) => {
@@ -257,7 +257,7 @@ test('a missing URL is an error; requests made inside an attribute are cleaned u
   const { render, errors } = app(t);
   const el = await render('<button data-on:click="@get(\'\')"></button>');
   await click(el);
-  assert.match(errors.at(-1).message, /: 11 get$/);
+  assert.match(errors.at(-1).message, /: 11$/);
 });
 
 test('@delete sends signals in the query like GET, without a body', async (t) => {

@@ -43,7 +43,7 @@ test('patch-elements rejects a selector-less non-outer mode and ignores missing 
   const { sigmx, render } = app(t);
   await render('<div></div>');
   assert.throws(() => handle(sigmx, 'patch-elements', { mode: 'sideways', elements: '<p></p>' }));
-  assert.throws(() => handle(sigmx, 'patch-elements', { mode: 'append', elements: '<p></p>' }), /Error: 13 append$/);
+  assert.throws(() => handle(sigmx, 'patch-elements', { mode: 'append', elements: '<p></p>' }), /Error: 13$/);
   handle(sigmx, 'patch-elements', { elements: '<p id="missing"></p>' });
   handle(sigmx, 'patch-elements', { selector: '#nope', mode: 'inner', elements: '<p></p>' });
 });
