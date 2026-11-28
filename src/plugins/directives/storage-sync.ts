@@ -9,8 +9,7 @@ export const persist = dir('persist', 0, ({ key, value, evaluate, store, effect 
   const name = key || 'sigmx';
   const filter = value ? evaluate() : undefined;
   try {
-    const saved = localStorage.getItem(name);
-    if (saved) store.merge(JSON.parse(saved));
+    store.merge(JSON.parse(localStorage.getItem(name) as string)); // nothing saved parses to null, which merges nothing
   } catch {} // corrupted or blocked storage: start from the declared defaults
   effect(() => {
     try {

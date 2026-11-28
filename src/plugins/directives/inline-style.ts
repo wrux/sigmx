@@ -16,6 +16,6 @@ export const style = dir('style', 4, ({ el, key, evaluate, effect }) => {
     for (const prop in map) put(prop.startsWith('--') ? prop : kebab(prop), map[prop]);
   });
   return () => {
-    for (const [prop, v] of original) css.setProperty(prop, v);
+    for (const prop of original.keys()) put(prop, ''); // '' puts the original back
   };
 });

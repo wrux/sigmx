@@ -1,8 +1,8 @@
 import type { Ctx } from '../../kernel/contracts.js';
 import { dir } from '../def.js';
 
-/** Typed as an input; the other kinds of element are told apart below. */
-type Field = Ctx & { el: HTMLInputElement };
+/** Typed as an input (plus a select's options); the other kinds of element are told apart below. */
+type Field = Ctx & { el: HTMLInputElement & Pick<HTMLSelectElement, 'options' | 'selectedOptions'> };
 
 const str = (v: unknown) => String(v ?? '');
 
@@ -15,7 +15,7 @@ export const bind = dir('bind', 0, ({ el, key, value, cased, mods, store, listen
   const path = key ? cased() : value.trim();
   const current = () => store.get(path);
   const asNumber = (s: string) => (typeof current() === 'number' ? +s : s);
-  const type = el instanceof HTMLInputElement ? el.type : '';
+  const type = el.localName === 'input' && el.type;
   // Defaults: a field with `el.value`, synced on `input`.
   let events = ['input'];
   let read = (): unknown => el.value;
@@ -26,15 +26,17 @@ export const bind = dir('bind', 0, ({ el, key, value, cased, mods, store, listen
   let write = valued;
 
   if (type === 'checkbox') {
-    const own = el.hasAttribute('value') && el.value !== 'on';
+    const own = el.value !== 'on';
     read = () => {
       const cur = current();
-      if (Array.isArray(cur)) {
-        const set = new Set(cur);
-        el.checked ? set.add(el.value) : set.delete(el.value);
-        return [...set];
-      }
-      return own ? (el.checked ? el.value : '') : el.checked;
+      // A group adds or drops its own value; Set keeps the order and drops duplicates.
+      return Array.isArray(cur)
+        ? [...new Set(el.checked ? [...cur, el.value] : cur.filter((x) => x !== el.value))]
+        : own
+          ? el.checked
+            ? el.value
+            : ''
+          : el.checked;
     };
     write = (v) => {
       el.checked = Array.isArray(v) ? v.includes(el.value) : own ? v === el.value : !!v;
@@ -48,21 +50,26 @@ export const bind = dir('bind', 0, ({ el, key, value, cased, mods, store, listen
   } else if (type === 'file') {
     return listen(el, 'change', () =>
       Promise.all(
-        [...(el.files ?? [])].map(
+        [...(el.files as FileList)].map(
           (f) =>
             new Promise((resolve) => {
               const r = new FileReader();
               r.onloadend = () =>
-                resolve({ name: f.name, type: f.type, size: f.size, contents: String(r.result).split(',')[1] ?? '' });
+                resolve({
+                  name: f.name,
+                  type: f.type,
+                  size: f.size,
+                  contents: (r.result as string | null)?.split(',')[1] ?? '',
+                });
               r.readAsDataURL(f);
             }),
         ),
       ).then((files) => store.set(path, files)),
     );
-  } else if (type === 'number' || type === 'range') read = () => (el.value === '' ? '' : +el.value);
+  } else if (type === 'number' || type === 'range') read = () => el.value && +el.value;
   else if (type) {
     // any other input keeps the defaults
-  } else if (el instanceof HTMLSelectElement) {
+  } else if (el.localName === 'select') {
     events = ['change'];
     read = () => (el.multiple ? [...el.selectedOptions].map((o) => asNumber(o.value)) : asNumber(el.value));
     write = (v) => {
@@ -78,7 +85,7 @@ export const bind = dir('bind', 0, ({ el, key, value, cased, mods, store, listen
 
   if (!store.has(path)) {
     const initial = read();
-    if (initial !== undefined && initial !== '') store.set(path, initial);
+    if (initial !== '') store.set(path, initial); // undefined and null (nothing to seed) set nothing
   }
   const sync = () => store.set(path, read());
   for (const t of [...(mods.get('event') ?? events), 'sigmx-prop-change']) listen(el, t, sync);

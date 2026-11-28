@@ -9,11 +9,11 @@ export const applyMask = (mask: string, raw: string): string => {
   let i = 0;
   for (const m of mask) {
     const slot = slots[m];
-    if (slot) while (i < raw.length && !slot.test(raw[i])) i++;
-    if (i >= raw.length) break;
+    while (slot && raw[i] && !slot.test(raw[i])) i++;
+    if (!raw[i]) break;
     if (slot) out += raw[i++];
     else {
-      out += m;
+      out += m; // a literal is written, and the user's own copy of it skipped
       if (raw[i] === m) i++;
     }
   }
