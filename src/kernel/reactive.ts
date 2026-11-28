@@ -49,9 +49,8 @@ const release = (t: Tracker): void => {
   t._deps.clear();
 };
 
-/** Drop `t`'s subscriptions, then run `fn` with `t` as the active tracker so its reads re-subscribe. */
-const capture = <R>(t: Tracker, fn: () => R): R => {
-  release(t);
+/** Run `fn` with `t` as the active tracker (none: reads subscribe nothing). */
+const tracking = <R>(t: Tracker | undefined, fn: () => R): R => {
   const prev = active;
   active = t;
   try {
@@ -59,6 +58,12 @@ const capture = <R>(t: Tracker, fn: () => R): R => {
   } finally {
     active = prev;
   }
+};
+
+/** Drop `t`'s subscriptions, then run `fn` with `t` as the active tracker so its reads re-subscribe. */
+const capture = <R>(t: Tracker, fn: () => R): R => {
+  release(t);
+  return tracking(t, fn);
 };
 
 /** True when `t` has never run or any dependency's version moved since. Refreshes computeds on the way. */
@@ -170,13 +175,10 @@ class Effect implements Tracker {
 export const signal = <T>(value: T): Signal<T> => new Signal(value);
 export const computed = <T>(fn: () => T): Computed<T> => new Computed(fn);
 
-/**
- * Run `fn` now and again whenever a signal it read changes. Effects created inside another
- * effect are disposed when the parent re-runs. Returns a disposer.
- */
-export const effect = (fn: () => void, onError?: (e: unknown) => void): (() => void) => {
+/** Create, run and return the disposer of an effect, owned by `parent` when there is one. */
+const make = (fn: () => void, onError?: (e: unknown) => void, parent?: Effect): (() => void) => {
   const e = new Effect(fn, onError);
-  owner?._kids.add(e);
+  parent?._kids.add(e);
   try {
     e._exec();
     flush();
@@ -188,18 +190,16 @@ export const effect = (fn: () => void, onError?: (e: unknown) => void): (() => v
 };
 
 /**
+ * Run `fn` now and again whenever a signal it read changes. Effects created inside another
+ * effect are disposed when the parent re-runs. Returns a disposer.
+ */
+export const effect = (fn: () => void, onError?: (e: unknown) => void): (() => void) => make(fn, onError, owner);
+
+/**
  * Like `effect`, but never owned by the effect that happens to be running: for long-lived effects
  * such as mounted attributes, which must not die when an unrelated parent effect re-runs.
  */
-export const rootEffect = (fn: () => void, onError?: (e: unknown) => void): (() => void) => {
-  const prev = owner;
-  owner = undefined;
-  try {
-    return effect(fn, onError);
-  } finally {
-    owner = prev;
-  }
-};
+export const rootEffect = (fn: () => void, onError?: (e: unknown) => void): (() => void) => make(fn, onError);
 
 export const batch = <R>(fn: () => R): R => {
   depth++;
@@ -211,15 +211,7 @@ export const batch = <R>(fn: () => R): R => {
   }
 };
 
-export const untracked = <R>(fn: () => R): R => {
-  const prev = active;
-  active = undefined;
-  try {
-    return fn();
-  } finally {
-    active = prev;
-  }
-};
+export const untracked = <R>(fn: () => R): R => tracking(undefined, fn);
 
 export const onSettled = (fn: () => void): (() => void) => {
   settled.add(fn);
@@ -229,8 +221,7 @@ export const onSettled = (fn: () => void): (() => void) => {
 export const flush = (): void => {
   if (flushing || depth) return;
   flushing = true;
-  let thrown: unknown;
-  let failed = false;
+  let thrown: [unknown] | undefined; // boxed: an effect may throw undefined
   try {
     let guard = 0;
     // A Set iterates in insertion order and visits what is added on the way, so this drains the queue.
@@ -246,15 +237,12 @@ export const flush = (): void => {
         e._exec();
       } catch (err) {
         // One throwing effect (no onError) must not starve the others; rethrow after the flush.
-        if (!failed) {
-          failed = true;
-          thrown = err;
-        }
+        thrown ??= [err];
       }
     }
   } finally {
     flushing = false;
   }
   for (const fn of settled) fn();
-  if (failed) throw thrown;
+  if (thrown) throw thrown[0];
 };

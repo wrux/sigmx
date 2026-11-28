@@ -1,21 +1,18 @@
 export type CaseStyle = 'camel' | 'kebab' | 'snake' | 'pascal';
 
-const words = (s: string): string[] =>
-  s
-    .replace(/([a-z0-9])([A-Z])|([A-Z]+)([A-Z][a-z])/g, '$1$3 $2$4')
-    .split(/[^A-Za-z0-9]+/)
-    .filter(Boolean)
-    .map((w) => w.toLowerCase());
+/** 'fooBar-baz' → 'foo bar baz': split on case changes and separators, lowercased, single-spaced. */
+const words = (s: string): string =>
+  (
+    s
+      .replace(/([a-z0-9])([A-Z])|([A-Z]+)([A-Z][a-z])/g, '$1$3 $2$4')
+      .toLowerCase()
+      .match(/[a-z0-9]+/g) ?? []
+  ).join(' ');
 
-const cap = (w: string): string => w[0].toUpperCase() + w.slice(1);
-
-export const kebab = (s: string): string => words(s).join('-');
-export const snake = (s: string): string => words(s).join('_');
-export const camel = (s: string): string =>
-  words(s)
-    .map((w, i) => (i ? cap(w) : w))
-    .join('');
-export const pascal = (s: string): string => words(s).map(cap).join('');
+export const kebab = (s: string): string => words(s).replaceAll(' ', '-');
+export const snake = (s: string): string => words(s).replaceAll(' ', '_');
+export const camel = (s: string): string => words(s).replace(/ (.)/g, (_, c) => c.toUpperCase());
+export const pascal = (s: string): string => camel(s).replace(/^./, (c) => c.toUpperCase());
 
 const styles = { camel, kebab, snake, pascal };
 
@@ -26,11 +23,6 @@ const styles = { camel, kebab, snake, pascal };
 export const recase = (path: string, style: CaseStyle): string => {
   const f = styles[style];
   if (!f) throw new Error(`unknown case "${style}"`);
-  return path
-    .split('.')
-    .map((seg) => {
-      const u = /^_+/.exec(seg)?.[0] ?? '';
-      return u + f(seg.slice(u.length));
-    })
-    .join('.');
+  // Each segment from its first character that is not an underscore.
+  return path.replace(/[^._][^.]*/g, f);
 };

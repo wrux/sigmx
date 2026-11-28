@@ -3,11 +3,11 @@ import { dir } from '../def.js';
 
 /** `style:color="expr"` or `style="{ color: expr }"`. Falsy values (except 0) restore the original. */
 export const style = dir('style', 4, ({ el, key, evaluate, effect }) => {
+  const css = el.style;
   const original = new Map<string, string>();
   const put = (prop: string, v: unknown) => {
-    if (!original.has(prop)) original.set(prop, el.style.getPropertyValue(prop));
-    if (v || v === 0) el.style.setProperty(prop, String(v));
-    else el.style.setProperty(prop, original.get(prop) ?? '');
+    if (!original.has(prop)) original.set(prop, css.getPropertyValue(prop));
+    css.setProperty(prop, v || v === 0 ? String(v) : (original.get(prop) as string));
   };
   effect(() => {
     // The key is used as written (HTML has already lowercased it), so `style:--accent` keeps its dashes.
@@ -16,6 +16,6 @@ export const style = dir('style', 4, ({ el, key, evaluate, effect }) => {
     for (const prop in map) put(prop.startsWith('--') ? prop : kebab(prop), map[prop]);
   });
   return () => {
-    for (const [prop, v] of original) el.style.setProperty(prop, v);
+    for (const [prop, v] of original) css.setProperty(prop, v);
   };
 });

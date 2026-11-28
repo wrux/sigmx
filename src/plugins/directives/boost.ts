@@ -1,21 +1,26 @@
-import type { ActionCtx } from '../../kernel/index.js';
 import { dir } from '../def.js';
+
+type Place = { pathname: string; search: string };
 
 /**
  * Turns same-origin links and forms inside the element into requests whose full-document response
  * is morphed into the current page, with history entries: `boost` on a container (or `body`).
  * Needs `httpGet`, `httpPost` and `applyElements`.
  */
-export const boost = dir('boost', 10, ({ el, store, runtime, listen, error, cleanup, report }) => {
-  const ctx: ActionCtx = { el, store, runtime, error, cleanup, report };
-  let current = location.pathname + location.search;
-  const go = (url: URL, method: string, evt: Event, form?: HTMLFormElement) => {
-    evt.preventDefault();
+export const boost = dir('boost', 10, (ctx) => {
+  const { el, runtime, listen, report } = ctx;
+  const loc = location;
+  const path = (l: Place = loc) => l.pathname + l.search;
+  let current = path();
+  // Without `evt` (a history traversal) the page is fetched but no entry is pushed.
+  const go = (url: { href: string }, evt?: Event, form?: HTMLFormElement, method = 'get') => {
+    evt?.preventDefault();
     const p = runtime.call(method, { ...ctx, el: form ?? el, evt }, [url.href, { contentType: form && 'form' }]);
     Promise.resolve(p).then((r) => {
+      if (!evt) return;
       // The address becomes the final URL: redirects are followed, GET forms carry their fields.
       const next = new URL(r && (r.redirected || (form && method === 'get')) ? r.url : url.href);
-      current = next.pathname + next.search;
+      current = path(next);
       history.pushState(null, '', next.href);
       const target = next.hash && document.querySelector(next.hash);
       target ? target.scrollIntoView() : scrollTo(0, 0);
@@ -25,26 +30,33 @@ export const boost = dir('boost', 10, ({ el, store, runtime, listen, error, clea
     const a = (e.target as Element).closest('a[href]') as HTMLAnchorElement | null;
     if (
       a &&
-      !(e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || a.target) &&
-      !a.hasAttribute('download') &&
-      a.origin === location.origin &&
-      !(a.hash && a.pathname === location.pathname && a.search === location.search)
+      !(
+        e.defaultPrevented ||
+        e.button ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.shiftKey ||
+        a.target ||
+        a.hasAttribute('download')
+      ) &&
+      a.origin === loc.origin &&
+      !(a.hash && path(a) === path())
     )
-      go(new URL(a.href), 'get', e);
+      go(a, e);
   });
   listen(el, 'submit', (e: SubmitEvent) => {
     const form = e.target as HTMLFormElement;
     // Attributes, not properties: an <input name="action"> shadows form.action; the submitter may override.
     const attr = (name: string) => e.submitter?.getAttribute(`form${name}`) ?? form.getAttribute(name);
-    const method = (attr('method') ?? 'get').toLowerCase();
-    const url = new URL(attr('action') || location.href, location.href);
-    if (!e.defaultPrevented && !form.target && method !== 'dialog' && url.origin === location.origin)
-      go(url, method === 'post' ? 'post' : 'get', e, form);
+    const method = `${attr('method')}`.toLowerCase(); // 'null' when absent: a GET
+    const url = new URL(attr('action') || loc.href, loc.href);
+    if (!e.defaultPrevented && !form.target && method !== 'dialog' && url.origin === loc.origin)
+      go(url, e, form, method === 'post' ? 'post' : 'get');
   });
   listen(window, 'popstate', () => {
-    const now = location.pathname + location.search;
+    const now = path();
     if (now === current) return; // a hash change: nothing to fetch
     current = now;
-    Promise.resolve(runtime.call('get', ctx, [location.href, {}])).then(undefined, report);
+    go(loc);
   });
 });

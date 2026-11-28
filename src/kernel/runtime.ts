@@ -50,7 +50,9 @@ export const createRuntime = (options: RuntimeOptions): Sigmx => {
   const store = options.store ?? createStore();
   const { expressions } = options;
   const onError = options.onError ?? ((e, info) => console.error(e, info));
-  const attributes: Record<string, AttributePlugin> = Object.create(null);
+  // Null-prototype tables: `@toString()` or `data-constructor` must not find Object.prototype members.
+  const table = () => Object.create(null);
+  const attributes: Record<string, AttributePlugin> = table();
 
   const runtime: Runtime = {
     prefixes,
@@ -70,8 +72,8 @@ export const createRuntime = (options: RuntimeOptions): Sigmx => {
       return !!h;
     },
     attributes,
-    actions: Object.create(null),
-    handlers: Object.create(null),
+    actions: table(),
+    handlers: table(),
   };
 
   const watched = new WeakSet<Promise<unknown>>(); // promises already routed to onError
@@ -102,7 +104,7 @@ export const createRuntime = (options: RuntimeOptions): Sigmx => {
   const unmount = (els: Iterable<El>): void => {
     for (const el of els) {
       const m = mounted.get(el);
-      if (m && mounted.delete(el)) for (const d of m.values()) d();
+      if (mounted.delete(el)) for (const d of (m as Map<string, () => void>).values()) d();
     }
   };
 
@@ -112,11 +114,12 @@ export const createRuntime = (options: RuntimeOptions): Sigmx => {
     m?.delete(attr);
   };
 
-  const mount = (el: El, attr: string, raw: string, value: string, only?: Set<string>): void => {
+  /** (Re)mount one attribute; a `null` value (the attribute was removed) only unmounts. */
+  const mount = (el: El, attr: string, raw: string, value: string | null, only?: Set<string>): void => {
+    unmountAttr(el, attr);
     const { plugin: name, key, mods } = parseAttr(raw);
     const plugin = attributes[name];
-    if (!plugin || (only && !only.has(name))) return;
-    unmountAttr(el, attr);
+    if (value === null || !plugin || (only && !only.has(name))) return;
 
     const disposers = new Set<() => void>();
     const cleanup = (f: () => void) => {
@@ -182,12 +185,10 @@ export const createRuntime = (options: RuntimeOptions): Sigmx => {
 
     try {
       // Contract checks: a keyed directive without a key would otherwise write to the path ''.
-      for (const [k, v] of [
-        ['key', key],
-        ['value', value],
-      ] as const) {
+      for (const k of ['key', 'value'] as const) {
         const rule = plugin[k];
-        if (rule && (rule === 'required') === !v) throw error(`${rule === 'required' ? 'needs a' : 'takes no'} ${k}`);
+        if (rule && (rule === 'required') === !ctx[k])
+          throw error(`${rule === 'required' ? 'needs a' : 'takes no'} ${k}`);
       }
       const r: unknown = plugin.mount(ctx);
       if (typeof r === 'function') cleanup(r as () => void);
@@ -216,10 +217,7 @@ export const createRuntime = (options: RuntimeOptions): Sigmx => {
         for (const n of addedNodes) mountEls(tree(n));
       } else if (attributeName && isEl(target) && !ignored(target)) {
         const raw = cut(prefixes, attributeName);
-        if (!raw) continue;
-        const value = target.getAttribute(attributeName);
-        if (value === null) unmountAttr(target, attributeName);
-        else mount(target, attributeName, raw, value);
+        if (raw) mount(target, attributeName, raw, target.getAttribute(attributeName));
       }
     }
   });

@@ -10,96 +10,57 @@ export type Compiler = (params: string[], body: string) => (...args: any[]) => a
 /** Default compiler: `new Function`. Not usable under a strict CSP; see `cspCompiler`. */
 export const functionCompiler: Compiler = (params, body) => Function(...params, body) as (...args: any[]) => any;
 
-const START = /[A-Za-z_$]/;
-const IDENT = /[\w$]/;
 /** After these a `/` starts a regular expression rather than a division. */
 const BEFORE_REGEX = /(^|[(,=:[!&|?{};+\-*%<>~^]|\b(?:return|typeof|case|in|of|do|else|void|delete|throw|new))$/;
+/**
+ * One token of code: a string literal (copied), a comment (dropped), a signal, an action call,
+ * a run of word characters, or any single character. Templates and regexes are read separately.
+ */
+const TOKEN =
+  /(["'])(?:\\[\s\S]|(?!\1)[\s\S])*\1?|\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|\$[A-Za-z_][\w$]*|@([A-Za-z_$][\w$]*)\s*\(|\w+|[\s\S]/y;
+/** A regular expression literal: escapes and character classes may hold a `/`. */
+const REGEX = /\/(?:\\[\s\S]|\[(?:\\[\s\S]|[^\\\]])*]?|[^\\/[])*\/?[A-Za-z]*/y;
+/** Template text up to the next `${`, or the closing backtick. */
+const TEXT = /(?:\\[\s\S]?|\$(?!\{)|[^`\\$])*/y;
 
 /**
  * Tokenizer-based rewrite. Copies string literals, template text, and regular expressions verbatim,
  * drops comments, recurses into `${…}` holes, and rewrites signals and actions in code. In hole
  * mode it stops at the unmatched `}` and reports the index after it.
  */
-const rewrite = (src: string, from: number, hole: boolean): [string, number] => {
+const rewrite = (src: string, i: number, hole: boolean): [string, number] => {
   let out = '';
-  let i = from;
   let depth = 0;
-  const n = src.length;
-  const code = () => out.trimEnd();
-  while (i < n) {
-    const c = src[i];
-    const d = src[i + 1];
-    if (c === '"' || c === "'") {
-      let j = i + 1;
-      while (j < n && src[j] !== c) j += src[j] === '\\' ? 2 : 1;
-      out += src.slice(i, j + 1);
-      i = j + 1;
-    } else if (c === '`') {
-      out += c;
-      i++;
-      while (i < n && src[i] !== '`') {
-        if (src[i] === '\\') {
-          out += src.slice(i, i + 2);
-          i += 2;
-        } else if (src[i] === '$' && src[i + 1] === '{') {
-          const [inner, j] = rewrite(src, i + 2, true);
-          out += `\${${inner}}`;
-          i = j;
-        } else out += src[i++];
+  // Past the end (an unterminated template inside a hole) nothing matches and `i` stays put.
+  const read = (re: RegExp): string[] => {
+    re.lastIndex = i;
+    const m = re.exec(src) ?? [''];
+    i = re.lastIndex || i;
+    return m;
+  };
+  while (i < src.length) {
+    const m = read(TOKEN);
+    let t = m[0];
+    if (t === '`') {
+      t += read(TEXT)[0];
+      while (src[i] === '$') {
+        const [inner, j] = rewrite(src, i + 2, true);
+        i = j;
+        t += `\${${inner}}${read(TEXT)[0]}`;
       }
-      out += '`';
+      t += '`';
       i++;
-    } else if (c === '/' && d === '/') {
-      const j = src.indexOf('\n', i);
-      i = j < 0 ? n : j;
-    } else if (c === '/' && d === '*') {
-      const j = src.indexOf('*/', i + 2);
-      i = j < 0 ? n : j + 2;
-    } else if (c === '/' && BEFORE_REGEX.test(code())) {
-      let j = i + 1;
-      let cls = false;
-      for (; j < n && (cls || src[j] !== '/'); j++) {
-        if (src[j] === '\\') j++;
-        else if (src[j] === '[') cls = true;
-        else if (src[j] === ']') cls = false;
-      }
-      for (j++; j < n && /[a-z]/i.test(src[j]); j++);
-      out += src.slice(i, j);
-      i = j;
-    } else if (hole && (c === '{' || c === '}')) {
-      if (c === '{') depth++;
-      else if (depth) depth--;
-      else return [out, i + 1];
-      out += c;
-      i++;
-    } else if (c === '$' && START.test(d ?? '') && d !== '$' && !IDENT.test(out.at(-1) ?? '')) {
-      const before = code();
-      // `obj.$x` is a member access and stays; `...$x` is a spread and is a signal.
-      if (before.endsWith('.') && !before.endsWith('...')) {
-        out += c;
-        i++;
-        continue;
-      }
-      let j = i + 1;
-      while (j < n && IDENT.test(src[j])) j++;
-      out += `$.${src.slice(i + 1, j)}`;
-      i = j;
-    } else if (c === '@' && START.test(d ?? '')) {
-      let j = i + 1;
-      while (j < n && IDENT.test(src[j])) j++;
-      let k = j;
-      while (k < n && /\s/.test(src[k])) k++;
-      if (src[k] === '(') {
-        out += `__a.${src.slice(i + 1, j)}(`;
-        i = k + 1;
-      } else {
-        out += c;
-        i++;
-      }
-    } else {
-      out += c;
-      i++;
-    }
+    } else if (t[1] && t[0] === '/')
+      t = ''; // the only longer tokens that start with `/` are comments
+    else if (t === '/' && BEFORE_REGEX.test(out.trimEnd())) {
+      i--;
+      t = read(REGEX)[0];
+    } else if (hole && t === '{') depth++;
+    else if (hole && t === '}' && !depth--) return [out, i];
+    else if (m[2]) t = `__a.${m[2]}(`;
+    // `obj.$x` is a member access and `a$b` one name, so both stay; `...$x` is a spread and is a signal.
+    else if (t[0] === '$' && t[1] && !/[\w$]$/.test(out) && !/(?<!\.\.)\.$/.test(out.trimEnd())) t = `$.${t.slice(1)}`;
+    out += t;
   }
   return [out, i];
 };
@@ -114,7 +75,8 @@ export const transform = (src: string): string => rewrite(src, 0, false)[0];
  */
 const candidates = (code: string): string[] => {
   const out = [`return(${code}\n)`];
-  for (let i = code.lastIndexOf(';'); i >= 0; i = code.lastIndexOf(';', i - 1))
+  // Stop after a `;` at index 0: `lastIndexOf(';', -1)` searches from 0 and would find it again forever.
+  for (let i = code.lastIndexOf(';'); i >= 0; i = i ? code.lastIndexOf(';', i - 1) : -1)
     out.push(`${code.slice(0, i)};return(${code.slice(i + 1)}\n)`);
   out.push(code);
   return out.map((b) => `"use strict";${b}`);

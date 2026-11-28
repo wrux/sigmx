@@ -1,12 +1,5 @@
 import { dir } from '../def.js';
 
-const parse = (s: string): unknown => {
-  try {
-    return JSON.parse(s);
-  } catch {
-    return s;
-  }
-};
 const enc = (v: unknown) => (typeof v === 'string' ? v : JSON.stringify(v));
 const params = () => new URLSearchParams(location.search);
 
@@ -29,19 +22,23 @@ export const queryString = dir('query-string', 1, ({ key, value, mods, evaluate,
   /** Pull the signal from the query; wired to back/forward under `__history`. */
   const read = () => {
     const raw = params().get(name);
+    let v = raw ?? fallback;
     // The parameter takes the default's type: a string default keeps '007' a string, a number default parses.
-    store.set(path, raw === null ? fallback : typeof fallback === 'string' ? raw : parse(raw));
+    if (raw !== null && typeof fallback !== 'string')
+      try {
+        v = JSON.parse(raw);
+      } catch {}
+    store.set(path, v);
   };
   if (!store.has(path) || params().has(name)) read();
   effect(() => {
     const q = params();
     const v = store.get(path);
     v === undefined || enc(v) === enc(fallback) ? q.delete(name) : q.set(name, enc(v));
-    if (restoring) return;
-    const qs = String(q);
-    const url = `${location.pathname}${qs ? `?${qs}` : ''}${location.hash}`;
-    if (url !== location.pathname + location.search + location.hash)
-      window.history[history ? 'pushState' : 'replaceState'](null, '', url);
+    const s = `${q}`;
+    const search = s && `?${s}`;
+    if (!restoring && search !== location.search)
+      window.history[history ? 'pushState' : 'replaceState'](null, '', location.pathname + search + location.hash);
   });
   if (history)
     listen(window, 'popstate', () => {

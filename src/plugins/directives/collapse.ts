@@ -5,13 +5,12 @@ import { dir } from '../def.js';
  * Animates the element's height open and closed: `collapse="$open"`.
  * Modifier: `__duration.250ms`.
  */
-export const collapse = dir('collapse', 6, ({ el, mods, evaluate, effect, cleanup }) => {
-  const style = (el as HTMLElement).style;
-  const ms = toMs(mods.get('duration'), 250);
-  const instant = matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const collapse = dir('collapse', 6, ({ el, mods, evaluate, effect }) => {
+  const style = el.style;
+  const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? -1 : toMs(mods.get('duration'), 250);
   const own = [style.height, style.overflow, style.transition];
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let first = true;
+  let ms = -1; // the first outcome applies at once
   let last: boolean | undefined;
   const settle = (open: boolean) => {
     style.transition = '';
@@ -23,20 +22,19 @@ export const collapse = dir('collapse', 6, ({ el, mods, evaluate, effect, cleanu
     if (open === last) return;
     last = open;
     clearTimeout(timer);
-    if (first || instant) {
-      first = false;
-      return settle(open);
-    }
+    const d = ms;
+    ms = duration;
+    if (d < 0) return settle(open);
     const from = `${el.getBoundingClientRect().height}px`;
     style.overflow = 'hidden';
     style.height = open ? '0px' : from;
     void el.getBoundingClientRect(); // commit the start height before transitioning
-    style.transition = `height ${ms}ms ease`;
+    style.transition = `height ${d}ms ease`;
     style.height = open ? `${el.scrollHeight}px` : '0px';
-    timer = setTimeout(() => settle(open), ms + 20);
+    timer = setTimeout(settle, d + 20, open);
   });
-  cleanup(() => {
+  return () => {
     clearTimeout(timer);
     [style.height, style.overflow, style.transition] = own;
-  });
+  };
 });

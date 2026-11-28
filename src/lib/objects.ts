@@ -1,7 +1,7 @@
 export const isPlain = (v: unknown): v is Record<string, any> => {
-  if (v === null || typeof v !== 'object') return false;
+  if (!v || typeof v !== 'object') return false;
   const proto = Object.getPrototypeOf(v);
-  return proto === Object.prototype || proto === null;
+  return !proto || proto === Object.prototype;
 };
 
 /** Keys that would walk into Object.prototype are never written: patches can come from a network. */

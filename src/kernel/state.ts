@@ -36,20 +36,22 @@ export const createStore = (): Store => {
   const listeners = new Set<(p: Patch) => void>();
   const nsCache = new Map<string, any>();
   let off: (() => void) | undefined;
+  /** Runs once per settled batch while there is something to report, then unregisters itself. */
+  const report = () => {
+    (off as () => void)();
+    off = undefined;
+    const patch: Patch = {};
+    for (const [p, v] of pending) expand(patch, p, v);
+    pending.clear();
+    for (const fn of listeners) fn(patch);
+  };
   /**
    * Record a change for the next patch event. The store only listens for the flush while it has
    * something to report, so a store nobody uses any more costs later flushes nothing. A path
    * changed again moves to the end: patches are replayed in order and the latest write must win.
    */
   const note = (p: string, v: any): void => {
-    off ??= onSettled(() => {
-      off?.();
-      off = undefined;
-      const patch: Patch = {};
-      for (const [p, v] of pending) expand(patch, p, v);
-      pending.clear();
-      for (const fn of listeners) fn(patch);
-    });
+    off ??= onSettled(report);
     pending.delete(p);
     pending.set(p, v);
   };

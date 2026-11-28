@@ -354,3 +354,27 @@ test('debounce and throttle together are both cancelled on unmount', async () =>
   await new Promise((r) => setTimeout(r, 40));
   assert.equal(runs, 0);
 });
+
+test('an expression that starts with a semicolon compiles instead of hanging', () => {
+  const s = createStore();
+  s.set('x', 1);
+  assert.equal(compile(functionCompiler, ';$x + 1', ['el'])(s.$, {}, null), 2);
+  assert.equal(compile(functionCompiler, ';;$x = 5', ['el'])(s.$, {}, null), 5);
+});
+
+test('event-stream lines: no colon, one dropped space, line separators kept inside values', async () => {
+  const text = 'event\ndata:  two spaces\ndata\nretry: 9x\n\ndata: k a b\nid\n\n';
+  const body = new ReadableStream({
+    start(c) {
+      c.enqueue(new TextEncoder().encode(text));
+      c.close();
+    },
+  });
+  const events = [];
+  await readEvents(body, (e) => events.push(e));
+  assert.deepEqual(events, [
+    { event: 'message', data: ' two spaces\n', id: undefined, retry: undefined },
+    { event: 'message', data: 'k a b', id: '', retry: undefined },
+  ]);
+  assert.deepEqual(parseFields('k a b\nflag\nk  c'), { k: 'a b\n c', flag: '' });
+});
