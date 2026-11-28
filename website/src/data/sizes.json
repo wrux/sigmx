@@ -27,9 +27,9 @@
     },
     {
       "name": "essentials preset (state, rendering, forms, requests, morph)",
-      "raw": 21016,
-      "gzip": 9360,
-      "brotli": 8633
+      "raw": 20914,
+      "gzip": 9316,
+      "brotli": 8575
     },
     {
       "name": "minimal + CSP compiler",
@@ -39,21 +39,21 @@
     },
     {
       "name": "minimal + fetch + server handlers (morph)",
-      "raw": 18639,
-      "gzip": 8442,
-      "brotli": 7777
+      "raw": 18636,
+      "gzip": 8437,
+      "brotli": 7791
     },
     {
       "name": "everything (standalone build)",
-      "raw": 29850,
-      "gzip": 12779,
-      "brotli": 11728
+      "raw": 29684,
+      "gzip": 12711,
+      "brotli": 11611
     },
     {
       "name": "everything, shipped dist/sigmx.standalone.js (esbuild + terser)",
-      "raw": 29316,
-      "gzip": 12087,
-      "brotli": 11065
+      "raw": 29151,
+      "gzip": 12016,
+      "brotli": 10990
     }
   ],
   "perPlugin": [
@@ -109,23 +109,23 @@
     {
       "export": "style",
       "name": "style",
-      "raw": 522,
-      "gzip": 245,
-      "brotli": 188
+      "raw": 516,
+      "gzip": 243,
+      "brotli": 181
     },
     {
       "export": "attr",
       "name": "attr",
-      "raw": 407,
-      "gzip": 196,
-      "brotli": 159
+      "raw": 395,
+      "gzip": 195,
+      "brotli": 144
     },
     {
       "export": "bind",
       "name": "bind",
-      "raw": 1693,
-      "gzip": 747,
-      "brotli": 674
+      "raw": 1606,
+      "gzip": 718,
+      "brotli": 649
     },
     {
       "export": "init",
@@ -172,9 +172,9 @@
     {
       "export": "indicator",
       "name": "indicator",
-      "raw": 483,
-      "gzip": 236,
-      "brotli": 176
+      "raw": 480,
+      "gzip": 234,
+      "brotli": 194
     },
     {
       "export": "onResize",
@@ -214,16 +214,16 @@
     {
       "export": "persist",
       "name": "persist",
-      "raw": 432,
-      "gzip": 208,
-      "brotli": 182
+      "raw": 421,
+      "gzip": 203,
+      "brotli": 144
     },
     {
       "export": "queryString",
       "name": "query-string",
-      "raw": 824,
-      "gzip": 417,
-      "brotli": 378
+      "raw": 791,
+      "gzip": 385,
+      "brotli": 341
     },
     {
       "export": "replaceUrl",
@@ -361,9 +361,9 @@
     {
       "export": "mask",
       "name": "mask",
-      "raw": 656,
-      "gzip": 335,
-      "brotli": 279
+      "raw": 642,
+      "gzip": 331,
+      "brotli": 256
     },
     {
       "export": "removeMe",
