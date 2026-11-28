@@ -104,13 +104,10 @@ const CACHE_LIMIT = 2000; // a long-lived page streaming unique expressions must
 /** Compile with a cache keyed by parameter names and source. */
 export const compile = (compiler: Compiler, src: string, params: string[]): ((...args: any[]) => any) => {
   const key = `${params.join()}|${src}`;
-  let fn = cache.get(key);
-  if (!fn) {
-    fn = compileBody(compiler, src, params)[1];
-    if (cache.size >= CACHE_LIMIT) cache.delete(cache.keys().next().value as string);
-    cache.set(key, fn);
-  }
-  return fn;
+  const hit = cache.get(key);
+  if (hit) return hit;
+  if (cache.size >= CACHE_LIMIT) cache.delete(cache.keys().next().value as string);
+  return cache.set(key, compileBody(compiler, src, params)[1]).get(key) as (...args: any[]) => any;
 };
 
 /** The default pipeline: compile at runtime with `compiler` (`new Function` or the CSP compiler). */

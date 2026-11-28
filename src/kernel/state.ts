@@ -166,11 +166,7 @@ export const createStore = (): Store => {
    * Proxies are cached per leaf, so the same object under two paths notifies both.
    */
   const wrapArray = (raw: any[], s: Signal<any>, p: string): any => {
-    let cache = proxies.get(s) as WeakMap<object, any>;
-    if (!cache) {
-      cache = new WeakMap();
-      proxies.set(s, cache);
-    }
+    const cache = (proxies.get(s) ?? proxies.set(s, new WeakMap()).get(s)) as WeakMap<object, any>;
     const touch = () => {
       note(p, raw);
       s.bump();

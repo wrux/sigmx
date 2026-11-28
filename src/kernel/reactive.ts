@@ -16,8 +16,9 @@ export class Signal<T> {
   declare _v: T;
   _ver = 0;
   _subs = new Set<Tracker>();
-  constructor(v: T) {
-    this._v = v;
+  // Optional so a computed can call `super()`: its value is unset until the first read.
+  constructor(v?: T) {
+    this._v = v as T;
   }
   get value(): T {
     if (active) {
@@ -83,7 +84,7 @@ export class Computed<T> extends Signal<T> implements Tracker {
   /** The last run threw: `_v` holds what it threw, and every read rethrows it until a dependency changes. */
   declare _bad?: boolean;
   constructor(fn: () => T) {
-    super(undefined as T);
+    super();
     this._fn = fn;
   }
   _refresh(): void {

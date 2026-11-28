@@ -133,9 +133,7 @@ export const createRuntime = (options: RuntimeOptions): Sigmx => {
     const report = (e: unknown) => onError(e, info);
     let fn: Evaluator | undefined;
     const ctx: Ctx = {
-      el,
-      plugin: name,
-      attr,
+      ...info,
       key,
       value,
       mods,
@@ -171,12 +169,8 @@ export const createRuntime = (options: RuntimeOptions): Sigmx => {
       runtime,
     };
 
-    let m = mounted.get(el);
-    if (!m) {
-      m = new Map();
-      mounted.set(el, m);
-    }
-    m.set(attr, () => {
+    // `Map#set` returns the map, so a missing entry is created and used in one expression.
+    ((mounted.get(el) ?? mounted.set(el, new Map()).get(el)) as Map<string, () => void>).set(attr, () => {
       // Each disposer leaves the set before it runs, so a second call (or a re-entrant one) finds nothing.
       for (const d of disposers) {
         disposers.delete(d);
