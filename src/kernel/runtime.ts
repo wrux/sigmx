@@ -62,7 +62,7 @@ export const createRuntime = (options: RuntimeOptions): Sigmx => {
     emit: (type, detail) => document.dispatchEvent(new CustomEvent(`sigmx-${type}`, { detail })),
     call: (name, ctx, args) => {
       const a = runtime.actions[name];
-      if (!a) throw ctx.error(`unknown action @${name}`);
+      if (!a) throw ctx.error(`4 ${name}`); // unknown action
       return a.call(ctx, ...args);
     },
     eventPrefixes,
@@ -127,6 +127,7 @@ export const createRuntime = (options: RuntimeOptions): Sigmx => {
       return () => disposers.delete(f);
     };
     const info = { plugin: name, el, attr };
+    // Messages are numeric codes plus detail, listed in website/src/content/docs/guides/errors.md.
     const error: Ctx['error'] = (message, extra) =>
       Object.assign(new Error(`${prefixes[0]}${name}: ${message}`), { info: { ...info, ...extra } });
     const report = (e: unknown) => onError(e, info);
@@ -187,8 +188,7 @@ export const createRuntime = (options: RuntimeOptions): Sigmx => {
       // Contract checks: a keyed directive without a key would otherwise write to the path ''.
       for (const k of ['key', 'value'] as const) {
         const rule = plugin[k];
-        if (rule && (rule === 'required') === !ctx[k])
-          throw error(`${rule === 'required' ? 'needs a' : 'takes no'} ${k}`);
+        if (rule && (rule === 'required') === !ctx[k]) throw error(`5 ${rule} ${k}`); // e.g. `5 required key`: the key or value contract is broken
       }
       const r: unknown = plugin.mount(ctx);
       if (typeof r === 'function') cleanup(r as () => void);

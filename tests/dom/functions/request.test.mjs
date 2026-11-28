@@ -257,7 +257,7 @@ test('a missing URL is an error; requests made inside an attribute are cleaned u
   const { render, errors } = app(t);
   const el = await render('<button data-on:click="@get(\'\')"></button>');
   await click(el);
-  assert.match(errors.at(-1).message, /@get needs a URL/);
+  assert.match(errors.at(-1).message, /: 11 get$/);
 });
 
 test('@delete sends signals in the query like GET, without a body', async (t) => {

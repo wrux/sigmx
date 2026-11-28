@@ -130,7 +130,7 @@ export const createStore = (): Store => {
       }
       dropNs(p);
       const s = leaves.get(p);
-      if (s instanceof Computed) throw new Error(`computed "${p}" is read-only`);
+      if (s instanceof Computed) throw new Error(`1 ${p}`); // a computed is read-only
       if (s) {
         if (Object.is(s.peek(), v)) return;
         s.value = v;

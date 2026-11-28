@@ -171,8 +171,8 @@ probe('runtime', 'plugin key/value contract errors (needs a key, takes no value)
   h.app();
   await h.render('<div><i data-text:x="1"></i><i data-cloak="x"></i></div>');
   const m = h.errors.map((e) => e.message).join('|');
-  assert.match(m, /takes no key/);
-  assert.match(m, /takes no value/);
+  assert.match(m, /5 forbidden key/);
+  assert.match(m, /5 forbidden value/);
 });
 probe('runtime', 'one failing expression is reported with plugin and element info', async (h) => {
   const { $ } = h.app();
@@ -185,7 +185,7 @@ probe('runtime', 'one failing expression is reported with plugin and element inf
 probe('runtime', 'unknown @action is reported', async (h) => {
   h.app();
   await h.render('<div data-init="@nope(1)"></div>');
-  assert.match(h.errors.at(-1)?.message ?? '', /unknown action @nope/);
+  assert.match(h.errors.at(-1)?.message ?? '', /: 4 nope$/);
 });
 probe('runtime', 'changing an attribute remounts it; removing it unmounts', async (h) => {
   const { $ } = h.app();
@@ -541,7 +541,7 @@ gone('server events', 'patch-elements rejects an unknown mode with "unknown mode
   assert.throws(() => handle(h, 'patch-elements', { mode: 'sideways', elements: '<p></p>' }), /unknown mode/);
 });
 probe('server events', 'patch-elements needs a selector for insertion modes', async (h) => {
-  assert.throws(() => handle(h, 'patch-elements', { mode: 'append', elements: '<p></p>' }), /needs a selector/);
+  assert.throws(() => handle(h, 'patch-elements', { mode: 'append', elements: '<p></p>' }), /Error: 13 append$/);
 });
 gone('server events', 'patch-elements warns about missing targets', async (h) => {
   const warned = [];
@@ -1359,7 +1359,7 @@ gone('functions', '@intl aliases (number, datetime, list, pluralRules, relativeT
 probe('functions', '@intl rejects unknown kinds', async (h) => {
   h.app();
   await h.render('<div data-init="@intl(\'nope\', 1)"></div>');
-  assert.match(h.errors.at(-1)?.message ?? '', /unknown @intl type/);
+  assert.match(h.errors.at(-1)?.message ?? '', /: 17 /);
 });
 probe('functions', '@fit maps ranges with clamp and round', async (h) => {
   const { $ } = h.app();

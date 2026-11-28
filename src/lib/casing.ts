@@ -22,7 +22,7 @@ const styles = { camel, kebab, snake, pascal };
  */
 export const recase = (path: string, style: CaseStyle): string => {
   const f = styles[style];
-  if (!f) throw new Error(`unknown case "${style}"`);
+  if (!f) throw new Error(`3 ${style}`); // unknown case style
   // Each segment from its first character that is not an underscore.
   return path.replace(/[^._][^.]*/g, f);
 };

@@ -29,7 +29,7 @@ let seq = 0;
 const make = (name: string) =>
   act(name, async (ctx: ActionCtx, url: string, o: RequestOptions = {}): Promise<RequestResult> => {
     const { el, evt, store, runtime, error } = ctx;
-    if (!url) throw error(`@${name} needs a URL`);
+    if (!url) throw error(`11 ${name}`); // the request needs a URL
     const method = name.toUpperCase();
     const u = new URL(url, location.href);
     const query = u.searchParams;
@@ -45,7 +45,7 @@ const make = (name: string) =>
       } else query.set('sigmx', json);
     } else {
       const form = (o.selector ? document.querySelector(o.selector) : el.closest('form')) as HTMLFormElement | null;
-      if (!form) throw error('no form found', { selector: o.selector });
+      if (!form) throw error('12', { selector: o.selector }); // no form found
       // reportValidity fires `invalid` once and shows the messages; checking first would fire it twice.
       if (!form.noValidate && !form.reportValidity()) return;
       // Only a real submit button may be the submitter; FormData throws for anything else.
@@ -120,7 +120,7 @@ const make = (name: string) =>
           if (applying) throw e;
         }
         // A network error, a status error with `onStatusError`, or a stream that closed with `reconnect`.
-        if (attempt++ >= retry.attempts) throw new Error('retries exhausted');
+        if (attempt++ >= retry.attempts) throw new Error('9'); // retries exhausted
         // Resolves after `wait`, or as soon as the request aborts; a timer left behind by an abort resolves nothing.
         await new Promise((resolve) => {
           setTimeout(resolve, wait);
@@ -132,7 +132,7 @@ const make = (name: string) =>
     } catch (e: any) {
       const message = e?.message;
       emit('error', { message });
-      throw error(`${method} ${url}: ${message ?? e}`);
+      throw error(`10 ${method} ${url} ${message ?? e}`); // the request failed
     } finally {
       ac.abort(); // releases a still-open body and any pending backoff
       forget();

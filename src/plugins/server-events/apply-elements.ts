@@ -40,7 +40,7 @@ export const applyElements = srv('patch-elements', (runtime, { elements = '', se
       patch(t, [...c.childNodes], c); // `remove` ignores the nodes it is given
     }
   else {
-    if (!swap) throw new Error(`mode "${mode}" needs a selector`);
+    if (!swap) throw new Error(`13 ${mode}`); // this mode needs a selector
     for (const child of [...parsed.children]) {
       const target = child.id && document.getElementById(child.id);
       if (target) patch(target, [child]);

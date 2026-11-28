@@ -53,7 +53,7 @@ test('an effect loop does not disable the other queued effects', () => {
     a.value;
     runs++;
   });
-  assert.throws(() => effect(() => a.value++), /effect loop/);
+  assert.throws(() => effect(() => a.value++), /Error: 2$/);
   const before = runs;
   a.value = -1;
   assert.ok(runs > before, 'the innocent effect still runs');
@@ -111,7 +111,7 @@ test('recase keeps leading underscores, knows all four styles, rejects unknown o
   assert.equal(recase('user.first-name', 'camel'), 'user.firstName');
   assert.equal(recase('first-name', 'snake'), 'first_name');
   assert.equal(recase('first-name', 'pascal'), 'FirstName');
-  assert.throws(() => recase('x', 'shouty'), /unknown case "shouty"/);
+  assert.throws(() => recase('x', 'shouty'), /Error: 3 shouty$/);
 });
 
 test('merge respects ifMissing and computed leaves even when the patch value is an object', () => {

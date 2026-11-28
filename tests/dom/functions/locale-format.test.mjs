@@ -11,5 +11,5 @@ test('@intl formats through Intl and rejects unknown kinds', async (t) => {
   assert.equal($.list, 'a and b');
   assert.equal($.plural, 'one');
   await render('<div data-init="@intl(\'nope\', 1)"></div>');
-  assert.match(errors.at(-1).message, /unknown @intl type "nope"/);
+  assert.match(errors.at(-1).message, /: 17 nope$/);
 });

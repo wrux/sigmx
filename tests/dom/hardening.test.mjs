@@ -85,7 +85,7 @@ test('keyed directives without a key report a contract error instead of writing 
   const { render, errors, store } = app(t);
   await render('<div data-computed="1" data-match-media="\'x\'"></div>');
   assert.equal(errors.length, 2);
-  assert.match(errors[0].message, /needs a key/);
+  assert.match(errors[0].message, /: 5 required key$/);
   assert.equal(store.paths().includes(''), false);
 });
 
@@ -159,7 +159,7 @@ test('@fit with an empty input range, @peek with a value, remove-me with a bad d
   const el = await render('<p data-remove-me="soon"></p>');
   await tick(20);
   assert.equal(el.isConnected, true);
-  assert.match(errors.at(-1).message, /bad delay/);
+  assert.match(errors.at(-1).message, /: 15 /);
 });
 
 test('on-signal-patch:key fires when an ancestor of the key is removed', async (t) => {
@@ -451,7 +451,7 @@ test('an application/json reply that is not JSON is an error, never evaluated as
   assert.equal(globalThis.__ranFromJson, 0);
   assert.equal($.a, undefined);
   assert.equal(calls.length, 1, 'a reply that cannot be applied is not retried');
-  assert.match(errors[0].message, /GET \/x: /);
+  assert.match(errors[0].message, /: 10 GET \/x /);
 });
 
 test('an event stream may still send patch-signals as an object literal', async (t) => {

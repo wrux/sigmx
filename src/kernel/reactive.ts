@@ -112,7 +112,7 @@ export class Computed<T> extends Signal<T> implements Tracker {
     return v;
   }
   override set value(_: T) {
-    throw new Error('computed is read-only');
+    throw new Error('1'); // a computed is read-only
   }
   _invalidate(): void {
     if (!this._dirty) {
@@ -231,7 +231,7 @@ export const flush = (): void => {
         // Leave nothing behind, or every later flush would trip the same guard; the effects stay
         // subscribed and run again on their next change.
         queue.clear();
-        throw new Error('effect loop');
+        throw new Error('2'); // effect loop
       }
       try {
         e._exec();
