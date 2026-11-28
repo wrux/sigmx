@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { compile, functionCompiler, transform } from '../../dist/kernel/compile.js';
 import { generateTable } from '../../dist/kernel/precompile.js';
-import { computed, effect, rootEffect, signal } from '../../dist/kernel/reactive.js';
+import { batch, computed, effect, onSettled, rootEffect, signal } from '../../dist/kernel/reactive.js';
 import { createStore } from '../../dist/kernel/state.js';
 import { recase } from '../../dist/lib/casing.js';
 import { expand, toPredicate } from '../../dist/lib/objects.js';
-import { readEvents } from '../../dist/lib/sse.js';
+import { withTiming } from '../../dist/lib/schedule.js';
+import { parseFields, readEvents } from '../../dist/lib/sse.js';
 import {
   fieldsToObject,
   formatEvent,
@@ -267,4 +268,89 @@ test('server: a throwing sseStream callback ends the stream with an error', asyn
   await assert.rejects(reader.read(), /halfway/);
   assert.equal(res.headers.get('connection'), null);
   assert.equal(patchSignals({ a: 1 }).lines[0], 'signals {"a":1}');
+});
+
+test('a computed that throws keeps its readers: they run again once it recovers', () => {
+  const list = signal(undefined);
+  const size = computed(() => list.value.length);
+  const seen = [];
+  const errors = [];
+  effect(
+    () => seen.push(size.value),
+    (e) => errors.push(e),
+  );
+  assert.equal(errors.length, 1, 'the first read reports the failure');
+  assert.throws(() => size.value, TypeError, 'and every later read rethrows it instead of returning a stale value');
+  list.value = [1, 2];
+  assert.deepEqual(seen, [2], 'the effect was subscribed and re-ran');
+  list.value = undefined;
+  assert.equal(errors.length, 2, 'failing again is reported again');
+  list.value = [1];
+  assert.deepEqual(seen, [2, 1]);
+});
+
+test('a snapshot leaves out a computed that is failing instead of throwing', () => {
+  const s = createStore();
+  s.set('ok', 1);
+  s.define(
+    'broken',
+    computed(() => s.get('missing').length),
+  );
+  assert.deepEqual(s.snapshot(), { ok: 1 });
+  s.set('missing', 'abc');
+  assert.deepEqual(s.snapshot(), { ok: 1, missing: 'abc', broken: 3 });
+});
+
+test('a path written again in one batch is reported in the order of the last write', () => {
+  const s = createStore();
+  const patches = [];
+  s.onPatch((p) => patches.push(p));
+  batch(() => {
+    s.set('a.b', 1);
+    s.set('a', 5);
+    s.set('a.b', 2);
+  });
+  assert.deepEqual(patches, [{ a: { b: 2 } }], 'not { a: null }: the namespace exists when the batch settles');
+});
+
+test('a store with nothing to report does not listen for flushes', () => {
+  const patches = [];
+  const stores = Array.from({ length: 50 }, createStore);
+  stores[0].onPatch((p) => patches.push(p));
+  // Count the flush listeners by what a flush costs: every registered listener is called once.
+  let settles = 0;
+  const off = onSettled(() => settles++);
+  const s = signal(0);
+  s.value = 1;
+  stores[0].set('x', 1);
+  stores[0].set('x', 2);
+  off();
+  assert.equal(settles, 3);
+  assert.deepEqual(patches, [{ x: 1 }, { x: 2 }]);
+  // 20k idle stores used to make every later write walk 20k callbacks.
+  for (let i = 0; i < 2e4; i++) createStore();
+  const t0 = performance.now();
+  for (let i = 0; i < 1e4; i++) s.value = i;
+  assert.ok(performance.now() - t0 < 500, 'writes stay fast however many stores exist');
+});
+
+test('parseFields treats names such as toString as ordinary fields', () => {
+  assert.deepEqual({ ...parseFields('toString a\ntoString b\nconstructor c') }, { toString: 'a\nb', constructor: 'c' });
+});
+
+test('debounce and throttle together are both cancelled on unmount', async () => {
+  let runs = 0;
+  const cancels = [];
+  const f = withTiming(
+    () => runs++,
+    new Map([
+      ['debounce', ['10ms']],
+      ['throttle', ['10ms']],
+    ]),
+    (c) => cancels.push(c),
+  );
+  f();
+  for (const c of cancels) c();
+  await new Promise((r) => setTimeout(r, 40));
+  assert.equal(runs, 0);
 });

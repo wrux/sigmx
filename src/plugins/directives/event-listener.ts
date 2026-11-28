@@ -13,15 +13,18 @@ export const on = dir('on', 21, ({ el, mods, cased, evaluate, listen, cleanup })
       ? document
       : el;
   const run = withTiming((e: Event) => evaluate(e), mods, cleanup);
+  // `__once` counts handled events, not delivered ones: with `__outside`, a click inside does not use it up.
+  const once = new AbortController();
   listen(
     target,
     type,
     (e: Event) => {
       if (outside && el.contains(e.target as Node)) return;
+      if (mods.has('once')) once.abort();
       if (mods.has('prevent') || (type === 'submit' && el instanceof HTMLFormElement)) e.preventDefault();
       if (mods.has('stop')) e.stopPropagation();
       run(e);
     },
-    { once: mods.has('once') },
+    { signal: once.signal },
   );
 });

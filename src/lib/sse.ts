@@ -59,7 +59,7 @@ export const parseFields = (data: string): Record<string, string> => {
     const i = l.indexOf(' ');
     const k = i < 0 ? l : l.slice(0, i);
     const v = i < 0 ? '' : l.slice(i + 1);
-    out[k] = k in out ? `${out[k]}\n${v}` : v;
+    out[k] = Object.hasOwn(out, k) ? `${out[k]}\n${v}` : v; // own keys only: `toString` is a field like any other
   }
   return out;
 };

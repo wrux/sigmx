@@ -1,4 +1,4 @@
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 import * as esbuild from 'esbuild';
 
@@ -131,7 +131,6 @@ const bundles = [];
 for (const [name, src] of Object.entries(cases)) bundles.push({ name, ...(await build(src)) });
 // The shipped standalone file is additionally passed through terser by the build; report it when present.
 try {
-  const { readFileSync } = await import('node:fs');
   const out = readFileSync('dist/sigmx.standalone.js');
   bundles.push({
     name: 'everything, shipped dist/sigmx.standalone.js (esbuild + terser)',
@@ -142,7 +141,7 @@ try {
 } catch {}
 const core = bundles[0];
 const perPlugin = [];
-if (json || process.argv.includes('--plugins')) {
+if (json || process.argv.includes('--plugins') || process.argv.includes('--compare')) {
   for (const p of plugins) {
     const s = await build(withPlugins([p]));
     perPlugin.push({
@@ -160,17 +159,32 @@ if (json) {
   if (file && !file.startsWith('-')) writeFileSync(file, JSON.stringify(out, null, 2));
   else console.log(JSON.stringify(out, null, 2));
 } else {
-  console.log('case'.padEnd(46), '   raw   gzip brotli');
+  // `--compare <file>`: a `--json` file from an earlier run; prints the brotli change against it.
+  const at = process.argv.indexOf('--compare');
+  const base = at < 0 ? undefined : JSON.parse(readFileSync(process.argv[at + 1], 'utf8'));
+  const row = (name, s, b) =>
+    console.log(
+      name.padEnd(64),
+      String(s.raw).padStart(6),
+      String(s.gzip).padStart(6),
+      String(s.brotli).padStart(6),
+      b ? `${String(b.brotli).padStart(6)} ${String(s.brotli - b.brotli).padStart(6)}` : '',
+    );
+  const head = `   raw   gzip brotli${base ? '   base change' : ''}`;
+  console.log('case'.padEnd(64), head);
   for (const b of bundles)
-    console.log(b.name.padEnd(46), String(b.raw).padStart(6), String(b.gzip).padStart(6), String(b.brotli).padStart(6));
+    row(
+      b.name,
+      b,
+      base?.bundles.find((x) => x.name === b.name),
+    );
   if (perPlugin.length) {
-    console.log('\nplugin (delta over core)'.padEnd(46), '   raw   gzip brotli');
+    console.log('\nplugin (delta over core)'.padEnd(65), head);
     for (const p of perPlugin.sort((a, b) => b.gzip - a.gzip))
-      console.log(
-        p.name.padEnd(46),
-        String(p.raw).padStart(6),
-        String(p.gzip).padStart(6),
-        String(p.brotli).padStart(6),
+      row(
+        p.name,
+        p,
+        base?.perPlugin.find((x) => x.export === p.export),
       );
   }
 }

@@ -50,6 +50,8 @@ Document the plugin on its reference page under `website/src/content/docs/refere
 
 Bundle size is recorded, not capped. After a change to `src`, run `npm run size`; it rebuilds the size table in `website/src/data/sizes.json`, and the release notes quote the brotli figures from there. A change that costs bytes is weighed against what it buys, correctness first.
 
+To judge a change before recording it, save a baseline first (`node scripts/size.mjs --json base.json`) and compare afterwards with `node scripts/size.mjs --compare base.json`. Brotli moves by twenty bytes or so with nothing but the order of the code, so read the raw and gzip columns alongside it. `npm run bench` times the reactive graph, the store, the compiler and (under happy-dom) mounting and morphing; `node scripts/bench.mjs --json base.json` and `--compare base.json` do the same before-and-after for speed, where differences under ten per cent are noise.
+
 ## Changelog
 
 Behaviour changes, additions and removals go under "Unreleased" in `CHANGELOG.md`, in the same voice as the entries already there. A fix that changes an observable result is a changelog entry even when the old behaviour was a bug. Removals also get a `removed` flag on the matching probe in `tests/audit/features.test.mjs`.

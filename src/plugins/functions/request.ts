@@ -24,46 +24,27 @@ export type RequestResult = { url: string; status: number; redirected: boolean }
 
 const inflight = new Map<string, AbortController>();
 let seq = 0;
+/** Resolves after `ms`, or as soon as `signal` aborts; a timer left behind by an abort resolves nothing. */
 const sleep = (ms: number, signal: AbortSignal) =>
-  new Promise<void>((resolve) => {
-    if (signal.aborted) return resolve();
-    const t = setTimeout(resolve, ms);
-    signal.addEventListener(
-      'abort',
-      () => {
-        clearTimeout(t);
-        resolve();
-      },
-      { once: true },
-    );
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+    signal.addEventListener('abort', resolve);
   });
 
-/** Response headers `sigmx-<name>` become camel-cased fields of `data`. */
-const headerArgs = (res: Response, names: string[], data: Record<string, string>) => {
-  for (const n of names) {
-    const v = res.headers.get(`sigmx-${n}`);
-    if (v) data[camel(n)] = v;
-  }
-  return data;
-};
-
-const send = async (method: string, ctx: ActionCtx, url: string, o: RequestOptions = {}): Promise<RequestResult> => {
+const send = async (name: string, ctx: ActionCtx, url: string, o: RequestOptions = {}): Promise<RequestResult> => {
   const { el, evt, store, runtime, error } = ctx;
-  if (!url) throw error(`@${method.toLowerCase()} needs a URL`);
+  if (!url) throw error(`@${name} needs a URL`);
+  const method = name.toUpperCase();
   const u = new URL(url, location.href);
   const key = `${method} ${u.href}`; // resolved, before any signals are appended
-  const hasBody = method !== 'GET' && method !== 'DELETE';
+  const hasBody = name[0] === 'p'; // post, put and patch carry a body; get and delete carry a query
   const headers = new Headers({ Accept: 'text/event-stream, text/html, application/json', 'Sigmx-Request': 'true' });
-  for (const [k, v] of new Headers(o.headers)) headers.set(k, v);
   let body: BodyInit | undefined;
-  const contentType = (t: string) => {
-    if (hasBody && !headers.has('Content-Type')) headers.set('Content-Type', t);
-  };
-  if ((o.contentType ?? 'json') === 'json') {
+  if (o.contentType !== 'form') {
     const json = JSON.stringify(o.payload ?? untracked(() => store.snapshot(o.filter ?? { exclude: /(^|\.)_/ })));
     if (hasBody) {
       body = json;
-      contentType('application/json');
+      headers.set('Content-Type', 'application/json');
     } else u.searchParams.set('sigmx', json);
   } else {
     const form = (o.selector ? document.querySelector(o.selector) : el.closest('form')) as HTMLFormElement | null;
@@ -83,11 +64,10 @@ const send = async (method: string, ctx: ActionCtx, url: string, o: RequestOptio
     const params = new URLSearchParams(fd as unknown as Record<string, string>);
     if (!hasBody) for (const [k, v] of params) u.searchParams.append(k, v);
     else if (form.enctype === 'multipart/form-data') body = fd;
-    else {
-      body = params;
-      contentType('application/x-www-form-urlencoded');
-    }
+    else body = params; // fetch labels it application/x-www-form-urlencoded
   }
+  // The caller's headers go on last, so they replace a default whatever case they are written in.
+  for (const [k, v] of new Headers(o.headers)) headers.set(k, v);
 
   const ac = new AbortController();
   if (o.abort !== 'none') {
@@ -137,7 +117,7 @@ const send = async (method: string, ctx: ActionCtx, url: string, o: RequestOptio
           attempt = 0;
           wait = retry.interval;
           await readEvents(res.body, (e) => {
-            if (e.id !== undefined) lastId = e.id;
+            lastId = e.id ?? lastId;
             if (e.retry) wait = retry.interval = e.retry;
             const data = parseFields(e.data);
             apply(() => {
@@ -150,11 +130,17 @@ const send = async (method: string, ctx: ActionCtx, url: string, o: RequestOptio
           continue;
         }
         const text = await res.text();
+        // Response headers `sigmx-<name>` become camel-cased fields of the event: selector, mode, onlyIfMissing.
+        const data: Record<string, string> = {};
+        for (const [k, v] of res.headers) if (k.startsWith('sigmx-')) data[camel(k.slice(6))] = v;
         apply(() => {
-          if (ct.includes('text/html'))
-            runtime.handle('patch-elements', headerArgs(res, ['selector', 'mode'], { elements: text }));
-          else if (ct.includes('application/json'))
-            runtime.handle('patch-signals', headerArgs(res, ['only-if-missing'], { signals: text }));
+          if (ct.includes('text/html')) runtime.handle('patch-elements', { ...data, elements: text });
+          else if (ct.includes('application/json')) {
+            // A JSON reply must be JSON: `patch-signals` evaluates anything else as an object literal,
+            // which is for event streams you write yourself, never for a body that merely failed to parse.
+            JSON.parse(text);
+            runtime.handle('patch-signals', { ...data, signals: text });
+          }
         });
         return last;
       } catch (e) {
@@ -175,12 +161,12 @@ const send = async (method: string, ctx: ActionCtx, url: string, o: RequestOptio
   }
 };
 
-const make = (name: string, method: string) =>
-  act(name, (ctx, url: string, o?: RequestOptions) => send(method, ctx, url, o));
+const make = (name: string) => act(name, (ctx, url: string, o?: RequestOptions) => send(name, ctx, url, o));
 
+// Marked pure so a bundle that imports one verb does not keep the other four.
 /** `@get(url, options)`: signals travel in the `sigmx` query parameter. */
-export const httpGet = make('get', 'GET');
-export const httpPost = make('post', 'POST');
-export const httpPut = make('put', 'PUT');
-export const httpPatch = make('patch', 'PATCH');
-export const httpDelete = make('delete', 'DELETE');
+export const httpGet = /* @__PURE__ */ make('get');
+export const httpPost = /* @__PURE__ */ make('post');
+export const httpPut = /* @__PURE__ */ make('put');
+export const httpPatch = /* @__PURE__ */ make('patch');
+export const httpDelete = /* @__PURE__ */ make('delete');

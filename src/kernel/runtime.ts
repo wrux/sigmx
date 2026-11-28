@@ -74,11 +74,29 @@ export const createRuntime = (options: RuntimeOptions): Sigmx => {
     handlers: Object.create(null),
   };
 
+  const watched = new WeakSet<Promise<unknown>>(); // promises already routed to onError
+  /** Route a rejected promise to `report`, once; anything else passes through. */
+  const watch = (r: unknown, report: (e: unknown) => void): unknown => {
+    if (r instanceof Promise && !watched.has(r)) {
+      watched.add(r);
+      r.catch(report);
+    }
+    return r;
+  };
+  // `@name(...)` in an expression: one handler for every evaluation, the proxy target is the action context.
+  // Async actions (requests) reject long after the expression returned, so their promises are watched too.
+  const actions: ProxyHandler<ActionCtx> = {
+    get:
+      (actx, name: string) =>
+      (...args: any[]) =>
+        watch(runtime.call(name, actx, args), actx.report),
+  };
+
   // element → attribute name → dispose
   const mounted = new Map<El, Map<string, () => void>>();
   const roots = new Set<El | ShadowRoot>();
   const ignoreAny = prefixes.map((p) => `[${p}ignore]`).join();
-  const ignored = (el: El) => !!el.closest(ignoreAny);
+  const ignored = (el: El) => el.closest(ignoreAny);
   let destroyed = false;
 
   const unmount = (els: Iterable<El>): void => {
@@ -100,26 +118,16 @@ export const createRuntime = (options: RuntimeOptions): Sigmx => {
     if (!plugin || (only && !only.has(name))) return;
     unmountAttr(el, attr);
 
-    const disposers: (() => void)[] = [];
+    const disposers = new Set<() => void>();
     const cleanup = (f: () => void) => {
-      disposers.push(f);
-      return () => {
-        const i = disposers.indexOf(f);
-        if (i >= 0) disposers.splice(i, 1);
-      };
+      disposers.add(f);
+      return () => disposers.delete(f);
     };
     const info = { plugin: name, el, attr };
     const error: Ctx['error'] = (message, extra) =>
       Object.assign(new Error(`${prefixes[0]}${name}: ${message}`), { info: { ...info, ...extra } });
     const report = (e: unknown) => onError(e, info);
     let fn: Evaluator | undefined;
-    const watched = new WeakSet<Promise<unknown>>(); // promises already routed to onError
-    const watch = (r: unknown) => {
-      if (r instanceof Promise && !watched.has(r)) {
-        watched.add(r);
-        r.catch(report);
-      }
-    };
     const ctx: Ctx = {
       el,
       plugin: name,
@@ -131,22 +139,11 @@ export const createRuntime = (options: RuntimeOptions): Sigmx => {
       evaluate: (evt, ...args) => {
         if (plugin.literal && !mods.has('dynamic')) return value;
         fn ??= expressions(value, ['el', 'evt', ...(plugin.args ?? [])]);
-        const actx: ActionCtx = { el, evt, store, runtime, error, cleanup, report };
-        const actions = new Proxy(
-          {},
-          {
-            get:
-              (_, name: string) =>
-              (...args: any[]) => {
-                const r = runtime.call(name, actx, args);
-                watch(r); // async actions (requests) reject long after the expression returned
-                return r;
-              },
-          },
+        // An expression's own rejected promise is reported too, once.
+        return watch(
+          fn(store, new Proxy({ el, evt, cleanup, error, report, store, runtime }, actions), el, evt, ...args),
+          report,
         );
-        const r = fn(store, actions, el, evt, ...args);
-        watch(r); // an expression's own rejected promise is reported too, once
-        return r;
       },
       // Root-owned: an attribute mounted from inside another effect must outlive that effect's re-runs.
       effect: (f) => {
@@ -176,7 +173,11 @@ export const createRuntime = (options: RuntimeOptions): Sigmx => {
       mounted.set(el, m);
     }
     m.set(attr, () => {
-      for (const d of disposers.splice(0)) d();
+      // Each disposer leaves the set before it runs, so a second call (or a re-entrant one) finds nothing.
+      for (const d of disposers) {
+        disposers.delete(d);
+        d();
+      }
     });
 
     try {
@@ -190,7 +191,7 @@ export const createRuntime = (options: RuntimeOptions): Sigmx => {
       }
       const r: unknown = plugin.mount(ctx);
       if (typeof r === 'function') cleanup(r as () => void);
-      else watch(r); // an async mount that rejects is reported, not lost
+      else watch(r, report); // an async mount that rejects is reported, not lost
     } catch (e) {
       report(e);
     }

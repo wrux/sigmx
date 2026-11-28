@@ -9,7 +9,7 @@ export type MorphOptions = {
 };
 
 /** `keep`: id → the old element to reuse wherever the new tree wants that id. */
-type Ctx = { keep: Map<string, Element>; ignore: string; preserve: string };
+type Ctx = { _keep: Map<string, Element>; _ignore: string; _preserve: string };
 
 const ran = new WeakSet<Node>();
 const isEl = (n: Node | null): n is Element => n?.nodeType === 1;
@@ -36,7 +36,6 @@ const fresh = (b: Node, insert: (n: Node) => void): void => {
 
 const idsIn = (n: Node): Element[] =>
   [n, ...((n as ParentNode).querySelectorAll?.('[id]') ?? [])].filter((e) => isEl(e) && e.id) as Element[];
-const containsKept = (n: Node, ctx: Ctx): boolean => idsIn(n).some((e) => ctx.keep.has(e.id));
 
 const place = (parent: Node, node: Node, before: Node | null): void => {
   try {
@@ -46,12 +45,8 @@ const place = (parent: Node, node: Node, before: Node | null): void => {
   }
 };
 
-/** Same kind of node, and an old element with an id is only reused for the same id. */
-const compatible = (old: Node, next: Node): boolean =>
-  old.nodeName === next.nodeName && (!isEl(old) || !old.id || old.id === (next as Element).id);
-
 const syncAttributes = (a: Element, b: Element, ctx: Ctx): void => {
-  const keep = new Set((b.getAttribute(ctx.preserve) ?? a.getAttribute(ctx.preserve) ?? '').split(/\s+/));
+  const keep = new Set((b.getAttribute(ctx._preserve) ?? a.getAttribute(ctx._preserve) ?? '').split(/\s+/));
   const differs = (name: string) => !keep.has(name) && a.getAttribute(name) !== b.getAttribute(name);
   let changed = false;
   // Live form state (what the user typed or ticked) is only overwritten when the server's
@@ -100,7 +95,7 @@ const morphNode = (a: Node, b: Node, ctx: Ctx): void => {
     fresh(b, (n) => a.replaceWith(n));
     return;
   }
-  if (a.hasAttribute(ctx.ignore) && b.hasAttribute(ctx.ignore)) return;
+  if (a.hasAttribute(ctx._ignore) && b.hasAttribute(ctx._ignore)) return;
   syncAttributes(a, b, ctx);
   if (a instanceof HTMLTemplateElement) a.innerHTML = b.innerHTML;
   else if (!a.isEqualNode(b)) morphChildren(a, b, ctx);
@@ -110,19 +105,19 @@ const morphChildren = (parent: Node, next: Node, ctx: Ctx): void => {
   let cur: Node | null = parent.firstChild;
   /**
    * Remove old siblings from `cur` up to (not including) `stop`; returns whether `stop` was reached.
-   * Kept elements inside removed subtrees stay referenced by `ctx.keep` and are pulled back in later.
+   * Kept elements inside removed subtrees stay referenced by `ctx._keep` and are pulled back in later.
    */
   const dropUntil = (stop: Node | null): boolean => {
     while (cur && cur !== stop) {
       const n = cur;
       cur = cur.nextSibling;
       // A kept element stays connected until `place` moves it, so focus, media and iframe state survive.
-      if (!(isEl(n) && ctx.keep.get(n.id) === n)) (n as ChildNode).remove();
+      if (!(isEl(n) && ctx._keep.get(n.id) === n)) (n as ChildNode).remove();
     }
     return cur === stop;
   };
   for (const nb of [...next.childNodes]) {
-    const kept = isEl(nb) && ctx.keep.get(nb.id);
+    const kept = isEl(nb) && ctx._keep.get(nb.id);
     if (kept) {
       // Ahead among the old siblings: drop what precedes it. Elsewhere (moved, or inside a removed
       // subtree): pull it in here and leave the remaining old siblings for the next new children.
@@ -135,13 +130,14 @@ const morphChildren = (parent: Node, next: Node, ctx: Ctx): void => {
       morphNode(kept, nb, ctx);
       continue;
     }
+    // The first old sibling of the same kind; an old element with an id is only reused for the same id.
     let m: Node | null = cur;
-    while (m && !compatible(m, nb)) m = m.nextSibling;
+    while (m && !(m.nodeName === nb.nodeName && (!isEl(m) || !m.id || m.id === (nb as Element).id))) m = m.nextSibling;
     if (m) {
       dropUntil(m);
       cur = m.nextSibling;
       morphNode(m, nb, ctx);
-    } else if (isEl(nb) && containsKept(nb, ctx)) {
+    } else if (isEl(nb) && idsIn(nb).some((e) => ctx._keep.has(e.id))) {
       // Build a shell (same element, attributes, no children) so the wanted descendants can be pulled in.
       const shell = document.importNode(nb, false);
       parent.insertBefore(shell, cur);
@@ -156,9 +152,9 @@ const morphChildren = (parent: Node, next: Node, ctx: Ctx): void => {
 const context = (target: Node, next: Node, o: MorphOptions): Ctx => {
   const wanted = new Map(idsIn(next).map((e) => [e.id, e.tagName]));
   return {
-    keep: new Map(idsIn(target).flatMap((e) => (wanted.get(e.id) === e.tagName ? [[e.id, e] as const] : []))),
-    ignore: o.ignoreAttr ?? 'data-ignore-morph',
-    preserve: o.preserveAttr ?? 'data-preserve-attr',
+    _keep: new Map(idsIn(target).flatMap((e) => (wanted.get(e.id) === e.tagName ? [[e.id, e] as const] : []))),
+    _ignore: o.ignoreAttr ?? 'data-ignore-morph',
+    _preserve: o.preserveAttr ?? 'data-preserve-attr',
   };
 };
 

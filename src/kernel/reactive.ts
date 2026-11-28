@@ -39,7 +39,7 @@ export class Signal<T> {
   bump(): void {
     this._ver++;
     for (const s of this._subs) s._invalidate();
-    depth || flush();
+    flush(); // a no-op inside a batch or a running flush
   }
 }
 
@@ -75,6 +75,8 @@ export class Computed<T> extends Signal<T> implements Tracker {
   declare _fn: () => T;
   _deps = new Map<Signal<any>, number>();
   _dirty = true;
+  /** The last run threw: `_v` holds what it threw, and every read rethrows it until a dependency changes. */
+  declare _bad?: boolean;
   constructor(fn: () => T) {
     super(undefined as T);
     this._fn = fn;
@@ -83,15 +85,26 @@ export class Computed<T> extends Signal<T> implements Tracker {
     if (!this._dirty) return;
     this._dirty = false;
     if (!stale(this)) return;
-    const x = capture(this, this._fn);
-    if (!Object.is(x, this._v)) {
+    let x: any;
+    let bad = false;
+    try {
+      x = capture(this, this._fn);
+    } catch (e) {
+      x = e;
+      bad = true;
+    }
+    if (bad || this._bad || !Object.is(x, this._v)) {
       this._v = x;
+      this._bad = bad;
       this._ver++;
     }
   }
   override get value(): T {
     this._refresh();
-    return super.value;
+    // Subscribe before rethrowing: a reader that saw the failure runs again once the computed recovers.
+    const v = super.value;
+    if (this._bad) throw v;
+    return v;
   }
   override set value(_: T) {
     throw new Error('computed is read-only');
@@ -111,8 +124,7 @@ export class Computed<T> extends Signal<T> implements Tracker {
 
 class Effect implements Tracker {
   _deps = new Map<Signal<any>, number>();
-  _queued = false;
-  _dead = false;
+  declare _dead?: boolean;
   _kids = new Set<Effect>();
   declare _fn: () => void;
   declare _onError?: (e: unknown) => void;
@@ -121,19 +133,15 @@ class Effect implements Tracker {
     this._onError = onError;
   }
   _invalidate(): void {
-    if (!this._dead && !this._queued) {
-      this._queued = true;
-      queue.add(this);
-    }
+    this._dead || queue.add(this);
   }
   _exec(): void {
-    this._queued = false;
     if (this._dead) return;
     const prevOwner = owner;
     owner = this;
     depth++;
     try {
-      // `stale` refreshes computeds, which may throw: that belongs to this effect's error handling.
+      // A computed that fails rethrows when `_fn` reads it: that belongs to this effect's error handling.
       if (stale(this)) {
         this._drop();
         capture(this, this._fn);
@@ -171,7 +179,7 @@ export const effect = (fn: () => void, onError?: (e: unknown) => void): (() => v
   owner?._kids.add(e);
   try {
     e._exec();
-    depth || flush();
+    flush();
   } catch (err) {
     e._dispose(); // a first run that throws (or loops) without a handler leaves nothing subscribed
     throw err;
@@ -198,7 +206,8 @@ export const batch = <R>(fn: () => R): R => {
   try {
     return fn();
   } finally {
-    --depth || flush();
+    depth--;
+    flush();
   }
 };
 
@@ -224,16 +233,15 @@ export const flush = (): void => {
   let failed = false;
   try {
     let guard = 0;
-    while (queue.size) {
+    // A Set iterates in insertion order and visits what is added on the way, so this drains the queue.
+    for (const e of queue) {
+      queue.delete(e);
       if (++guard > 1e5) {
         // Leave nothing behind, or every later flush would trip the same guard; the effects stay
         // subscribed and run again on their next change.
-        for (const e of queue) e._queued = false;
         queue.clear();
         throw new Error('effect loop');
       }
-      const e = queue.values().next().value as Effect;
-      queue.delete(e);
       try {
         e._exec();
       } catch (err) {

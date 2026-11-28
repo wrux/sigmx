@@ -228,7 +228,8 @@ test('contentType form posts urlencoded fields, appends them to GET queries, and
   submit('h');
   await click(el.querySelector('#sel'));
   await until(() => calls.length === 3);
-  assert.equal(calls[0].headers.get('content-type'), 'application/x-www-form-urlencoded');
+  // fetch labels a URLSearchParams body itself, charset included.
+  assert.match(calls[0].headers.get('content-type'), /^application\/x-www-form-urlencoded\b/);
   assert.equal(await calls[0].text(), 'email=a%40b&tag=x');
   assert.equal(new URL(calls[1].url).searchParams.get('q'), 'hi');
   assert.deepEqual(reported, ['h'], 'invalid form reported, nothing sent');

@@ -21,16 +21,12 @@ export interface Store {
   readonly $: any;
 }
 
-/** 'a.b.c' → ['a.b', 'c']; 'a' → ['', 'a']. */
-const split = (p: string): [string, string] => {
-  const i = p.lastIndexOf('.');
-  return [i < 0 ? '' : p.slice(0, i), p.slice(i + 1)];
-};
 const join = (a: string, b: string): string => (a ? `${a}.${b}` : b);
-const under = (p: string, at: string): boolean => !at || p.startsWith(`${at}.`);
 const str = (k: unknown): k is string => typeof k === 'string';
 /** Proxy → the raw array or object behind it, so a proxied value can be stored or compared. */
 const rawOf = new WeakMap<object, object>();
+/** Per leaf signal, per raw object: its reactive proxy. */
+const proxies = new WeakMap<Signal<any>, WeakMap<object, any>>();
 
 export const createStore = (): Store => {
   const leaves = new Map<string, Signal<any>>();
@@ -39,19 +35,40 @@ export const createStore = (): Store => {
   const pending = new Map<string, any>();
   const listeners = new Set<(p: Patch) => void>();
   const nsCache = new Map<string, any>();
-  /** Per leaf signal, per raw object: its reactive proxy. */
-  const proxies = new WeakMap<Signal<any>, WeakMap<object, any>>();
+  let off: (() => void) | undefined;
+  /**
+   * Record a change for the next patch event. The store only listens for the flush while it has
+   * something to report, so a store nobody uses any more costs later flushes nothing. A path
+   * changed again moves to the end: patches are replayed in order and the latest write must win.
+   */
+  const note = (p: string, v: any): void => {
+    off ??= onSettled(() => {
+      off?.();
+      off = undefined;
+      const patch: Patch = {};
+      for (const [p, v] of pending) expand(patch, p, v);
+      pending.clear();
+      for (const fn of listeners) fn(patch);
+    });
+    pending.delete(p);
+    pending.set(p, v);
+  };
 
-  /** Register `p` under its parent namespace (creating the namespace chain) and mark the shape changed. */
-  const link = (p: string): void => {
-    const [parent, name] = split(p);
-    ensureNs(parent).add(name);
+  /**
+   * Register `p` under its parent namespace (creating the namespace chain), or with `drop` take it
+   * out again, and mark the shape changed. 'a.b.c' is 'c' under 'a.b'; 'a' is 'a' under ''.
+   */
+  const link = (p: string, drop?: boolean): void => {
+    const i = p.lastIndexOf('.');
+    const parent = p.slice(0, i < 0 ? 0 : i);
+    const name = p.slice(i + 1);
+    drop ? kids.get(parent)?.delete(name) : ensureNs(parent).add(name);
     shape.bump();
   };
-  const unlink = (p: string): void => {
-    const [parent, name] = split(p);
-    kids.get(parent)?.delete(name);
-    shape.bump();
+  /** A leaf signal leaving the store: wake its readers, and unsubscribe it when it is a computed. */
+  const retire = (s: Signal<any>): void => {
+    s.bump();
+    (s as Partial<Computed<any>>).dispose?.();
   };
 
   const ensureNs = (p: string): Set<string> => {
@@ -69,10 +86,9 @@ export const createStore = (): Store => {
     const s = leaves.get(p);
     if (!s) return;
     leaves.delete(p);
-    unlink(p);
-    pending.set(p, null);
-    s.bump();
-    if (s instanceof Computed) s.dispose();
+    link(p, true);
+    note(p, null);
+    retire(s);
   };
 
   const dropNs = (p: string): void => {
@@ -82,7 +98,7 @@ export const createStore = (): Store => {
     if (p) {
       kids.delete(p);
       nsCache.delete(p);
-      unlink(p);
+      link(p, true);
     }
   };
 
@@ -98,16 +114,13 @@ export const createStore = (): Store => {
       const old = leaves.get(p);
       leaves.set(p, node);
       link(p);
-      if (old) {
-        old.bump();
-        if (old instanceof Computed) old.dispose();
-      }
+      if (old) retire(old);
     });
 
   const set = (p: string, v: any): void =>
     batch(() => {
       if (v == null) return remove(p);
-      v = (v && rawOf.get(v)) ?? v;
+      v = rawOf.get(v) ?? v;
       if (isPlain(v)) {
         for (const k of [...ensureNs(p)]) if (!(k in v)) remove(join(p, k));
         for (const k in v) if (safeKey(k)) set(join(p, k), v[k]);
@@ -122,7 +135,7 @@ export const createStore = (): Store => {
       } else {
         define(p, new Signal(v));
       }
-      pending.set(p, v);
+      note(p, v);
     });
 
   const merge = (patch: Patch, { at = '', ifMissing = false } = {}): void =>
@@ -151,18 +164,18 @@ export const createStore = (): Store => {
    * Proxies are cached per leaf, so the same object under two paths notifies both.
    */
   const wrapArray = (raw: any[], s: Signal<any>, p: string): any => {
-    let cache = proxies.get(s);
+    let cache = proxies.get(s) as WeakMap<object, any>;
     if (!cache) {
       cache = new WeakMap();
       proxies.set(s, cache);
     }
     const touch = () => {
-      pending.set(p, raw);
+      note(p, raw);
       s.bump();
       return true;
     };
     const wrap = (target: object): any => {
-      let px = cache?.get(target);
+      let px = cache.get(target);
       if (!px) {
         px = new Proxy(target, {
           get: (t, k, r) => {
@@ -173,7 +186,7 @@ export const createStore = (): Store => {
             return d && !d.configurable && !d.writable ? v : wrap(v); // frozen data: the proxy invariant forbids wrapping
           },
           set: (t, k, v) => {
-            (t as any)[k] = (v && rawOf.get(v)) ?? v;
+            (t as any)[k] = rawOf.get(v) ?? v;
             return touch();
           },
           deleteProperty: (t, k) => {
@@ -181,7 +194,7 @@ export const createStore = (): Store => {
             return touch();
           },
         });
-        cache?.set(target, px);
+        cache.set(target, px);
         rawOf.set(px, target);
       }
       return px;
@@ -242,17 +255,12 @@ export const createStore = (): Store => {
   const snapshot = (filter?: Filter, { at = '', computed = true } = {}): Patch => {
     const out: Patch = {};
     for (const p of paths(filter, { computed }))
-      if (under(p, at)) expand(out, at ? p.slice(at.length + 1) : p, leaves.get(p)?.value);
+      if (!at || p.startsWith(`${at}.`))
+        try {
+          expand(out, at ? p.slice(at.length + 1) : p, leaves.get(p)?.value);
+        } catch {} // a computed that is failing right now is left out; whoever reads it directly gets the error
     return out;
   };
-
-  onSettled(() => {
-    if (!pending.size) return;
-    const patch: Patch = {};
-    for (const [p, v] of pending) expand(patch, p, v);
-    pending.clear();
-    for (const fn of listeners) fn(patch);
-  });
 
   return {
     get,
