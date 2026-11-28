@@ -27,9 +27,9 @@
     },
     {
       "name": "essentials preset (state, rendering, forms, requests, morph)",
-      "raw": 21115,
-      "gzip": 9405,
-      "brotli": 8683
+      "raw": 21016,
+      "gzip": 9360,
+      "brotli": 8633
     },
     {
       "name": "minimal + CSP compiler",
@@ -39,21 +39,21 @@
     },
     {
       "name": "minimal + fetch + server handlers (morph)",
-      "raw": 18738,
-      "gzip": 8494,
-      "brotli": 7802
+      "raw": 18639,
+      "gzip": 8442,
+      "brotli": 7777
     },
     {
       "name": "everything (standalone build)",
-      "raw": 29966,
-      "gzip": 12831,
-      "brotli": 11789
+      "raw": 29850,
+      "gzip": 12779,
+      "brotli": 11728
     },
     {
       "name": "everything, shipped dist/sigmx.standalone.js (esbuild + terser)",
-      "raw": 29428,
-      "gzip": 12136,
-      "brotli": 11106
+      "raw": 29316,
+      "gzip": 12087,
+      "brotli": 11065
     }
   ],
   "perPlugin": [
@@ -284,44 +284,44 @@
     {
       "export": "httpGet",
       "name": "@get",
-      "raw": 3228,
-      "gzip": 1529,
-      "brotli": 1370
+      "raw": 3153,
+      "gzip": 1488,
+      "brotli": 1325
     },
     {
       "export": "httpPost",
       "name": "@post",
-      "raw": 3233,
-      "gzip": 1530,
-      "brotli": 1343
+      "raw": 3158,
+      "gzip": 1490,
+      "brotli": 1302
     },
     {
       "export": "httpPut",
       "name": "@put",
-      "raw": 3232,
-      "gzip": 1530,
-      "brotli": 1386
+      "raw": 3157,
+      "gzip": 1489,
+      "brotli": 1298
     },
     {
       "export": "httpPatch",
       "name": "@patch",
-      "raw": 3234,
-      "gzip": 1529,
-      "brotli": 1339
+      "raw": 3159,
+      "gzip": 1489,
+      "brotli": 1336
     },
     {
       "export": "httpDelete",
       "name": "@delete",
-      "raw": 3235,
-      "gzip": 1528,
-      "brotli": 1345
+      "raw": 3160,
+      "gzip": 1489,
+      "brotli": 1325
     },
     {
       "export": "applyElements",
       "name": "patch-elements (morph)",
-      "raw": 3275,
-      "gzip": 1309,
-      "brotli": 1170
+      "raw": 3251,
+      "gzip": 1301,
+      "brotli": 1154
     },
     {
       "export": "applyState",
@@ -333,9 +333,9 @@
     {
       "export": "boost",
       "name": "boost",
-      "raw": 1155,
-      "gzip": 597,
-      "brotli": 507
+      "raw": 1138,
+      "gzip": 582,
+      "brotli": 494
     },
     {
       "export": "cloak",
@@ -405,7 +405,7 @@
       "name": "@ws",
       "raw": 909,
       "gzip": 405,
-      "brotli": 344
+      "brotli": 338
     }
   ]
 }
