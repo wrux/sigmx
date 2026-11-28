@@ -8,12 +8,12 @@ const { title = data.title, tagline, actions = [] } = data.hero || {};
 const core = sizes.bundles.find((b) => b.name === 'core only');
 if (!core) throw new Error('sizes data is missing "core only"');
 const specs = [
-  { mark: '↯', primary: `${(core.brotli / 1024).toFixed(1)} KB`, secondary: 'core' },
-  { mark: '▱', primary: `${sizes.perPlugin.length}`, secondary: 'plugins' },
-  { mark: '⊘', primary: 'Zero', secondary: 'dependencies' },
-  { mark: '</>', primary: 'Server-rendered', secondary: 'HTML morphing' },
-  { mark: '◉', primary: 'Signals &', secondary: 'two-way binding' },
-  { mark: '≋', primary: 'Streaming', secondary: '' },
+  { icon: 'bolt', primary: `${(core.brotli / 1024).toFixed(1)} KB`, secondary: 'core' },
+  { icon: 'layers', primary: `${sizes.perPlugin.length}`, secondary: 'plugins' },
+  { icon: 'zero', primary: 'Zero', secondary: 'dependencies' },
+  { icon: 'code', primary: 'Server-rendered', secondary: 'HTML morphing' },
+  { icon: 'signal', primary: 'Signals &', secondary: 'two-way binding' },
+  { icon: 'stream', primary: 'Streaming', secondary: '' },
 ];
 
 const demo = `<div data-signals="{ count: 0 }">
@@ -68,7 +68,14 @@ const liveDemo = `<div data-signals="{ count: 0 }" class="demo-actions">
 <div class="spec-strip" aria-label="Framework features">
   {specs.map((spec) => (
     <div class="spec-item">
-      <span class="spec-mark" aria-hidden="true">{spec.mark}</span>
+      <svg class="spec-mark" aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        {spec.icon === 'bolt' && <path d="M18 2 6 17h9l-1 13 12-17h-9l1-11Z" />}
+        {spec.icon === 'layers' && <><path d="m16 3 13 7-13 7L3 10l13-7Z"/><path d="m4 16 12 7 12-7M4 22l12 7 12-7"/></>}
+        {spec.icon === 'zero' && <><circle cx="16" cy="16" r="13"/><path d="m7 7 18 18"/></>}
+        {spec.icon === 'code' && <><path d="m10 7-8 9 8 9M22 7l8 9-8 9M19 4l-6 24"/></>}
+        {spec.icon === 'signal' && <><path d="M11 10a9 9 0 0 0 0 12M21 10a9 9 0 0 1 0 12M6 5a16 16 0 0 0 0 22M26 5a16 16 0 0 1 0 22"/><circle cx="16" cy="16" r="1.8" fill="currentColor" stroke="none"/></>}
+        {spec.icon === 'stream' && <><path d="M3 10c5-6 8 6 13 0s8 6 13 0M3 17c5-6 8 6 13 0s8 6 13 0M3 24c5-6 8 6 13 0s8 6 13 0"/></>}
+      </svg>
       <span class="spec-copy"><strong>{spec.primary}</strong>{spec.secondary && <small>{spec.secondary}</small>}</span>
     </div>
   ))}
@@ -79,20 +86,20 @@ const liveDemo = `<div data-signals="{ count: 0 }" class="demo-actions">
     position: relative;
     isolation: isolate;
     display: grid;
-    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    grid-template-columns: minmax(0, 1.03fr) minmax(0, 0.97fr);
     align-items: center;
-    gap: clamp(2rem, 5vw, 5rem);
-    padding-block: clamp(3.5rem, 8vw, 7rem) clamp(2rem, 4vw, 3.5rem);
+    gap: clamp(2.5rem, 6vw, 6rem);
+    padding-block: clamp(4.75rem, 10vw, 8.5rem) clamp(2.5rem, 4vw, 3.75rem);
   }
   .home-hero::after {
     position: absolute;
     z-index: -1;
     right: -1.5rem;
-    bottom: -1rem;
-    width: min(24vw, 17rem);
-    height: 11rem;
-    background: repeating-linear-gradient(135deg, transparent 0 2.2rem, var(--sl-color-accent) 2.2rem 3.5rem, transparent 3.5rem 4.7rem);
-    clip-path: polygon(38% 0, 100% 0, 100% 100%, 0 100%);
+    bottom: -1.25rem;
+    width: min(18vw, 13rem);
+    height: 8rem;
+    background: repeating-linear-gradient(135deg, transparent 0 2.25rem, var(--sl-color-accent) 2.25rem 3.45rem, transparent 3.45rem 5rem);
+    clip-path: polygon(40% 0, 100% 0, 100% 100%, 0 100%);
     content: '';
     pointer-events: none;
   }
@@ -110,11 +117,11 @@ const liveDemo = `<div data-signals="{ count: 0 }" class="demo-actions">
   .status-dot { width: 0.42rem; height: 0.42rem; flex: 0 0 auto; border-radius: 50%; background: var(--sl-color-accent); }
   .eyebrow-divider { color: var(--sl-color-accent); }
   h1 {
-    max-width: 12ch;
+    max-width: 11ch;
     margin: 0;
     color: var(--sl-color-white);
-    font-size: clamp(2.8rem, 4.35vw, 4.25rem);
-    font-weight: 650;
+    font-size: clamp(3.2rem, 5.2vw, 5rem);
+    font-weight: 700;
     letter-spacing: -0.055em;
     line-height: 0.99;
     text-wrap: balance;
@@ -129,11 +136,11 @@ const liveDemo = `<div data-signals="{ count: 0 }" class="demo-actions">
     content: '';
   }
   .tagline {
-    max-width: 46ch;
+    max-width: 41ch;
     margin: 1.35rem 0 0;
     color: var(--sl-color-gray-2);
-    font-size: clamp(1rem, 1.2vw, 1.12rem);
-    line-height: 1.7;
+    font-size: clamp(1rem, 1.25vw, 1.16rem);
+    line-height: 1.58;
   }
   .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.8rem; }
   .actions a { display: inline-flex; align-items: center; gap: 0.5rem; text-decoration: none; }
@@ -158,13 +165,13 @@ const liveDemo = `<div data-signals="{ count: 0 }" class="demo-actions">
   .spec-strip {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    margin-bottom: clamp(2rem, 4vw, 3rem);
+    margin-bottom: clamp(2.5rem, 5vw, 4rem);
     border-block: 1px solid var(--sl-color-hairline);
   }
-  .spec-item { display: flex; align-items: center; gap: 0.8rem; min-width: 0; padding: 0.9rem 0.75rem; }
+  .spec-item { display: flex; align-items: center; gap: 0.8rem; min-width: 0; padding: 1.15rem 0.85rem; }
   .spec-item + .spec-item { border-left: 1px solid var(--sl-color-hairline); }
-  .spec-mark { flex: 0 0 auto; color: var(--sl-color-accent); font: 500 1.35rem/1 var(--sl-font-mono); }
-  .spec-copy { display: grid; gap: 0.1rem; min-width: 0; color: var(--sl-color-gray-2); font-size: 0.71rem; line-height: 1.25; }
+  .spec-mark { width: 2.25rem; height: 2.25rem; flex: 0 0 auto; color: var(--sl-color-accent); }
+  .spec-copy { display: grid; gap: 0.1rem; min-width: 0; color: var(--sl-color-gray-2); font-size: 0.82rem; line-height: 1.3; }
   .spec-copy strong { color: var(--sl-color-white); font-weight: 500; }
   .spec-copy small { color: var(--sl-color-gray-2); font-size: inherit; }
 
@@ -211,7 +218,7 @@ const liveDemo = `<div data-signals="{ count: 0 }" class="demo-actions">
   .window-footer i { width: 0.32rem; height: 0.32rem; }
 
   @media (max-width: 58rem) {
-    .home-hero { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; padding-block: 3rem 4rem; }
+    .home-hero { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; padding-block: 3.5rem 4rem; }
     h1 { max-width: 13ch; font-size: clamp(2.7rem, 8vw, 4rem); }
     .tagline { max-width: 60ch; }
     .demo-window { width: 100%; }
@@ -226,7 +233,7 @@ const liveDemo = `<div data-signals="{ count: 0 }" class="demo-actions">
     .code-sample { font-size: 0.65rem; }
     .window-footer { font-size: 0.54rem; }
     .spec-item { gap: 0.5rem; padding: 0.75rem 0.45rem; }
-    .spec-mark { font-size: 1rem; }
+    .spec-mark { width: 1.4rem; height: 1.4rem; }
     .spec-copy { font-size: 0.64rem; }
   }
   @media (prefers-reduced-motion: reduce) {

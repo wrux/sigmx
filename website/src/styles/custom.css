@@ -1,10 +1,10 @@
 :root {
-  --sl-font: "Manrope", system-ui, sans-serif;
+  --sl-font: "Satoshi", system-ui, sans-serif;
   --sl-font-mono: "IBM Plex Mono", ui-monospace, monospace;
   --sigmx-ink: #f6f5eb;
   --sigmx-chartreuse: #d7ff00;
-  --sigmx-graphite: #0b0d0c;
-  --sigmx-slate: #1c2120;
+  --sigmx-graphite: #0b0d0d;
+  --sigmx-slate: #1c2124;
 }
 
 :root[data-theme="light"] {
@@ -20,7 +20,7 @@
   --sl-color-accent: #d7ff00;
   --sl-color-accent-high: #e6ff70;
   --sl-color-accent-low: #292f0b;
-  --sl-color-bg: #0b0d0c;
+  --sl-color-bg: #0b0d0d;
   --sl-color-bg-nav: #101311;
   --sl-color-bg-sidebar: #101311;
   --sl-color-text: #e8e9df;
@@ -29,7 +29,7 @@
 
 /* Keep the chrome calm so the code examples carry the visual detail. */
 :root[data-theme="dark"] body {
-  background-color: #0b0d0c;
+  background-color: #0b0d0d;
   background-image:
     linear-gradient(rgb(246 245 235 / 0.025) 1px, transparent 1px),
     linear-gradient(90deg, rgb(246 245 235 / 0.025) 1px, transparent 1px);
@@ -39,8 +39,10 @@
 :root[data-theme="dark"] header.header {
   background-color: #101311;
 }
-:root[data-theme="dark"] header .site-title {
-  color: var(--sl-color-white);
+/* The logo is the traced brand lockup (mark + wordmark); it replaces the text title. */
+header .site-title img {
+  width: auto;
+  height: 1.75rem;
 }
 :root[data-theme="dark"] .sl-markdown-content {
   background: transparent;
