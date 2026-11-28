@@ -1,7 +1,5 @@
 ---
-// Starlight `Hero` override. Only the homepage declares `hero` frontmatter, so this is the landing
-// hero: the headline, then one complete round trip (markup, what renders, what crossed the wire).
-import { Code, LinkButton } from '@astrojs/starlight/components';
+// The homepage hero pairs a concise introduction with one small, interactive round trip.
 import sizes from '../../data/sizes.json';
 
 const { data } = Astro.locals.starlightRoute.entry;
@@ -9,224 +7,229 @@ const { title = data.title, tagline, actions = [] } = data.hero || {};
 
 const core = sizes.bundles.find((b) => b.name === 'core only');
 if (!core) throw new Error('sizes data is missing "core only"');
-const facts = [
-  `${(core.brotli / 1024).toFixed(1)} KB core`,
-  `${sizes.perPlugin.length} plugins`,
-  '0 dependencies',
-  'MIT',
+const specs = [
+  { mark: '↯', primary: `${(core.brotli / 1024).toFixed(1)} KB`, secondary: 'core' },
+  { mark: '▱', primary: `${sizes.perPlugin.length}`, secondary: 'plugins' },
+  { mark: '⊘', primary: 'Zero', secondary: 'dependencies' },
+  { mark: '</>', primary: 'Server-rendered', secondary: 'HTML morphing' },
+  { mark: '◉', primary: 'Signals &', secondary: 'two-way binding' },
+  { mark: '≋', primary: 'Streaming', secondary: '' },
 ];
 
-const demo = `<div data-signals="{ count: 0 }" class="row">
-  <button data-on:click="$count++">Clicked <b data-text="$count"></b> times</button>
-  <button data-on:click="@get('/api/time')">Ask the server</button>
-  <span id="server-time" class="muted">no reply yet</span>
+const demo = `<div data-signals="{ count: 0 }">
+  <button data-on:click="$count++">Add one</button>
+  <span data-text="$count"></span>
+</div>`;
+const liveDemo = `<div data-signals="{ count: 0 }" class="demo-actions">
+  <button data-on:click="$count++">Count <b data-text="$count"></b></button>
+  <button data-on:click="@get('/api/time')">Request server HTML</button>
+  <span id="server-time" class="muted">ready for a request</span>
 </div>`;
 ---
 <section class="home-hero not-content">
-  <div class="lead">
+  <div class="hero-copy">
+    <p class="eyebrow"><span class="status-dot"></span> HTML-first framework <span class="eyebrow-divider">/</span> built for the browser</p>
     <h1 id="_top" data-page-title set:html={title} />
     {tagline && <p class="tagline" set:html={tagline} />}
-    <div class="meta">
-      {
-        actions.length > 0 && (
-          <div class="actions">
-            {actions.map(({ attrs: { class: className, ...attrs } = {}, icon, link: href, text, variant }) => (
-              <LinkButton {href} {variant} icon={icon?.name} class:list={[className]} {...attrs}>
-                {text}
-                {icon?.html && <Fragment set:html={icon.html} />}
-              </LinkButton>
-            ))}
-          </div>
-        )
-      }
-      <p class="facts">
-        {facts.map((f, i) => (
-          <>
-            {i > 0 && <span class="sep">·</span>}
-            <span>{f}</span>
-          </>
-        ))}
-      </p>
-    </div>
+    {
+      actions.length > 0 && (
+        <div class="actions">
+          {actions.map(({ link, text, variant }) => (
+            <a href={link} class={variant === 'minimal' ? 'secondary' : 'primary'}>
+              {text}<span aria-hidden="true">→</span>
+            </a>
+          ))}
+        </div>
+      )
+    }
   </div>
 
-  <div class="trip" id="round-trip">
-    <div class="pane markup">
-      <span class="home-pl">The markup</span>
-      <Code code={demo} lang="html" frame="none" />
+  <div class="demo-window" id="round-trip">
+    <div class="window-bar">
+      <div class="window-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+      <span class="window-path">sigmx.dev <span>/</span> index.html</span>
+      <span class="live-tag"><i></i> LIVE</span>
     </div>
-    <div class="pane rendered">
-      <span class="home-pl">In the browser</span>
-      <div class="live-body" set:html={demo} />
-      <p class="hint">Signals update in place. The second button asks this site's server for HTML.</p>
+    <div class="demo-panes">
+      <div class="pane markup">
+        <div class="pane-heading"><span class="step">01</span><span>Write in HTML</span></div>
+        <pre class="code-sample"><code>{demo}</code></pre>
+      </div>
+      <div class="pane rendered">
+        <div class="pane-heading"><span class="step">02</span><span>It just works</span></div>
+        <div class="live-body" set:html={liveDemo} />
+        <p class="hint">Signals update here. The server can send another HTML fragment when you ask.</p>
+      </div>
     </div>
-    <div class="pane wire">
-      <span class="home-pl">On the wire</span>
-      <pre><span class="req">GET /api/time
-Accept: text/event-stream, text/html, application/json</span>
-
-<span class="res">200 OK
-Content-Type: text/html</span>
-
-<span id="wire-html" class="html">…</span></pre>
-      <p class="hint">Same <code>id</code> as the page, so it is morphed in. JSON would merge into signals. An event stream keeps delivering.</p>
-    </div>
+    <div class="window-footer"><span><i></i> server connected</span><span>HTML in · state intact</span></div>
   </div>
 </section>
 
-<script>
-  // Mirror what actually landed in the page into the "on the wire" pane, so the response shown is real.
-  const pane = document.querySelector('#round-trip .rendered .live-body');
-  const out = document.getElementById('wire-html');
-  const initial = document.getElementById('server-time')?.outerHTML;
-  if (pane && out) {
-    new MutationObserver(() => {
-      const el = document.getElementById('server-time');
-      if (el && el.outerHTML !== initial) {
-        out.textContent = el.outerHTML;
-        out.classList.add('got');
-      }
-    }).observe(pane, { childList: true, characterData: true, subtree: true });
-  }
-</script>
+<div class="spec-strip" aria-label="Framework features">
+  {specs.map((spec) => (
+    <div class="spec-item">
+      <span class="spec-mark" aria-hidden="true">{spec.mark}</span>
+      <span class="spec-copy"><strong>{spec.primary}</strong>{spec.secondary && <small>{spec.secondary}</small>}</span>
+    </div>
+  ))}
+</div>
 
 <style>
   .home-hero {
-    padding-block: clamp(2rem, 5vw, 4.5rem) clamp(2.5rem, 5vw, 4rem);
-  }
-  .lead {
+    position: relative;
+    isolation: isolate;
     display: grid;
-    gap: 1.5rem;
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    align-items: center;
+    gap: clamp(2rem, 5vw, 5rem);
+    padding-block: clamp(3.5rem, 8vw, 7rem) clamp(2rem, 4vw, 3.5rem);
   }
+  .home-hero::after {
+    position: absolute;
+    z-index: -1;
+    right: -1.5rem;
+    bottom: -1rem;
+    width: min(24vw, 17rem);
+    height: 11rem;
+    background: repeating-linear-gradient(135deg, transparent 0 2.2rem, var(--sl-color-accent) 2.2rem 3.5rem, transparent 3.5rem 4.7rem);
+    clip-path: polygon(38% 0, 100% 0, 100% 100%, 0 100%);
+    content: '';
+    pointer-events: none;
+  }
+  .hero-copy { min-width: 0; }
+  .eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0 0 1.25rem;
+    color: var(--sl-color-gray-3);
+    font: 500 0.68rem/1.5 var(--sl-font-mono);
+    letter-spacing: 0.045em;
+    text-transform: uppercase;
+  }
+  .status-dot { width: 0.42rem; height: 0.42rem; flex: 0 0 auto; border-radius: 50%; background: var(--sl-color-accent); }
+  .eyebrow-divider { color: var(--sl-color-accent); }
   h1 {
+    max-width: 12ch;
     margin: 0;
-    font-size: clamp(2.1rem, 1.2rem + 3.4vw, 3.9rem);
-    line-height: 1.04;
-    letter-spacing: -0.03em;
-    font-weight: 600;
     color: var(--sl-color-white);
-    max-width: 19ch;
+    font-size: clamp(2.8rem, 4.35vw, 4.25rem);
+    font-weight: 650;
+    letter-spacing: -0.055em;
+    line-height: 0.99;
     text-wrap: balance;
   }
+  h1::after {
+    display: block;
+    width: 3.65rem;
+    height: 0.27rem;
+    margin-top: 1rem;
+    border-radius: 99px;
+    background: var(--sl-color-accent);
+    content: '';
+  }
   .tagline {
-    margin: 0;
-    font-size: clamp(1rem, 0.9rem + 0.45vw, 1.2rem);
-    line-height: 1.6;
+    max-width: 46ch;
+    margin: 1.35rem 0 0;
     color: var(--sl-color-gray-2);
-    max-width: 58ch;
+    font-size: clamp(1rem, 1.2vw, 1.12rem);
+    line-height: 1.7;
   }
-  .meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 1rem 2.5rem;
+  .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.8rem; }
+  .actions a { display: inline-flex; align-items: center; gap: 0.5rem; text-decoration: none; }
+  .actions a.primary {
+    min-height: 2.8rem;
+    padding: 0.68rem 1rem;
+    border: 1px solid var(--sl-color-accent);
+    border-radius: 0.48rem;
+    background: var(--sl-color-accent);
+    color: #15180c;
+    font-weight: 700;
+    transition: transform 150ms ease, filter 150ms ease;
   }
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.75rem 1.5rem;
-  }
-  .facts {
-    margin: 0;
-    font-family: var(--sl-font-mono);
-    font-size: 0.8rem;
-    color: var(--sl-color-gray-3);
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.6rem;
-  }
-  .facts .sep {
-    color: var(--sl-color-gray-5);
-  }
-
-  .trip {
-    margin-top: clamp(2.5rem, 5vw, 4rem);
-    display: grid;
-    grid-template-columns: 100%;
-    gap: 1px;
-    background: var(--sl-color-hairline);
+  .actions a.primary:hover { transform: translateY(-1px); filter: brightness(1.06); }
+  .actions a.secondary {
+    min-height: 2.8rem;
+    padding: 0.68rem 1rem;
     border: 1px solid var(--sl-color-hairline);
-    border-radius: 14px;
-    overflow: hidden;
+    border-radius: 0.48rem;
+    color: var(--sl-color-white);
   }
-  @media (min-width: 54rem) {
-    .trip {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .pane.markup {
-      grid-column: 1 / -1;
-    }
-  }
-  .pane {
-    background: var(--sl-color-bg);
-    padding: 1rem 1.25rem 1.25rem;
+  .spec-strip {
     display: grid;
-    gap: 0.9rem;
-    align-content: start;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    margin-bottom: clamp(2rem, 4vw, 3rem);
+    border-block: 1px solid var(--sl-color-hairline);
+  }
+  .spec-item { display: flex; align-items: center; gap: 0.8rem; min-width: 0; padding: 0.9rem 0.75rem; }
+  .spec-item + .spec-item { border-left: 1px solid var(--sl-color-hairline); }
+  .spec-mark { flex: 0 0 auto; color: var(--sl-color-accent); font: 500 1.35rem/1 var(--sl-font-mono); }
+  .spec-copy { display: grid; gap: 0.1rem; min-width: 0; color: var(--sl-color-gray-2); font-size: 0.71rem; line-height: 1.25; }
+  .spec-copy strong { color: var(--sl-color-white); font-weight: 500; }
+  .spec-copy small { color: var(--sl-color-gray-2); font-size: inherit; }
+
+  .demo-window {
     min-width: 0;
+    overflow: hidden;
+    border: 1px solid #30352e;
+    border-radius: 0.8rem;
+    background: #101311;
+    box-shadow: 0 28px 80px -46px rgb(0 0 0 / 0.9), 0 2px 12px rgb(0 0 0 / 0.16), 1.3rem 1.3rem 0 -1rem var(--sl-color-accent);
   }
-  .pane.markup {
-    padding-inline: 0;
-  }
-  .pane.markup .home-pl {
-    padding-inline: 1.25rem;
-  }
-  .pane.markup :global(.expressive-code),
-  .pane.markup :global(.expressive-code .frame),
-  .pane.markup :global(.expressive-code pre) {
-    margin: 0 !important;
-    border: 0 !important;
-    border-radius: 0 !important;
-    background: transparent !important;
-  }
-  .pane.markup :global(.expressive-code pre) {
-    font-size: 0.8rem;
-    padding-inline: 0.25rem;
-  }
-  .rendered .live-body {
-    padding: 0;
-    background: transparent;
-  }
-  .rendered :global(.row) {
-    display: grid;
-    justify-items: start;
-    gap: 0.6rem;
-  }
-  .rendered :global(#server-time) {
-    font-family: var(--sl-font-mono);
-    font-size: 0.85rem;
-  }
-  .hint {
+  .window-bar, .window-footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .window-bar { min-height: 2.8rem; padding: 0 1rem; border-bottom: 1px solid #292e28; background: #151916; }
+  .window-dots { display: flex; gap: 0.35rem; }
+  .window-dots i { width: 0.45rem; height: 0.45rem; border-radius: 50%; background: #454b43; }
+  .window-dots i:first-child { background: #e97968; }
+  .window-dots i:nth-child(2) { background: #eabf55; }
+  .window-dots i:nth-child(3) { background: #83b76c; }
+  .window-path { margin-right: auto; color: #c8cbc0; font: 0.69rem var(--sl-font-mono); }
+  .window-path span { padding-inline: 0.25rem; color: #70766b; }
+  .live-tag { display: flex; align-items: center; gap: 0.38rem; color: #a7ad9c; font: 0.61rem var(--sl-font-mono); letter-spacing: 0.08em; }
+  .live-tag i, .window-footer i { width: 0.38rem; height: 0.38rem; border-radius: 50%; background: var(--sl-color-accent); }
+  .demo-panes { display: grid; grid-template-columns: 1.12fr 0.88fr; }
+  .pane { min-width: 0; padding: 1.05rem; }
+  .pane + .pane { border-left: 1px solid #292e28; }
+  .pane-heading { display: flex; align-items: center; gap: 0.55rem; margin-bottom: 0.7rem; color: #aeb3a8; font: 0.65rem var(--sl-font-mono); letter-spacing: 0.035em; }
+  .step { color: var(--sl-color-accent); font-size: 0.6rem; }
+  .code-sample {
+    overflow: auto;
     margin: 0;
-    font-size: 0.8rem;
-    line-height: 1.5;
-    color: var(--sl-color-gray-3);
-  }
-  .hint code {
-    font-size: 0.75rem;
-  }
-  .wire pre {
-    margin: 0;
-    padding: 0;
-    font-family: var(--sl-font-mono);
-    font-size: 0.76rem;
-    line-height: 1.6;
-    color: var(--sl-color-gray-3);
+    padding: 0.15rem 0;
     background: transparent;
-    white-space: pre-wrap;
-    word-break: break-word;
+    color: #d8dccd;
+    font: 0.67rem/1.7 var(--sl-font-mono);
   }
-  .wire .req {
-    color: var(--sl-color-gray-2);
+  .code-sample code { display: block; min-width: max-content; color: inherit; }
+  .rendered .live-body { padding: 0; background: transparent; }
+  .rendered :global(.demo-actions) { display: grid; justify-items: start; gap: 0.55rem; }
+  .rendered :global(.demo-actions button) { width: 100%; justify-content: center; padding: 0.48rem 0.55rem; font-size: 0.72rem; }
+  .rendered :global(#server-time) { color: #a5ad9e; font: 0.61rem/1.5 var(--sl-font-mono); }
+  .hint { margin: 0.9rem 0 0; color: #898f84; font-size: 0.68rem; line-height: 1.55; }
+  .window-footer { min-height: 2.45rem; padding: 0 1rem; border-top: 1px solid #292e28; color: #90968b; font: 0.6rem var(--sl-font-mono); }
+  .window-footer > span:first-child { display: flex; align-items: center; gap: 0.4rem; }
+  .window-footer i { width: 0.32rem; height: 0.32rem; }
+
+  @media (max-width: 58rem) {
+    .home-hero { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; padding-block: 3rem 4rem; }
+    h1 { max-width: 13ch; font-size: clamp(2.7rem, 8vw, 4rem); }
+    .tagline { max-width: 60ch; }
+    .demo-window { width: 100%; }
+    .spec-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .spec-item:nth-child(4) { border-left: 0; }
+    .spec-item:nth-child(n + 4) { border-top: 1px solid var(--sl-color-hairline); }
   }
-  .wire .res {
-    color: var(--sl-color-gray-2);
+  @media (max-width: 36rem) {
+    .eyebrow { flex-wrap: wrap; row-gap: 0.3rem; font-size: 0.61rem; }
+    .demo-panes { grid-template-columns: minmax(0, 1fr); }
+    .pane + .pane { border-top: 1px solid #292e28; border-left: 0; }
+    .code-sample { font-size: 0.65rem; }
+    .window-footer { font-size: 0.54rem; }
+    .spec-item { gap: 0.5rem; padding: 0.75rem 0.45rem; }
+    .spec-mark { font-size: 1rem; }
+    .spec-copy { font-size: 0.64rem; }
   }
-  .wire .html {
-    color: var(--sl-color-gray-4);
-  }
-  .wire .html.got {
-    color: var(--sl-color-accent-high);
+  @media (prefers-reduced-motion: reduce) {
+    .actions a.primary { transition: none; }
   }
 </style>

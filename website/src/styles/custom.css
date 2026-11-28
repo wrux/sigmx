@@ -1,30 +1,76 @@
 :root {
-  --sl-font: "IBM Plex Sans", system-ui, sans-serif;
+  --sl-font: "Manrope", system-ui, sans-serif;
   --sl-font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --sigmx-ink: #f6f5eb;
+  --sigmx-chartreuse: #d7ff00;
+  --sigmx-graphite: #0b0d0c;
+  --sigmx-slate: #1c2120;
 }
+
 :root[data-theme="light"] {
-  --sl-color-accent: #0e7c86;
-  --sl-color-accent-high: #0a5a61;
-  --sl-color-accent-low: #dcefef;
+  --sl-color-accent: #789000;
+  --sl-color-accent-high: #4e6100;
+  --sl-color-accent-low: #edf4c8;
+  --sl-color-bg: #f6f5eb;
+  --sl-color-bg-nav: #eeede3;
+  --sl-color-bg-sidebar: #f1f0e7;
+  --sl-color-text: #20231d;
 }
 :root[data-theme="dark"] {
-  --sl-color-accent: #4fb9c2;
-  --sl-color-accent-high: #a6e1e6;
-  --sl-color-accent-low: #163a3e;
+  --sl-color-accent: #d7ff00;
+  --sl-color-accent-high: #e6ff70;
+  --sl-color-accent-low: #292f0b;
+  --sl-color-bg: #0b0d0c;
+  --sl-color-bg-nav: #101311;
+  --sl-color-bg-sidebar: #101311;
+  --sl-color-text: #e8e9df;
+  --sl-color-hairline: #2a2e2a;
 }
+
+/* Keep the chrome calm so the code examples carry the visual detail. */
+:root[data-theme="dark"] body {
+  background-color: #0b0d0c;
+  background-image:
+    linear-gradient(rgb(246 245 235 / 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(246 245 235 / 0.025) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+:root[data-theme="dark"] .sidebar-pane,
+:root[data-theme="dark"] header.header {
+  background-color: #101311;
+}
+:root[data-theme="dark"] header .site-title {
+  color: var(--sl-color-white);
+}
+:root[data-theme="dark"] .sl-markdown-content {
+  background: transparent;
+}
+:root[data-theme="dark"] .sidebar-content a[aria-current="page"] {
+  border-inline-start: 2px solid var(--sl-color-accent);
+  border-radius: 0 0.35rem 0.35rem 0;
+  background: #20250f;
+  color: #e9ff74;
+}
+:root[data-theme="dark"] .sidebar-content a[aria-current="page"]:hover {
+  background: #292f12;
+}
+:root[data-theme="dark"] .expressive-code .frame {
+  border-color: #2a2e2a;
+}
+
 .live {
   border: 1px solid var(--sl-color-hairline);
-  border-radius: 0.5rem;
+  border-radius: 0.75rem;
   margin-top: 1.5rem;
   overflow: hidden;
 }
 .live-label {
   font-family: var(--sl-font-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--sl-color-gray-3);
-  padding: 0.4rem 0.9rem;
+  padding: 0.55rem 0.9rem;
   border-bottom: 1px solid var(--sl-color-hairline);
   background: var(--sl-color-gray-6);
 }
@@ -41,7 +87,7 @@
   font: inherit;
   padding: 0.45rem 0.7rem;
   border: 1px solid var(--sl-color-gray-5);
-  border-radius: 10px;
+  border-radius: 0.55rem;
   background: var(--sl-color-bg);
   color: inherit;
   transition:
@@ -57,20 +103,19 @@
 }
 .live-body:not(.app) button {
   font: inherit;
-  font-weight: 600;
-  padding: 0.45rem 0.9rem;
-  border-radius: 10px;
+  font-weight: 700;
+  padding: 0.48rem 0.9rem;
+  border-radius: 0.55rem;
   border: 1px solid transparent;
-  background: var(--sl-color-accent-low);
-  color: var(--sl-color-accent-high);
+  background: var(--sl-color-accent);
+  color: #11140b;
   cursor: pointer;
   transition:
-    transform 0.12s ease,
+    transform 0.12s,
     background 0.12s;
 }
 .live-body:not(.app) button:hover:not(:disabled) {
   transform: translateY(-1px);
-  background: color-mix(in srgb, var(--sl-color-accent) 22%, var(--sl-color-accent-low));
 }
 .live-body:not(.app) button:disabled {
   opacity: 0.5;
@@ -87,7 +132,7 @@
 }
 .live-body:not(.app) code {
   padding: 0.1rem 0.4rem;
-  border-radius: 6px;
+  border-radius: 5px;
   background: var(--sl-color-gray-6);
 }
 .live-body .row {
@@ -106,7 +151,7 @@
   color: var(--sl-color-gray-3);
 }
 .live-body .error {
-  color: var(--ex-bad);
+  color: #e5484d;
 }
 .live-body:not(.app) ul {
   padding-left: 1.2rem;
@@ -200,12 +245,12 @@
   justify-content: center;
   gap: 0.4rem;
   font: inherit;
-  font-weight: 600;
+  font-weight: 700;
   padding: 0.5rem 0.95rem;
-  border-radius: 10px;
+  border-radius: 0.55rem;
   border: 1px solid transparent;
   background: var(--ex-accent);
-  color: var(--sl-color-black);
+  color: #11140b;
   cursor: pointer;
   transition:
     transform 0.12s ease,
@@ -257,60 +302,4 @@
 }
 .ex .field.invalid {
   border-color: var(--ex-bad);
-}
-.ex .muted {
-  color: var(--ex-muted);
-}
-.ex .err {
-  color: var(--ex-bad);
-  font-size: 0.85rem;
-  margin: 0;
-}
-.ex .pulse {
-  width: 0.55rem;
-  height: 0.55rem;
-  border-radius: 50%;
-  background: var(--ex-good);
-  box-shadow: 0 0 0 0 color-mix(in srgb, var(--ex-good) 60%, transparent);
-  animation: ex-pulse 1.6s ease-out infinite;
-}
-@keyframes ex-pulse {
-  0% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--ex-good) 55%, transparent);
-  }
-  100% {
-    box-shadow: 0 0 0 0.6rem transparent;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ex *,
-  .ex *::after {
-    animation: none !important;
-    transition: none !important;
-  }
-}
-/* numbers sitting between controls: fixed 3ch, centred, tabular so neighbours never shift */
-.live-body:not(.app) .row > b {
-  display: inline-block;
-  min-width: 3ch;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
-/* shared entrance animation for rows and messages the server appends */
-@keyframes msg-in {
-  from {
-    opacity: 0;
-    transform: translateY(0.3rem);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-/* header mark: keep it at the wordmark's height rather than Starlight's full nav height */
-.site-title img {
-  height: 1.35rem;
-  width: auto;
 }
