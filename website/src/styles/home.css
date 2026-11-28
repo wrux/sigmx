@@ -1,23 +1,66 @@
-/* Homepage sections share only rhythm and type; each section's own figure lives in its component. */
-.home-s {
-  padding-block: clamp(3rem, 6vw, 4.75rem);
-  border-top: 1px solid var(--sl-color-hairline);
+/*
+ * Homepage design system. Every section shares one header (headline, lede), one figure frame
+ * (a window with a title bar) and one rhythm, so each section only styles its own figure.
+ */
+:root {
+  --home-panel: #101311;
+  --home-panel-bar: #151916;
+  --home-line: #262b27;
+  --home-line-strong: #343a34;
+  --home-ink-dim: #8f958a;
+  --home-stripes: repeating-linear-gradient(
+    135deg,
+    transparent 0 1.9rem,
+    var(--sl-color-accent) 1.9rem 2.85rem,
+    transparent 2.85rem 4.2rem
+  );
 }
-.home-s > h2,
-.home-s .home-h2 {
+:root[data-theme='light'] {
+  --home-panel: #fbfaf3;
+  --home-panel-bar: #efeee3;
+  --home-line: #dddcd0;
+  --home-line-strong: #c9c8bb;
+  --home-ink-dim: #6b6f64;
+}
+
+/* The homepage gets a wider measure than the docs. */
+:root[data-has-hero] .sl-container {
+  max-width: 76rem;
+}
+:root[data-has-hero] .content-panel {
+  border-top: 0;
+}
+
+/* ---------- sections ---------- */
+.home-s {
+  position: relative;
+  padding-block: clamp(4.5rem, 9vw, 7.5rem);
+  border-top: 1px solid var(--home-line);
+}
+.home-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 1.25rem clamp(2rem, 6vw, 5rem);
+  align-items: end;
+}
+.home-s h2,
+.home-h2 {
   margin: 0;
-  font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.1rem);
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-  font-weight: 600;
+  max-width: 16ch;
   color: var(--sl-color-white);
-  max-width: 30ch;
+  font-size: clamp(2rem, 1.3rem + 2.6vw, 3.35rem);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1.02;
+  text-wrap: balance;
 }
 .home-s .lede {
-  margin: 1rem 0 0;
-  max-width: 62ch;
+  margin: 0;
+  max-width: 54ch;
   color: var(--sl-color-gray-2);
-  line-height: 1.65;
+  font-size: 1.02rem;
+  line-height: 1.68;
+  text-wrap: pretty;
 }
 .home-s .lede a,
 .home-s .home-link {
@@ -28,28 +71,137 @@
 }
 .home-s .lede code,
 .home-s .home-code {
-  font-family: var(--sl-font-mono);
-  font-size: 0.85em;
   padding: 0.1em 0.35em;
   border-radius: 6px;
   background: var(--sl-color-gray-6);
   color: var(--sl-color-white);
+  font-family: var(--sl-font-mono);
+  font-size: 0.85em;
+}
+.home-figure {
+  margin-top: clamp(2.5rem, 5vw, 3.5rem);
 }
 .home-note {
-  margin: 1.25rem 0 0;
-  font-size: 0.78rem;
-  line-height: 1.5;
+  max-width: 78ch;
+  margin: 1.5rem 0 0;
   color: var(--sl-color-gray-3);
-  max-width: 70ch;
+  font-size: 0.8rem;
+  line-height: 1.6;
 }
 .home-s .home-note code {
   font-size: 0.74rem;
 }
 .home-pl {
   display: block;
+  color: var(--sl-color-gray-3);
   font-family: var(--sl-font-mono);
   font-size: 0.68rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--sl-color-gray-3);
+}
+
+/* ---------- the window frame every figure sits in ---------- */
+.home-window {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--home-line-strong);
+  border-radius: 0.9rem;
+  background: var(--home-panel);
+  box-shadow: 0 30px 80px -50px rgb(0 0 0 / 0.8);
+}
+:root[data-theme='light'] .home-window {
+  box-shadow: 0 24px 60px -40px rgb(40 44 30 / 0.35);
+}
+.home-bar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 2.6rem;
+  padding: 0 1rem;
+  border-bottom: 1px solid var(--home-line);
+  background: var(--home-panel-bar);
+  color: var(--home-ink-dim);
+  font: 0.69rem var(--sl-font-mono);
+  letter-spacing: 0.03em;
+}
+.home-bar .dots {
+  display: flex;
+  gap: 0.35rem;
+}
+.home-bar .dots i {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: #e97968;
+}
+.home-bar .dots i:nth-child(2) {
+  background: #eabf55;
+}
+.home-bar .dots i:nth-child(3) {
+  background: #83b76c;
+}
+.home-bar .title {
+  margin-right: auto;
+  color: var(--sl-color-gray-2);
+}
+.home-bar .tag {
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+  background: var(--sl-color-accent-low);
+  color: var(--sl-color-accent-high);
+}
+
+/* ---------- buttons ---------- */
+.home-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.9rem;
+  padding: 0.7rem 1.15rem;
+  border: 1px solid var(--home-line-strong);
+  border-radius: 0.5rem;
+  color: var(--sl-color-white);
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    transform 150ms ease,
+    filter 150ms ease,
+    border-color 150ms ease;
+}
+.home-btn:hover {
+  border-color: var(--sl-color-gray-3);
+  color: var(--sl-color-white);
+}
+.home-btn.primary {
+  border-color: var(--sl-color-accent);
+  background: var(--sl-color-accent);
+  color: #13160a;
+}
+:root[data-theme='light'] .home-btn.primary {
+  border-color: #d7ff00;
+  background: #d7ff00;
+}
+.home-btn.primary:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  color: #13160a;
+}
+.home-btn svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+@media (max-width: 54rem) {
+  .home-head {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+  }
+  .home-s h2 {
+    max-width: 20ch;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-btn {
+    transition: none;
+  }
 }

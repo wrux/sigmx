@@ -1,6 +1,6 @@
 ---
-// Auto mode as a scan: the beam sweeps a page of markup, and every attribute it passes drops its plugin
-// into the bundle on the right. The selection is the real scanner's answer, computed at build time; the
+// Auto mode as a build run: the markup on the left, and the scanner's report on the right, one plugin per
+// line, printed in the order the markup is read. The selection is the real scanner's answer, computed at build time; the
 // per-plugin bytes are the measured ones, and the total is the measured bundle for exactly this set.
 import { selectPlugins } from 'sigmx/scan';
 import sizes from '../../data/sizes.json';
@@ -37,7 +37,6 @@ const bytesOf = (p: Meta) => {
 };
 const lines = sample.split('\n');
 const firstLine = (p: Meta) => lines.findIndex((l) => l.includes(token(p)));
-const step = 0.3; // seconds the beam spends per markup line
 const found = sel.plugins
   .map((p) => {
     const why = sel.reasons[p.export];
@@ -46,11 +45,45 @@ const found = sel.plugins
     return { ...p, why, line: firstLine(cause), bytes: bytesOf(p), cause: label(cause) };
   })
   .sort((a, b) => a.line - b.line || (a.why === 'used' ? -1 : 1));
-const widest = Math.max(...found.map((p) => p.bytes));
-const total = lines.length * step;
 const kb = (n: number) => (n / 1024).toFixed(1);
 const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const rx = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const keyOf = (p: Meta) => (p.type === 'action' ? `@${p.name}` : p.name);
+const picked = new Map(found.map((p) => [keyOf(p), p]));
+const catalogue = sizes.perPlugin.map((row) => {
+  const name = row.name.replace(/ \(.*\)$/, '');
+  const p = picked.get(name);
+  return { name, bytes: row.brotli, p };
+});
+if (catalogue.filter((c) => c.p).length !== found.length)
+  throw new Error('auto-mode sample: a selected plugin is missing from the per-plugin sizes');
+// The report, top to bottom. Each row prints a beat after the one before it.
+const fmtBytes = (n: number) => `${n.toLocaleString('en-GB')} B`;
+const skipped = catalogue.filter((c) => !c.p).map((c) => c.name);
+if (skipped.length !== sel.unused.length)
+  throw new Error('auto-mode sample: skipped plugins do not match the scanner');
+type Row =
+  | { kind: 'cmd' | 'gap' | 'skip' | 'done' }
+  | { kind: 'read'; text: string }
+  | { kind: 'found' | 'needs'; name: string; where: string; bytes: string; p: string };
+const report: Row[] = [
+  { kind: 'cmd' },
+  { kind: 'read', text: 'reading src/pages/subscribe.html' },
+  { kind: 'gap' },
+  ...found.map((p) => ({
+    kind: p.why === 'used' ? ('found' as const) : ('needs' as const),
+    name: label(p),
+    where: p.why === 'used' ? `line ${p.line + 1}` : `via ${p.cause}`,
+    bytes: fmtBytes(p.bytes),
+    p: p.export,
+  })),
+  { kind: 'gap' },
+  { kind: 'skip' },
+  { kind: 'gap' },
+  { kind: 'done' },
+];
+const beat = (i: number) => `${(0.25 + i * 0.2).toFixed(2)}s`;
+const delayOf = new Map(report.flatMap((r, i) => ('p' in r ? [[r.p, beat(i)] as const] : [])));
 const marked = lines
   .map((l, i) => {
     let html = escapeHtml(l);
@@ -60,84 +93,94 @@ const marked = lines
         p.type === 'action'
           ? new RegExp(`${rx(`@${p.name}`)}(?=\\()`, 'g')
           : new RegExp(`${rx(`data-${p.name}`)}(?=[\\s=:_>"'/]|$)`, 'g');
-      html = html.replace(re, (m) => `<mark data-p="${p.export}" style="--t:${(i * step).toFixed(2)}s">${m}</mark>`);
+      html = html.replace(re, (m) => `<mark data-p="${p.export}" style="--t:${delayOf.get(p.export)}">${m}</mark>`);
     }
-    return `<span class="ln">${html}</span>`;
+    return `<span class="ln"><i>${i + 1}</i>${html}</span>`;
   })
   .join('');
 ---
 <section class="home-s not-content" id="auto">
-  <h2>You write the markup. The scanner writes the bundle.</h2>
-  <p class="lede">
-    Auto mode reads your source the way a CSS framework scans for class names. Every attribute and action it finds
-    drops its plugin into the bundle, along with the plugins that one needs; the other
-    {sizes.perPlugin.length - sel.plugins.length} never leave the bundler. Nothing to maintain, nothing to forget,
-    nothing shipped by accident.
-  </p>
-  <div class="scan" style={`--total:${total.toFixed(2)}s`}>
+  <div class="home-head">
+    <h2>You write the markup. The scanner writes the bundle.</h2>
+    <p class="lede">
+      Auto mode reads your source the way a CSS framework scans for class names. Every attribute and action it finds
+      drops its plugin into the bundle, along with the plugins that one needs; the other
+      {sizes.perPlugin.length - sel.plugins.length} never leave the bundler. Nothing to maintain, nothing to forget,
+      nothing shipped by accident.
+    </p>
+  </div>
+
+  <div class="run home-figure">
     <div class="pane src">
-      <span class="tab">src/pages/subscribe.html</span>
-      <pre><code set:html={marked} /><i class="beam" aria-hidden="true"></i></pre>
+      <p class="bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>src/pages/subscribe.html</p>
+      <pre><code set:html={marked} /></pre>
     </div>
-    <div class="pane out">
-      <span class="tab">dist/app.js <em>what ships</em></span>
-      <div class="jar">
-        <p class="total" style={`--t:${(total + 0.3).toFixed(2)}s`}>
-          <b>{kb(bundle.brotli)} KB</b> brotli, measured for exactly these {found.length} plugins
-        </p>
-        <div class="stack">
-          {found.map((p) => (
-            <div
-              class:list={['brick', { implied: p.why !== 'used' }]}
-              data-p={p.export}
-              style={`--t:${(p.line * step + (p.why === 'used' ? 0.15 : 0.4)).toFixed(2)}s;--w:${Math.max(50, (p.bytes / widest) * 100).toFixed(0)}%`}
-            >
-              <b>{label(p)}</b>
-              <span>{p.bytes} B{p.why === 'used' ? `, line ${p.line + 1}` : `, needed by ${p.cause}`}</span>
-            </div>
-          ))}
-          <div class="brick core">
-            <b>core</b>
-            <span>{kb(core.brotli)} KB, signals, store, expressions, the engine</span>
-          </div>
-        </div>
-        <p class="left">{sel.unused.length} plugins never entered the file.</p>
+
+    <div class="pane term" role="log" aria-label="Build output">
+      <p class="bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>terminal</p>
+      <div class="out">
+        {report.map((r, i) => {
+          const t = `--t:${beat(i)}`;
+          if (r.kind === 'cmd') return <p class="row cmd" style={t}><b>$</b> sigmx build --auto</p>;
+          if (r.kind === 'read') return <p class="row read" style={t}>{r.text}</p>;
+          if (r.kind === 'gap') return <p class="row gap" style={t} aria-hidden="true"></p>;
+          if (r.kind === 'skip')
+            return (
+              <p class="row skip" style={t}>
+                <span class="tag">skip</span>
+                <span>{skipped.length} plugins: {skipped.slice(0, 4).join(', ')} and {skipped.length - 4} more</span>
+              </p>
+            );
+          if (r.kind === 'done')
+            return (
+              <p class="row done" style={t}>
+                <span class="tag">done</span>
+                <span>dist/app.js <b>{kb(bundle.brotli)} KB</b> brotli, {found.length} plugins</span>
+              </p>
+            );
+          return (
+            <p class:list={['row', 'plugin', r.kind]} style={t} data-p={r.p}>
+              <span class="tag">{r.kind === 'found' ? 'found' : 'needs'}</span>
+              <span class="name">{r.name}</span>
+              <span class="where">{r.where}</span>
+              <span class="bytes">{r.bytes}</span>
+            </p>
+          );
+        })}
       </div>
     </div>
-    <button type="button" class="replay" id="auto-replay">replay the scan</button>
   </div>
+
   <p class="home-note">
-    Brick widths are each plugin measured on its own; together they compress to the total on top. The same scanner runs
-    as a CLI for any build, a Vite plugin for any framework, an Astro integration, and inside the Rust crate for projects
-    without Node. Turn on precompilation as well and every expression becomes a real function in a table, so the runtime
-    compiler leaves the bundle and a strict Content-Security-Policy needs no exceptions. <a class="home-link" href="/tooling/auto-mode/">How auto mode works</a>.
+    Sizes per line are each plugin measured on its own; together they compress to the total at the end. The same
+    scanner runs as a CLI for any build, a Vite plugin for any framework, an Astro integration, and inside the Rust crate
+    for projects without Node. Turn on precompilation as well and every expression becomes a real function in a table, so
+    the runtime compiler leaves the bundle and a strict Content-Security-Policy needs no exceptions. <a class="home-link" href="/tooling/auto-mode/">How auto mode works</a>.
   </p>
 </section>
 
 <script>
-  const scan = document.querySelector<HTMLElement>('#auto .scan');
-  if (scan) {
-    const play = () => {
-      scan.classList.remove('play');
-      void scan.offsetWidth; // restart the animations
-      scan.classList.add('play');
-    };
+  // Prints once when the terminal scrolls into view; pointing at a report line lights its attribute.
+  const run = document.querySelector<HTMLElement>('#auto .run');
+  if (run) {
+    run.classList.add('armed'); // without script the report is simply shown in full
     new IntersectionObserver(
       (entries, io) => {
         if (entries.some((e) => e.isIntersecting)) {
-          play();
+          run.classList.add('play');
           io.disconnect();
         }
       },
-      { threshold: 0.35 },
-    ).observe(scan);
-    document.getElementById('auto-replay')?.addEventListener('click', play);
-    const all = scan.querySelectorAll<HTMLElement>('[data-p]');
+      { threshold: 0.4 },
+    ).observe(run.querySelector('.term') ?? run);
+    const all = run.querySelectorAll<HTMLElement>('[data-p]');
     for (const el of all) {
       el.addEventListener('mouseenter', () => {
+        run.classList.add('pointing');
         for (const o of all) o.classList.toggle('hot', o.dataset.p === el.dataset.p);
       });
       el.addEventListener('mouseleave', () => {
+        run.classList.remove('pointing');
         for (const o of all) o.classList.remove('hot');
       });
     }
@@ -145,57 +188,52 @@ const marked = lines
 </script>
 
 <style>
-  .scan {
-    position: relative;
-    margin-top: 2.25rem;
+  .run {
     display: grid;
-    grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
-    gap: 1px;
-    background: var(--sl-color-hairline);
-    border: 1px solid var(--sl-color-hairline);
-    border-radius: 14px;
-    overflow: hidden;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1rem;
+    align-items: stretch;
   }
-  @media (max-width: 60rem) {
-    .scan {
-      grid-template-columns: 1fr;
-    }
-  }
+  /* Both panes are always dark, like the editor in the hero. */
   .pane {
-    background: var(--sl-color-bg);
     min-width: 0;
-    display: grid;
-    grid-template-rows: auto 1fr;
-    align-content: start;
+    overflow: hidden;
+    border: 1px solid #2c312c;
+    border-radius: 0.8rem;
+    background: #0f1210;
+    color: #c9cdbf;
   }
-  .tab {
-    display: block;
-    padding: 0.55rem 1.1rem;
-    font-family: var(--sl-font-mono);
-    font-size: 0.7rem;
-    letter-spacing: 0.06em;
-    color: var(--sl-color-gray-3);
-    background: var(--sl-color-gray-6);
-    border-bottom: 1px solid var(--sl-color-hairline);
-  }
-  .tab em {
-    font-style: normal;
-    margin-left: 0.6rem;
-    padding: 0.1rem 0.4rem;
-    border-radius: 4px;
-    background: var(--sl-color-accent-low);
-    color: var(--sl-color-accent-high);
-  }
-  .src pre {
-    position: relative;
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
     margin: 0;
-    padding: 1rem 1.1rem 1.1rem;
-    font-family: var(--sl-font-mono);
-    font-size: 0.76rem;
-    line-height: 1.75;
-    color: var(--sl-color-gray-2);
+    padding: 0 1rem;
+    min-height: 2.5rem;
+    border-bottom: 1px solid #222722;
+    background: #141815;
+    color: #8f958a;
+    font: 0.68rem var(--sl-font-mono);
+  }
+  .dots {
+    display: flex;
+    gap: 0.35rem;
+  }
+  .dots i {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: #363c36;
+  }
+
+  /* ---------- the markup ---------- */
+  .src pre {
+    margin: 0;
+    padding: 1.1rem 1.25rem 1.25rem 0.5rem;
     overflow-x: auto;
     background: transparent;
+    color: #8f958a;
+    font: 0.74rem/1.95 var(--sl-font-mono);
   }
   .src pre code {
     display: block;
@@ -204,202 +242,171 @@ const marked = lines
     display: block;
     white-space: pre;
   }
-  .src :global(mark) {
-    color: var(--sl-color-white);
-    background: transparent;
-    border-radius: 3px;
-    padding: 0 0.15em;
-    margin: 0 -0.15em;
+  .src :global(.ln i) {
+    display: inline-block;
+    width: 1.75rem;
+    margin-right: 1rem;
+    color: #454b45;
+    font-style: normal;
+    text-align: right;
   }
-  .play :global(mark) {
-    animation: lit 0.45s ease-out both;
+  .src :global(mark) {
+    margin: 0 -0.15em;
+    padding: 0.05em 0.15em;
+    border-radius: 3px;
+    background: transparent;
+    color: #e4e7da;
+    transition: background 160ms ease, color 160ms ease, opacity 160ms ease;
+  }
+  .play .src :global(mark) {
+    animation: find 0.7s ease-out both;
     animation-delay: var(--t);
   }
-  @keyframes lit {
+  @keyframes find {
     from {
+      color: #e4e7da;
+    }
+    30% {
+      background: #d7ff00;
+      color: #13160a;
+    }
+    to {
       background: transparent;
-      color: var(--sl-color-white);
-    }
-    50% {
-      background: var(--sl-color-accent);
-      color: var(--sl-color-black);
-    }
-    to {
-      background: var(--sl-color-accent-low);
-      color: var(--sl-color-accent-high);
+      color: #d7ff00;
     }
   }
-  .beam {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 1rem;
-    height: 2px;
-    background: linear-gradient(90deg, transparent, var(--sl-color-accent) 15%, var(--sl-color-accent) 85%, transparent);
-    box-shadow: 0 0 12px var(--sl-color-accent);
-    opacity: 0;
-    pointer-events: none;
-  }
-  .play .beam {
-    animation: sweep var(--total) linear both;
-  }
-  @keyframes sweep {
-    from {
-      transform: translateY(0);
-      opacity: 1;
-    }
-    95% {
-      opacity: 1;
-    }
-    to {
-      transform: translateY(calc(1.75em * 11));
-      opacity: 0;
-    }
+  .src :global(mark.hot) {
+    background: #d7ff00;
+    color: #13160a;
   }
 
-  .jar {
-    display: grid;
-    gap: 0.75rem;
-    padding: 1rem 1.1rem 1.1rem;
-    align-content: end;
-    min-height: 100%;
+  /* ---------- the terminal ---------- */
+  .out {
+    padding: 1.1rem 1.25rem 1.3rem;
+    font: 0.74rem/1.95 var(--sl-font-mono);
   }
-  .total {
+  .row {
+    display: flex;
+    gap: 0.9rem;
+    min-height: 1.95em;
     margin: 0;
-    font-size: 0.86rem;
-    color: var(--sl-color-gray-2);
-    opacity: 0;
+    white-space: nowrap;
   }
-  .total b {
-    color: var(--sl-color-white);
-    font-size: 1.05rem;
-    font-variant-numeric: tabular-nums;
-  }
-  .play .total {
-    animation: appear 0.4s ease-out both;
+  .play .row {
+    animation: print 0.18s steps(1, end) both;
     animation-delay: var(--t);
   }
-  .stack {
-    display: flex;
-    flex-direction: column-reverse;
-    gap: 3px;
+  .armed:not(.play) .row {
+    visibility: hidden;
   }
-  .brick {
-    width: var(--w, 100%);
-    display: flex;
-    align-items: baseline;
-    gap: 0.5rem;
-    padding: 0.3rem 0.6rem;
+  @keyframes print {
+    from {
+      visibility: hidden;
+    }
+    to {
+      visibility: visible;
+    }
+  }
+  .gap {
+    min-height: 0.9em;
+  }
+  .cmd {
+    color: #e4e7da;
+  }
+  .cmd b {
+    color: #d7ff00;
+    font-weight: 500;
+  }
+  .read {
+    color: #6f756b;
+  }
+  .tag {
+    flex: 0 0 3.25rem;
+    color: #6f756b;
+  }
+  .plugin {
+    display: grid;
+    grid-template-columns: 3.25rem minmax(0, 1fr) 5.5rem 4.75rem;
+    gap: 0.9rem;
+    margin: 0 -0.5rem;
+    padding: 0 0.5rem;
     border-radius: 4px;
-    background: var(--sl-color-accent-low);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sl-color-accent) 50%, transparent);
-    font-family: var(--sl-font-mono);
-    font-size: 0.72rem;
-    line-height: 1.3;
-    color: var(--sl-color-accent-high);
-    white-space: nowrap;
+    cursor: default;
+    transition: background 160ms ease, opacity 160ms ease;
+  }
+  .found .tag {
+    color: #d7ff00;
+  }
+  .needs .tag {
+    color: #a7b56d;
+  }
+  .name {
     overflow: hidden;
-    opacity: 0;
+    color: #e4e7da;
+    text-overflow: ellipsis;
   }
-  .brick b {
-    font-weight: 600;
+  .needs .name {
+    color: #b9bdb0;
   }
-  .brick span {
-    font-size: 0.66rem;
-    color: var(--sl-color-gray-3);
+  .where {
+    color: #6f756b;
+  }
+  .bytes {
+    color: #a7ad9c;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .skip {
+    color: #6f756b;
+  }
+  .skip span:last-child {
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .brick.implied {
-    background: transparent;
-    box-shadow: inset 0 0 0 1px var(--sl-color-accent);
-    outline: 1px dashed color-mix(in srgb, var(--sl-color-accent) 60%, transparent);
-    outline-offset: -3px;
+  .done .tag {
+    color: #d7ff00;
   }
-  .brick.core {
-    width: 100%;
-    background: var(--sl-color-accent);
-    color: var(--sl-color-black);
-    box-shadow: none;
-    opacity: 1;
-    padding-block: 0.45rem;
+  .done b {
+    color: #13160a;
+    background: #d7ff00;
+    padding: 0.1em 0.4em;
+    border-radius: 3px;
+    font-weight: 600;
   }
-  .brick.core span {
-    color: color-mix(in srgb, var(--sl-color-black) 70%, var(--sl-color-accent));
+  .plugin.hot {
+    background: #1d2318;
   }
-  .play .brick:not(.core) {
-    animation: drop 0.4s cubic-bezier(0.2, 0.8, 0.3, 1.2) both;
-    animation-delay: var(--t);
+  .pointing .plugin:not(.hot),
+  .pointing .src :global(mark:not(.hot)) {
+    opacity: 0.35;
   }
-  @keyframes drop {
-    from {
-      opacity: 0;
-      transform: translateY(-0.8rem);
-    }
-    to {
-      opacity: 1;
-      transform: none;
+
+  @media (max-width: 60rem) {
+    .run {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
-  @keyframes appear {
-    from {
-      opacity: 0;
-      transform: translateY(0.3rem);
+  @media (max-width: 30rem) {
+    .plugin {
+      grid-template-columns: 3rem minmax(0, 1fr) 4.5rem;
     }
-    to {
-      opacity: 1;
-      transform: none;
+    .where {
+      display: none;
     }
-  }
-  .brick.hot,
-  .src :global(mark.hot) {
-    background: var(--sl-color-accent) !important;
-    color: var(--sl-color-black) !important;
-  }
-  .brick.hot span {
-    color: color-mix(in srgb, var(--sl-color-black) 70%, var(--sl-color-accent));
-  }
-  .left {
-    margin: 0;
-    font-size: 0.74rem;
-    color: var(--sl-color-gray-3);
-  }
-  .replay {
-    position: absolute;
-    right: 0.75rem;
-    top: 0.35rem;
-    font: inherit;
-    font-family: var(--sl-font-mono);
-    font-size: 0.68rem;
-    letter-spacing: 0.06em;
-    padding: 0.2rem 0.5rem;
-    border-radius: 4px;
-    border: 1px solid transparent;
-    background: transparent;
-    color: var(--sl-color-gray-3);
-    cursor: pointer;
-  }
-  .replay:hover {
-    color: var(--sl-color-accent-high);
-    border-color: var(--sl-color-hairline);
+    .out {
+      font-size: 0.68rem;
+    }
   }
   @media (prefers-reduced-motion: reduce) {
-    .play :global(mark),
-    .play .brick,
-    .play .total,
-    .play .beam {
+    .play .row,
+    .play .src :global(mark) {
       animation: none;
     }
-    .play :global(mark) {
-      background: var(--sl-color-accent-low);
-      color: var(--sl-color-accent-high);
+    .armed:not(.play) .row {
+      visibility: visible;
     }
-    .brick,
-    .total {
-      opacity: 1;
-    }
-    .beam {
-      display: none;
+    .src :global(mark) {
+      color: #d7ff00;
     }
   }
 </style>

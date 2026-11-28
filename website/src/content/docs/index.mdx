@@ -2,6 +2,13 @@
 title: "sigmx"
 description: "A lightweight HTML-first JavaScript framework. Keep rendering on the server; add signals, streaming patches and state-preserving morphs in a tiny, zero-dependency runtime."
 template: splash
+head:
+  - tag: title
+    content: sigmx · A lightweight HTML-first JavaScript framework
+  - tag: meta
+    attrs:
+      property: og:title
+      content: sigmx · A lightweight HTML-first JavaScript framework
 hero:
   title: The browser, barely noticed.
   tagline: Your server keeps rendering HTML. sigmx fetches it, morphs it into the page without losing your place, and adds signals, two-way binding and streaming. The build ships only the plugins your markup uses. Zero dependencies.
@@ -19,9 +26,11 @@ import Anatomy from '../../components/home/Anatomy.astro'
 import Auto from '../../components/home/Auto.astro'
 import Extend from '../../components/home/Extend.astro'
 import Origins from '../../components/home/Origins.astro'
+import Start from '../../components/home/Start.astro'
 
 <SizeHero />
 <Anatomy />
 <Auto />
 <Extend />
 <Origins />
+<Start />

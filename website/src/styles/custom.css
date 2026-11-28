@@ -89,7 +89,7 @@ header .site-title img {
   font: inherit;
   padding: 0.45rem 0.7rem;
   border: 1px solid var(--sl-color-gray-5);
-  border-radius: 0.55rem;
+  border-radius: 0.5rem;
   background: var(--sl-color-bg);
   color: inherit;
   transition:
@@ -107,7 +107,7 @@ header .site-title img {
   font: inherit;
   font-weight: 700;
   padding: 0.48rem 0.9rem;
-  border-radius: 0.55rem;
+  border-radius: 0.5rem;
   border: 1px solid transparent;
   background: var(--sl-color-accent);
   color: #11140b;
@@ -249,7 +249,7 @@ header .site-title img {
   font: inherit;
   font-weight: 700;
   padding: 0.5rem 0.95rem;
-  border-radius: 0.55rem;
+  border-radius: 0.5rem;
   border: 1px solid transparent;
   background: var(--ex-accent);
   color: #11140b;
