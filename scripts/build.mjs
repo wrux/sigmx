@@ -33,13 +33,30 @@ const bundled = await esbuild.build({
   write: false,
 });
 const { minify } = await import('terser');
-const squeezed = await minify(bundled.outputFiles[0].text, {
-  module: true,
-  compress: { passes: 2 },
-  mangle: true,
-});
+const { brotliCompressSync, constants } = await import('node:zlib');
+// Terser names variables by how often each letter appears, which suits gzip. The alphabet below was
+// found by searching for the order brotli compresses best on this bundle; the build tries both and
+// ships the smaller, so a later change to the code can never make the tuned order a loss.
+const ALPHABET = 'etilsnrovmbdfkVpgUawcxzqhyKHTNOPLRCAMIBDFGjJSQEuWXYZ_$0123456789';
+const names = () => {
+  const first = ALPHABET.replace(/\d/g, '');
+  const list = [];
+  for (let i = 0; list.length < 5000; i++) {
+    let n = i;
+    let s = first[n % first.length];
+    for (n = Math.floor(n / first.length); n > 0; n = Math.floor(n / ALPHABET.length))
+      s += ALPHABET[--n % ALPHABET.length];
+    list.push(s);
+  }
+  return { get: (n) => list[n] };
+};
+const squeeze = async (mangle) =>
+  (await minify(bundled.outputFiles[0].text, { module: true, compress: { passes: 2 }, mangle })).code;
+const brotli = (code) =>
+  brotliCompressSync(Buffer.from(code), { params: { [constants.BROTLI_PARAM_QUALITY]: 11 } }).length;
+const [plain, tuned] = await Promise.all([squeeze(true), squeeze({ nth_identifier: names() })]);
 const { writeFileSync } = await import('node:fs');
-writeFileSync('dist/sigmx.standalone.js', squeezed.code);
+writeFileSync('dist/sigmx.standalone.js', brotli(tuned) < brotli(plain) ? tuned : plain);
 // The Rust SDK embeds the client; keep its copy in step with dist/.
 execSync('node scripts/rust-client.mjs', { stdio: 'inherit' });
 console.log('built dist/');
