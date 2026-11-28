@@ -1240,7 +1240,8 @@ probe('directives', 'mask formats as the user types; __dynamic follows a signal'
 const fakeAnimate = (h) => {
   const calls = [];
   h.stub(Element.prototype, 'animate', (keyframes, options) => {
-    const anim = { keyframes, options, cancel() {}, onfinish: null };
+    const anim = { keyframes, options, cancel() {} };
+    anim.finished = new Promise((r) => (anim.finish = () => r(anim)));
     calls.push(anim);
     return anim;
   });
@@ -1257,7 +1258,8 @@ probe('directives', 'transition fades in and out and hides after the exit animat
   assert.equal(calls.length, 1);
   assert.equal(calls[0].keyframes[0].opacity, 0);
   $.open = false;
-  calls[1].onfinish();
+  calls[1].finish();
+  await tick();
   assert.equal(el.style.display, 'none');
 });
 gone('directives', 'transition __scale / __origin', async (h) => {
@@ -1275,7 +1277,7 @@ probe('directives', 'collapse animates height and settles', async (h) => {
   const el = await h.render('<div data-collapse__duration.30ms="$open"><p>c</p></div>');
   assert.equal(el.style.height, '0px');
   $.open = true;
-  assert.match(el.style.transition, /height 30ms/);
+  assert.equal(el.getAnimations()[0]?.effect.getTiming().duration, 30);
   await until(() => el.style.height === '');
 });
 gone('directives', 'collapse __min sets the collapsed height', async (h) => {
