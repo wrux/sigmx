@@ -6,7 +6,7 @@
 import Icon from '../components/site/Icon.astro';
 import Sidebar from '../components/site/Sidebar.astro';
 import { exampleSources } from '../lib/example-sources';
-import type { Doc, SectionNav } from '../lib/nav';
+import { type Doc, type SectionNav, slugOf } from '../lib/nav';
 import { inlineCode } from '../lib/text';
 import Base from './Base.astro';
 
@@ -30,7 +30,7 @@ const METHOD: Record<string, string> = {
   DELETE: 'text-bad',
 };
 ---
-<Base title={title} description={description} nav={nav}>
+<Base title={title} description={description} nav={nav} ogImage={`/og/${slugOf(entry.id)}.png`}>
   <div class="mx-auto flex max-w-[100rem]">
     <aside
       id="sidebar"

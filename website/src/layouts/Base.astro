@@ -15,11 +15,13 @@ interface Props {
   nav?: SectionNav;
   /** Keep the page out of search results (the 404, for one). */
   noindex?: boolean;
+  /** Path of this page's Open Graph image; defaults to the site-wide /og.png. */
+  ogImage?: string;
 }
 
-const { title, pageTitle = `${title} | sigmx`, description, nav, noindex = false } = Astro.props;
+const { title, pageTitle = `${title} | sigmx`, description, nav, noindex = false, ogImage = '/og.png' } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
-const og = new URL('/og.png', Astro.site);
+const og = new URL(ogImage, Astro.site);
 ---
 <!doctype html>
 <html lang="en" class="bg-bg">
@@ -49,6 +51,7 @@ const og = new URL('/og.png', Astro.site);
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content={og} />
+    <meta property="og:image:alt" content={pageTitle} />
 
     <link rel="preconnect" href="https://api.fontshare.com" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
