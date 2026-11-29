@@ -127,7 +127,7 @@ export const createRuntime = (options: RuntimeOptions): Sigmx => {
       return () => disposers.delete(f);
     };
     const info = { plugin: name, el, attr };
-    // Messages are numeric codes plus detail, listed in website/src/content/docs/guides/errors.md.
+    // Messages are numeric codes plus detail, listed in website/src/content/docs/docs/guides/errors.md (and served as /errors.json).
     const error: Ctx['error'] = (message, extra) =>
       Object.assign(new Error(`${prefixes[0]}${name}: ${message}`), { info: { ...info, ...extra } });
     const report = (e: unknown) => onError(e, info);

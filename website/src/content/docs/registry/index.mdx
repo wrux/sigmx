@@ -4,8 +4,7 @@ description: "Copy ready-made plugins into your project with npx sigmx add, then
 sidebar: { order: 0, label: "Overview" }
 ---
 
-import { Code } from 'astro-expressive-code/components'
-import registry from '../../../sigmx/registry.json'
+import Table from '../../../components/registry/Table.astro'
 
 The registry is a set of plugins you copy into your project instead of installing. `npx sigmx add disclosure` writes `src/sigmx/disclosure.ts`, and from then on that file is yours: read it, change the markup it expects, rename its attributes, delete the parts you do not need. There is no package to keep up to date and no option you have to wait for someone else to add.
 
@@ -36,17 +35,6 @@ Every item in the registry started as a plugin written for a real site and copie
 
 ## Plugins
 
-<table>
-  <thead><tr><th>Plugin</th><th>Category</th><th>What it does</th></tr></thead>
-  <tbody>
-    {registry.items.map((item) => (
-      <tr>
-        <td><a href={`/registry/${item.name}/`}><code>{item.name}</code></a></td>
-        <td>{item.category}</td>
-        <td>{item.description}</td>
-      </tr>
-    ))}
-  </tbody>
-</table>
+<Table />
 
 The [Extending](/plugins/writing/) guides explain how plugins are written, which is everything you need to change one you have added.

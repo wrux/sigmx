@@ -1,0 +1,17 @@
+---
+// Every registry item in one table: name, category and what it does. Also rendered as Markdown for
+// llms.txt (src/lib/llms.ts), so keep the columns in step there.
+import registry from '../../sigmx/registry.json';
+---
+<table>
+  <thead><tr><th>Plugin</th><th>Category</th><th>What it does</th></tr></thead>
+  <tbody>
+    {registry.items.map((item) => (
+      <tr>
+        <td><a href={`/registry/${item.name}/`}><code>{item.name}</code></a></td>
+        <td>{item.category}</td>
+        <td>{item.description}</td>
+      </tr>
+    ))}
+  </tbody>
+</table>

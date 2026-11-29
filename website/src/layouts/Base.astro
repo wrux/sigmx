@@ -17,9 +17,19 @@ interface Props {
   noindex?: boolean;
   /** Path of this page's Open Graph image; defaults to the site-wide /og.png. */
   ogImage?: string;
+  /** Path of this page's Markdown twin (src/pages/[...slug].md.ts), for language models. */
+  markdown?: string;
 }
 
-const { title, pageTitle = `${title} | sigmx`, description, nav, noindex = false, ogImage = '/og.png' } = Astro.props;
+const {
+  title,
+  pageTitle = `${title} | sigmx`,
+  description,
+  nav,
+  noindex = false,
+  ogImage = '/og.png',
+  markdown,
+} = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const og = new URL(ogImage, Astro.site);
 ---
@@ -33,6 +43,8 @@ const og = new URL(ogImage, Astro.site);
     {noindex && <meta name="robots" content="noindex" />}
     <link rel="canonical" href={canonical} />
     <link rel="sitemap" href="/sitemap-index.xml" />
+    {markdown && <link rel="alternate" type="text/markdown" href={markdown} />}
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="Docs for language models" />
 
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />

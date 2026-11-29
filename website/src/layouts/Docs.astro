@@ -8,7 +8,7 @@ import Pager from '../components/site/Pager.astro';
 import Sidebar from '../components/site/Sidebar.astro';
 import Toc from '../components/site/Toc.astro';
 import sizes from '../data/sizes.json';
-import { type Doc, type NavGroup, type SectionNav, slugOf } from '../lib/nav';
+import { type Doc, mdHrefOf, type NavGroup, type SectionNav, slugOf } from '../lib/nav';
 import Base from './Base.astro';
 
 interface Props {
@@ -43,7 +43,7 @@ const crumbs = [
   ...(category ? [{ label: category }] : []),
 ];
 ---
-<Base title={title} description={description} nav={nav} ogImage={`/og/${slugOf(entry.id)}.png`}>
+<Base title={title} description={description} nav={nav} ogImage={`/og/${slugOf(entry.id)}.png`} markdown={mdHrefOf(entry.id)}>
   <div class="mx-auto flex max-w-[100rem]">
     <aside
       id="sidebar"

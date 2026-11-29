@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use or write about sigmx, please cite it as below."
+title: sigmx
+type: software
+abstract: >-
+  A hypermedia framework for the browser: server-rendered HTML, signals declared in data-* attributes,
+  and streaming patches morphed into the page, from a 4 KB core with zero runtime dependencies.
+authors:
+  - family-names: Bonnyman
+    given-names: Callum
+license: MIT
+repository-code: "https://github.com/wrux/sigmx"
+url: "https://sigmx.dev"
+keywords:
+  - hypermedia
+  - htmx
+  - datastar
+  - signals
+  - server-sent events
+  - html

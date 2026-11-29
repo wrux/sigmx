@@ -44,6 +44,8 @@ export const hrefOf = (id: string) => {
   const slug = slugOf(id);
   return slug ? `/${slug}/` : '/';
 };
+/** The page's Markdown twin, for language models: `/docs/start/installation/` → `/docs/start/installation.md`. */
+export const mdHrefOf = (id: string) => `${hrefOf(id).replace(/\/$/, '')}.md`;
 
 // The glob loader drops `/index` from ids, so an index page is known by its file name.
 const isIndex = (d: Doc) => /(^|\/)index\.mdx?$/.test(d.filePath ?? '');
