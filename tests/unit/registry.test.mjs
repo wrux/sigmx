@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { discoverPluginMeta } from '../../dist/kernel/scan.js';
-import { scanProject } from '../../dist/vite.js';
+import { scanProject, sigmxAuto, sigmxPrecompile } from '../../dist/vite.js';
 
 const dist = fileURLToPath(new URL('../../dist/', import.meta.url));
 const cli = join(dist, 'cli.js');
@@ -135,4 +135,35 @@ test('sigmx scan --dir points discovery at another folder', (t) => {
     run(dir, 'scan', 'index.html', '--dir', 'lib/ui').out,
     /import \{ dialog \} from "\/lib\/ui\/dialog\.js"/,
   );
+});
+
+test('in dev, adding or removing a source file rebuilds the plugin modules and reloads the page', () => {
+  const root = '/project';
+  for (const [plugin, id] of [
+    [sigmxAuto({ root }), '\0virtual:sigmx-plugins'],
+    [sigmxPrecompile({ root }), '\0virtual:sigmx-expressions'],
+  ]) {
+    const listeners = {};
+    const invalidated = [];
+    const sent = [];
+    const graph = {
+      getModuleById: (m) => (m === id ? { id: m } : undefined),
+      invalidateModule: (mod) => invalidated.push(mod.id),
+    };
+    plugin.configureServer({
+      config: { root },
+      moduleGraph: graph,
+      environments: { client: { moduleGraph: graph } },
+      watcher: { on: (event, fn) => (listeners[event] = fn) },
+      ws: { send: (msg) => sent.push(msg.type) },
+    });
+    listeners.add('/project/src/sigmx/dialog.ts');
+    listeners.unlink('/project/src/pages/old.astro');
+    // Files that cannot change the selection are ignored.
+    listeners.add('/project/node_modules/x/index.js');
+    listeners.add('/project/src/logo.png');
+    listeners.add('/elsewhere/src/a.ts');
+    assert.deepEqual(invalidated, [id, id, id, id], plugin.name);
+    assert.deepEqual(sent, ['full-reload', 'full-reload'], plugin.name);
+  }
 });
