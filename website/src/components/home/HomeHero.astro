@@ -1,5 +1,5 @@
 ---
-// The homepage hero pairs a concise introduction with one small, interactive round trip.
+// The homepage hero: the introduction on the left, an interactive demo (the slot) on the right.
 import sizes from '../../data/sizes.json';
 import Button from './Button.astro';
 import { MARK_PATH, MARK_VIEWBOX } from './mark';
@@ -22,34 +22,6 @@ const specs = [
   { icon: 'stream', primary: 'Streaming', secondary: 'server patches' },
 ];
 
-const demo = `<div data-signals="{ count: 0 }">
-  <button data-on:click="$count++">Add one</button>
-  <span data-text="$count"></span>
-</div>`;
-const liveDemo = `<div data-signals="{ count: 0 }" class="demo-actions">
-  <button data-on:click="$count++">Count <b data-text="$count"></b></button>
-  <button data-on:click="@get('/api/time')">Request server HTML</button>
-  <span id="server-time" class="muted">ready for a request</span>
-</div>`;
-
-// Light syntax colouring for the static sample: tags, attribute names, strings.
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const highlighted = demo
-  .split('\n')
-  .map((line) =>
-    line.replace(/(<\/?)([a-z]+)|([a-z:-]+)(?==")|("[^"]*")|([<>&])/g, (_m, open, tag, attr, str, ch) => {
-      if (tag) return `${esc(open)}<span class="text-[#a9b4ff]">${tag}</span>`;
-      if (attr) return `<span class="text-accent">${attr}</span>`;
-      if (str) return `<span class="text-[#f3d58a]">${esc(str)}</span>`;
-      return esc(ch);
-    }),
-  )
-  .map(
-    (l, i) =>
-      `<span class="block"><i class="inline-block w-[1.6rem] text-[#4f554d] not-italic">${i + 1}</i>${l}</span>`,
-  )
-  .join('');
-
 // The spec strip. From 72rem it is one row of items sized to their text and spread evenly, with a
 // short rule centred in each gap (the separator items), so every gap and rule match. Narrower, it
 // is a grid of three, then two, columns divided by each cell's left border; each cell knows where
@@ -58,21 +30,10 @@ const specCls = (i: number) => [
   i % 3 === 0 ? 'min-[36rem]:max-[72rem]:pl-0' : 'min-[36rem]:max-[72rem]:border-l',
   i % 2 === 0 ? 'max-[36rem]:pl-0' : 'max-[36rem]:border-l',
 ];
-const pulse = 'size-[0.4rem] rounded-full bg-accent animate-glow motion-reduce:animate-none';
-const dot = 'size-[0.55rem] rounded-full';
-const paneH =
-  'mb-[0.9rem] flex items-center gap-[0.55rem] font-mono text-[0.66rem] leading-normal tracking-[0.05em] text-[#aeb3a8] uppercase';
 ---
 <section
   class="relative isolate grid grid-cols-2 items-center gap-[clamp(2.5rem,6vw,5.5rem)] pt-[clamp(1.5rem,3vw,2.75rem)] pb-[clamp(3rem,6vw,5rem)] max-[58rem]:grid-cols-1 max-[58rem]:pt-6 max-[58rem]:pb-14"
 >
-  <!-- A large, quiet outline of the mark sits behind the demo. -->
-  <svg
-    class="pointer-events-none absolute top-1/2 right-[-4%] -z-2 w-[min(46vw,36rem)] translate-y-[-52%] fill-none stroke-line-strong stroke-[0.5] opacity-55 max-[58rem]:top-auto max-[58rem]:bottom-[6%] max-[58rem]:w-[80vw] max-[58rem]:translate-none"
-    viewBox={MARK_VIEWBOX}
-    aria-hidden="true"><path d={MARK_PATH} /></svg
-  >
-
   <div class="min-w-0">
     <p
       class="mb-[1.6rem] inline-flex items-center gap-[0.6rem] rounded-lg border border-line-strong px-[0.8rem] py-[0.4rem] font-mono text-[0.66rem] leading-[1.4] font-medium tracking-[0.08em] text-soft uppercase max-[36rem]:text-[0.58rem]"
@@ -83,7 +44,7 @@ const paneH =
     <h1
       id="_top"
       data-page-title
-      class="max-w-[10ch] text-[clamp(3.3rem,6.4vw,5.9rem)] leading-[0.94] font-bold tracking-[-0.058em] text-balance text-bright after:mt-6 after:block after:h-[0.32rem] after:w-18 after:rounded-full after:bg-accent max-[58rem]:max-w-[12ch]"
+      class="max-w-[10ch] text-[clamp(3.3rem,6.4vw,5.9rem)] leading-[1.04] font-bold tracking-[-0.058em] text-balance text-bright after:mt-6 after:block after:h-[0.32rem] after:w-18 after:rounded-full after:bg-accent max-[58rem]:max-w-[12ch]"
       set:html={title}
     />
     {
@@ -113,54 +74,22 @@ const paneH =
     </p>
   </div>
 
-  <!-- The demo window: dark, like an editor. -->
-  <div class="relative min-w-0">
-    <i
-      class="absolute -right-8 -bottom-10 -z-1 h-40 w-60 bg-[linear-gradient(125deg,transparent_0_34%,var(--color-accent)_34%_50%,transparent_50%_66%,var(--color-accent)_66%_82%,transparent_82%)] max-[58rem]:-right-4"
-      aria-hidden="true"></i>
-    <div
-      class="overflow-hidden rounded-[0.9rem] border border-line-strong bg-panel text-[#d8dccd] shadow-[0_40px_90px_-50px_rgb(0_0_0/0.95),0_2px_12px_rgb(0_0_0/0.2)]"
-      id="round-trip"
+  <!-- The demo column. Behind it, a large quiet outline of the mark and two accent stripes; the demo
+       itself comes in through the slot (the homepage passes HeroTeam). -->
+  <div class="relative isolate min-w-0 max-[58rem]:py-10">
+    <svg
+      class="pointer-events-none absolute top-1/2 left-1/2 -z-2 w-[118%] max-w-none max-[58rem]:w-full -translate-x-1/2 -translate-y-1/2 fill-none stroke-line-strong stroke-[0.5] opacity-70"
+      viewBox={MARK_VIEWBOX}
+      aria-hidden="true"><path d={MARK_PATH} /></svg
     >
-      <div
-        class="flex min-h-11 items-center justify-between gap-4 border-b border-line bg-panel-bar px-4 font-mono text-[0.68rem] leading-normal"
-      >
-        <div class="flex gap-[0.38rem]" aria-hidden="true">
-          <i class:list={[dot, 'bg-[#e97968]']}></i><i class:list={[dot, 'bg-[#eabf55]']}></i><i
-            class:list={[dot, 'bg-[#83b76c]']}></i>
-        </div>
-        <span class="mr-auto text-soft">sigmx.dev <span class="px-1 text-[#70766b]">/</span> index.html</span>
-        <span class="flex items-center gap-[0.4rem] tracking-[0.1em] text-[#a7ad9c] uppercase"
-          ><i class={pulse}></i> live</span
-        >
-      </div>
-      <div class="grid grid-cols-[1.15fr_0.85fr] max-[36rem]:grid-cols-1">
-        <div class="min-w-0 px-[1.15rem] pt-[1.2rem] pb-[1.3rem]">
-          <p class={paneH}><b class="font-medium text-accent">01</b> Write in HTML</p>
-          <pre
-            class="m-0 overflow-auto bg-transparent p-0 font-mono text-[0.72rem] leading-[1.85] text-[#d8dccd]"><code class="block min-w-max text-inherit" set:html={highlighted} /></pre>
-        </div>
-        <div
-          class="min-w-0 border-l border-line px-[1.15rem] pt-[1.2rem] pb-[1.3rem] max-[36rem]:border-t max-[36rem]:border-l-0"
-        >
-          <p class={paneH}><b class="font-medium text-accent">02</b> It just works</p>
-          <div
-            class="live-body bg-transparent p-0 [&_#server-time]:font-mono [&_#server-time]:text-[0.64rem] [&_#server-time]:leading-[1.5] [&_#server-time]:text-[#a5ad9e] [&_.demo-actions]:grid [&_.demo-actions]:justify-items-stretch [&_.demo-actions]:gap-[0.55rem] [&_.demo-actions_button]:w-full [&_.demo-actions_button]:px-[0.6rem] [&_.demo-actions_button]:py-[0.55rem] [&_.demo-actions_button]:text-[0.76rem]"
-            set:html={liveDemo}
-          />
-          <p class="mt-4 text-[0.72rem] leading-[1.55] text-muted">
-            Signals update here. The server can send another HTML fragment when you ask.
-          </p>
-        </div>
-      </div>
-      <div
-        class="flex min-h-10 items-center justify-between gap-4 border-t border-line px-4 font-mono text-[0.62rem] leading-normal text-muted"
-      >
-        <span class="flex items-center gap-[0.45rem]"><i class={pulse}></i> server connected</span><span
-          >HTML in · state intact</span
-        >
-      </div>
-    </div>
+    <!-- Two whole slashes, flat top and bottom, so neither is cut off by the edge of their box. -->
+    <svg
+      class="pointer-events-none absolute -top-6 -right-10 -z-1 h-40 w-64 fill-accent max-[58rem]:top-4 max-[58rem]:-right-2 max-[58rem]:h-28 max-[58rem]:w-44"
+      viewBox="0 0 256 160"
+      aria-hidden="true"
+      ><path d="M30 160 120 0h46L76 160Z"></path><path d="M120 160 210 0h46l-90 160Z"></path></svg
+    >
+    <slot />
   </div>
 </section>
 
@@ -195,3 +124,4 @@ const paneH =
     </>
   ))}
 </ul>
+

@@ -1,0 +1,234 @@
+---
+// Hero demo: a small task board with two made-up teammates on it (/api/team). It connects only while
+// the board is on screen and the tab is visible, for a few minutes a visit at most (see `lifecycle`).
+// The server streams where each teammate's cursor is (a signal naming an element), the cards they
+// move, type on, add and ship (morphed, removed and appended by id).
+// You can move cards on and add your own; the teammates only touch the cards they act on.
+// Everything is sigmx attributes and Tailwind utilities, and every part has a fixed height, so the
+// board never changes size however the cards move.
+import { AVATAR, CAPACITY, COLS, cardHtml, firstCards } from '../../data/team';
+
+const cards = firstCards();
+const init = {
+  online: false,
+  miraat: '',
+  theoat: '',
+  miraact: '',
+  theoact: '',
+  // The title of the card a teammate is carrying, shown riding on their cursor while they drag it.
+  miraghost: '',
+  theoghost: '',
+  // Small offsets the server streams while a teammate is idle, so their cursor drifts like a hand on a mouse.
+  miranx: 0,
+  mirany: 0,
+  theonx: 0,
+  theony: 0,
+  beat: 0,
+  newcard: '',
+  dragging: '',
+  shipped: 0,
+  // Whether anyone can see the board: it is on screen and the tab is not hidden.
+  inview: false,
+  hidden: false,
+  watching: false,
+  connecting: false,
+  // Streams opened on this visit. Each lasts a minute; after STREAMS the board pauses until woken.
+  streams: 0,
+};
+const STREAMS = 3;
+// The stream runs only while someone is watching, and at most STREAMS minutes per visit:
+// open one when watching and offline (again when it ends), and cancel it when nobody is watching
+// (a second request to the same URL replaces the first; the server answers it at once and stops).
+// $watching itself is set by the visibility handlers on the same element.
+const lifecycle = `$watching && !$online && !$connecting && $streams < ${STREAMS} && ($connecting = true, $streams++, @get('/api/team'));
+  !$watching && $online && @get('/api/team')`;
+// Between actions a teammate's hand drifts a little. This runs in the page: it costs the server nothing.
+const drift = (who: string) =>
+  `$online && ($${who}act == '' || $${who}act == 'reading') && Math.random() < 0.75 && ($${who}nx = Math.round(Math.random() * 30 - 15), $${who}ny = Math.round(Math.random() * 22 - 9))`;
+// Dropping a dragged card into a column, if it has room. Bumping $beat makes the cursors re-measure.
+const drop = `$dragging && el.children.length < ${CAPACITY} && (el.append(document.getElementById($dragging)), $beat++); $dragging = ''`;
+const teammates = [
+  // `fidget`: how often their hand drifts while idle; different for each, so they never move in step.
+  {
+    who: 'mira',
+    name: 'Mira',
+    fill: 'fill-[#ff7a6b]',
+    edge: 'border-[#ff7a6b] shadow-[0_18px_32px_-14px_#ff7a6b]',
+    fidget: 'data-on-interval__duration.900ms',
+  },
+  {
+    who: 'theo',
+    name: 'Theo',
+    fill: 'fill-[#a48bff]',
+    edge: 'border-[#a48bff] shadow-[0_18px_32px_-14px_#a48bff]',
+    fidget: 'data-on-interval__duration.1250ms',
+  },
+] as const;
+// Where a teammate's cursor goes, measured against the board; it always grips 70% across and 55% down.
+// On a card: that card. On a column: the slot a dropped card will take, under the column's last card
+// (a 0.4rem gap, then 55% of a 4.4rem card), so the card riding on the cursor lands exactly there.
+// The result is two custom properties, --x and --y, plus the page's own idle drift. Reading
+// $beat makes it re-measure after every move.
+const cursor = (who: string) =>
+  `(() => { $beat; const t = document.getElementById($${who}at); if (!t) return {}; const b = el.parentElement.getBoundingClientRect(); const r = t.getBoundingClientRect(); const rem = parseFloat(getComputedStyle(document.documentElement).fontSize); const last = t.tagName == 'UL' && t.lastElementChild; const y = t.tagName != 'UL' ? r.top + r.height * 0.55 : (last ? last.getBoundingClientRect().bottom + 0.4 * rem : r.top) + 2.42 * rem; return { '--x': Math.round(r.left - b.left + r.width * 0.7 + $${who}nx) + 'px', '--y': Math.round(y - b.top + $${who}ny) + 'px' } })()`;
+const label = 'font-mono text-[0.6rem] tracking-[0.08em] text-muted uppercase';
+---
+<div
+  class="relative min-w-0"
+  data-signals={JSON.stringify(init)}
+  data-init="$hidden = document.hidden; $inview = el.getBoundingClientRect().top < innerHeight; $watching = $inview && !$hidden"
+  data-on-intersect="$inview = true; $watching = !$hidden"
+  data-on:visibilitychange__document="$hidden = document.hidden; $watching = $inview && !$hidden"
+  data-effect={lifecycle}
+>
+  <div
+    class="pointer-events-none absolute inset-[-12%] -z-1 max-[58rem]:inset-0 bg-[radial-gradient(closest-side,var(--color-accent-low),transparent)] opacity-60"
+    aria-hidden="true"
+  >
+  </div>
+
+  <div
+    class="rounded-[1.25rem] border border-line-strong bg-bg/55 p-[clamp(0.85rem,2vw,1.15rem)] shadow-[0_40px_90px_-50px_rgb(0_0_0/0.95)] backdrop-blur-[3px]"
+    data-on-intersect__exit="$inview = false; $watching = false"
+  >
+    <!-- Header: the board's name, who is here, and the connection. -->
+    <div class="flex h-7 items-center justify-between gap-3">
+      <p class="flex min-w-0 items-center gap-2 text-[0.85rem] text-muted">
+        <span class="truncate"><b class="font-bold text-bright">Sprint 14</b> · acme.app</span>
+        <span
+          class="inline-flex flex-none items-center gap-1 rounded-full bg-[#4fd1a5]/12 px-2 py-0.5 font-mono text-[0.6rem] text-[#4fd1a5] transition duration-300 starting:scale-75 starting:opacity-0"
+          data-show="$shipped > 0"
+          style="display: none"
+        >
+          ✓ <b class="font-medium" data-text="$shipped">0</b> shipped
+        </span>
+      </p>
+      <div class="flex flex-none items-center">
+        {
+          teammates.map((t) => (
+            <i
+              class:list={[
+                '-ml-1 inline-grid size-[1.4rem] place-items-center rounded-full text-[0.62rem] font-bold text-on-accent not-italic ring-2 ring-bg transition-opacity duration-300',
+                AVATAR[t.who],
+              ]}
+              data-class="{ 'opacity-35': !$online }"
+              title={t.name}>{t.name[0]}</i
+            >
+          ))
+        }
+        <i
+          class:list={[
+            '-ml-1 inline-grid size-[1.4rem] place-items-center rounded-full text-[0.62rem] font-bold text-on-accent not-italic ring-2 ring-bg',
+            AVATAR.you,
+          ]}
+          title="You">Y</i
+        >
+        <span
+          class="ml-2 flex w-[5.6rem] items-center justify-center gap-1.5 rounded-full border border-line-strong bg-bg/90 py-1 font-mono text-[0.62rem] tracking-[0.06em] text-soft uppercase"
+        >
+          <i class="size-1.5 rounded-full" data-class="{ 'bg-accent animate-glow': $online, 'bg-line-strong': !$online }"
+          ></i>
+          <span data-show={`$online || $streams < ${STREAMS}`} data-text="$online ? '3 here' : 'just you'">just you</span>
+          <!-- After a few minutes the teammates take a break; waking them starts the count again. -->
+          <button
+            class="cursor-pointer whitespace-nowrap text-accent uppercase hover:underline"
+            data-show={`!$online && $streams >= ${STREAMS}`}
+            style="display: none"
+            data-on:click="$streams = 0">Wake up</button
+          >
+        </span>
+      </div>
+    </div>
+
+    <!-- The board. Each column is exactly three cards tall (3 × 4.4rem + 2 × 0.4rem = 14rem, CAPACITY in
+         src/data/team.ts). The fixed height holds the layout whatever the column contains, and nothing
+         clips it, so a held card's shadow and tilt paint freely. Neither you nor the teammates add a fifth;
+         should one arrive anyway (the server cannot see the cards you drag), it waits hidden until there is
+         room rather than spilling out of the column. -->
+    <div class="relative mt-3 grid grid-cols-3 gap-2">
+      {
+        COLS.map((col) => (
+          <section
+            class="min-w-0 rounded-xl border border-line-strong/70 bg-panel/75 p-2 shadow-[inset_0_1px_0_rgb(255_255_255/0.04),0_14px_30px_-20px_rgb(0_0_0/0.9)]"
+          >
+            <h3 class:list={[label, 'mb-2 ml-0.5']}>{col.name}</h3>
+            <ul
+              id={`col-${col.id}`}
+              class="flex h-[14rem] flex-col gap-[0.4rem] rounded-lg transition-shadow [&>li:nth-child(n+4)]:hidden"
+              data-class="{ 'ring-1 ring-accent/40': $dragging }"
+              data-on:dragover__prevent="0"
+              data-on:drop__prevent={drop}
+              set:html={cards
+                .filter((c) => c.col === col.id)
+                .map(cardHtml)
+                .join('')}
+            />
+            {col.id === 'todo' && (
+              <form
+                class="mt-2"
+                data-on:submit={`$newcard.trim() && document.getElementById('col-todo').children.length < ${CAPACITY} && @post('/api/team')`}
+              >
+                <input
+                  class="h-8 w-full rounded-lg border border-dashed border-line-strong bg-transparent px-2 text-[0.72rem] text-bright placeholder:text-muted focus:border-solid focus:border-accent focus:outline-none"
+                  data-bind="newcard"
+                  placeholder="+ Add card"
+                  data-attr:placeholder={`($beat, document.getElementById('col-todo')?.children.length >= ${CAPACITY} ? 'Todo is full' : '+ Add card')`}
+                  aria-label="Add a card"
+                  maxlength="60"
+                />
+              </form>
+            )}
+            {col.id !== 'todo' && <div class="mt-2 h-8" aria-hidden="true" />}
+          </section>
+        ))
+      }
+      {
+        // A hand on a mouse does not move in straight lines. The outer layer moves across and the inner
+        // one down, each with its own timing and a touch of overshoot, so every move arcs and settles.
+        teammates.map((t) => (
+          <div
+            class="pointer-events-none absolute top-0 left-0 z-10 translate-x-(--x) transition-[translate] duration-[780ms] ease-[cubic-bezier(0.3,0.7,0.35,1.04)] motion-reduce:transition-none"
+            data-style={cursor(t.who)}
+            {...{ [t.fidget]: drift(t.who) }}
+            data-style:--w="($beat, document.getElementById('col-todo').offsetWidth + 'px')"
+            data-show={`$online && $${t.who}at`}
+            style="display: none"
+            aria-hidden="true"
+          >
+          <div class="translate-y-(--y) transition-[translate] duration-[620ms] ease-[cubic-bezier(0.55,0.05,0.25,1.12)] motion-reduce:transition-none">
+            <!-- The card being dragged rides under the cursor: card-sized (--w is a column's width, set on
+                 the cursor above) and offset so it sits exactly where the card was picked up and lands
+                 exactly where it is dropped (the cursor grips it 70% across, 55% down). -->
+            <div
+              class:list={[
+                'absolute top-[-2.42rem] left-[calc(var(--w)*-0.7)] grid h-[4.4rem] w-(--w) -rotate-3 content-between rounded-lg border bg-raised px-2.5 py-2',
+                t.edge,
+              ]}
+              data-show={`$${t.who}ghost`}
+              style="display: none"
+            >
+              <p class="line-clamp-2 text-[0.74rem] leading-[1.3] text-bright" data-text={`$${t.who}ghost`}></p>
+              <span class:list={['size-[1.1rem] justify-self-end rounded-full', AVATAR[t.who]]}></span>
+            </div>
+            <svg
+              class:list={['relative size-[1.05rem] stroke-bg stroke-[1.2] drop-shadow-md', t.fill]}
+              viewBox="0 0 16 16"
+            >
+              <path d="M2 1.5 14 7.2l-5.3 1.5L6.2 14z" />
+            </svg>
+            <span
+              class:list={[
+                'absolute top-4 left-3 rounded-md px-1.5 py-0.5 text-[0.64rem] font-bold whitespace-nowrap text-on-accent',
+                AVATAR[t.who],
+              ]}
+            >
+              {t.name} <small class="font-normal opacity-75" data-text={`$${t.who}act`} />
+            </span>
+          </div>
+          </div>
+        ))
+      }
+    </div>
+
+  </div>
+</div>
