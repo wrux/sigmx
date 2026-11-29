@@ -110,6 +110,14 @@
   }
 }
 
+/* Page-to-page navigation cross-fades with the browser's own view transitions, unless the visitor
+   prefers reduced motion. The header is named, so it holds still while the page under it changes. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
+
 /* The brand's diagonal accent stripes, used behind homepage figures. */
 @utility bg-stripes {
   background-image: repeating-linear-gradient(

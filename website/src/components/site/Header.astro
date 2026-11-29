@@ -12,7 +12,7 @@ interface Props {
 const { section } = Astro.props;
 const nav = await getNav();
 ---
-<header class="sticky top-0 z-30 h-header border-b border-line bg-panel/85 backdrop-blur-md">
+<header class="sticky top-0 z-30 h-header border-b border-line bg-panel/85 backdrop-blur-md [view-transition-name:site-header]">
   <div class="mx-auto flex h-full max-w-[96rem] items-center gap-6 px-4 sm:px-6">
     <a href="/" class="shrink-0 rounded-md" aria-label="sigmx home">
       <Logo class="h-7 w-auto" aria-hidden="true" />
