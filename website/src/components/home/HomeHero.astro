@@ -17,8 +17,8 @@ const specs = [
   { icon: 'bolt', primary: `${(core.brotli / 1024).toFixed(1)} KB`, secondary: 'core' },
   { icon: 'layers', primary: `${sizes.perPlugin.length}`, secondary: 'plugins' },
   { icon: 'zero', primary: 'Zero', secondary: 'dependencies' },
-  { icon: 'code', primary: 'Server-rendered', secondary: 'HTML morphing' },
-  { icon: 'signal', primary: 'Signals &', secondary: 'two-way binding' },
+  { icon: 'code', primary: 'HTML morphing', secondary: 'server-rendered' },
+  { icon: 'signal', primary: 'Signals', secondary: 'two-way binding' },
   { icon: 'stream', primary: 'Streaming', secondary: 'server patches' },
 ];
 
@@ -50,10 +50,12 @@ const highlighted = demo
   )
   .join('');
 
-// The spec strip wraps from six columns to three to two; each cell knows where its row starts.
+// The spec strip. From 72rem it is one row of items sized to their text and spread evenly, with a
+// short rule centred in each gap (the separator items), so every gap and rule match. Narrower, it
+// is a grid of three, then two, columns divided by each cell's left border; each cell knows where
+// its row starts.
 const specCls = (i: number) => [
-  i === 0 ? 'min-[64rem]:pl-0' : 'min-[64rem]:border-l',
-  i % 3 === 0 ? 'min-[36rem]:max-[64rem]:pl-0' : 'min-[36rem]:max-[64rem]:border-l',
+  i % 3 === 0 ? 'min-[36rem]:max-[72rem]:pl-0' : 'min-[36rem]:max-[72rem]:border-l',
   i % 2 === 0 ? 'max-[36rem]:pl-0' : 'max-[36rem]:border-l',
 ];
 const pulse = 'size-[0.4rem] rounded-full bg-accent animate-glow motion-reduce:animate-none';
@@ -164,13 +166,15 @@ const paneH =
 
 <!-- The spec strip: an open row, no box. -->
 <ul
-  class="mb-[clamp(1.5rem,4vw,3rem)] grid grid-cols-6 gap-y-6 max-[64rem]:grid-cols-3 max-[36rem]:grid-cols-2"
+  class="mb-[clamp(1.5rem,4vw,3rem)] grid grid-cols-3 gap-y-6 max-[36rem]:grid-cols-2 min-[72rem]:flex min-[72rem]:items-center min-[72rem]:justify-between min-[72rem]:gap-x-6"
   aria-label="Framework features"
 >
   {specs.map((spec, i) => (
+    <>
+    {i > 0 && <li aria-hidden="true" class="hidden h-8 w-px flex-none bg-line-strong min-[72rem]:block" />}
     <li
       class:list={[
-        'flex min-w-0 items-center gap-[0.85rem] border-line-strong px-5 py-1 max-[36rem]:px-[0.9rem]',
+        'flex min-w-0 items-center gap-[0.85rem] border-line-strong px-5 py-1 max-[36rem]:px-[0.9rem] min-[72rem]:px-0 min-[72rem]:whitespace-nowrap',
         specCls(i),
       ]}
     >
@@ -188,5 +192,6 @@ const paneH =
         ></span
       >
     </li>
+    </>
   ))}
 </ul>
