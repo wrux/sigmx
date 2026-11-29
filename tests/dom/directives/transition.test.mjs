@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { app } from '../helpers.mjs';
+import { app, tick } from '../helpers.mjs';
 
 const fakeAnimate = (t) => {
   const calls = [];
@@ -8,7 +8,8 @@ const fakeAnimate = (t) => {
   const original = proto.animate;
   t.after(() => (proto.animate = original));
   proto.animate = (keyframes, options) => {
-    const anim = { keyframes, options, cancelled: false, cancel: () => (anim.cancelled = true), onfinish: null };
+    const anim = { keyframes, options, cancelled: false, cancel: () => (anim.cancelled = true) };
+    anim.finished = new Promise((r) => (anim.finish = () => r(anim)));
     calls.push(anim);
     return anim;
   };
@@ -30,7 +31,8 @@ test('transition sets display on mount and animates later flips, hiding after th
   $.open = false;
   assert.equal(calls.length, 2);
   assert.equal(el.style.display, 'flex', 'stays visible until the exit animation finishes');
-  calls[1].onfinish();
+  calls[1].finish();
+  await tick();
   assert.equal(el.style.display, 'none');
 });
 

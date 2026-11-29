@@ -1,15 +1,8 @@
+import type { Ctx } from '../../kernel/contracts.js';
 import { dir } from '../def.js';
 
-const parse = (s: string): unknown => {
-  try {
-    return JSON.parse(s);
-  } catch {
-    return s;
-  }
-};
 const enc = (v: unknown) => (typeof v === 'string' ? v : JSON.stringify(v));
-const same = (a: unknown, b: unknown) => enc(a) === enc(b);
-const params = () => new URLSearchParams(location.search);
+const url = () => new URL(location.href);
 
 /**
  * Keeps signals and the URL query string in step.
@@ -21,44 +14,42 @@ const params = () => new URLSearchParams(location.search);
  *
  * `__history` pushes an entry per change and restores on back/forward.
  */
-export const queryString = dir('query-string', 1, ({ key, value, mods, evaluate, cased, store, listen, effect }) => {
-  const history = mods.has('history');
-  let restoring = false;
-  /** `read` pulls signals from the query; `write` puts them into it. Reads are wired to back/forward. */
-  const wire = (read: (q: URLSearchParams) => void, write: (q: URLSearchParams) => void) => {
+export const queryString = dir(
+  'query-string',
+  1,
+  ({ key: name, value, mods, evaluate, cased, store, listen, effect }: Ctx & { key: string }) => {
+    const push = mods.has('history');
+    const path = cased();
+    const fallback = value ? evaluate() : '';
+    let restoring = false;
+    /** Pull the signal from the query; wired to back/forward under `__history`. */
+    const read = () => {
+      const raw = url().searchParams.get(name);
+      let v = raw ?? fallback;
+      // The parameter takes the default's type: a string default keeps '007' a string, a number default parses.
+      if (raw !== null && typeof fallback !== 'string')
+        try {
+          v = JSON.parse(raw);
+        } catch {}
+      store.set(path, v);
+    };
+    if (!store.has(path) || url().searchParams.has(name)) read();
     effect(() => {
-      const q = params();
-      write(q);
-      if (restoring) return;
-      const qs = String(q);
-      const url = `${location.pathname}${qs ? `?${qs}` : ''}${location.hash}`;
-      if (url !== location.pathname + location.search + location.hash)
-        window.history[history ? 'pushState' : 'replaceState'](null, '', url);
+      const u = url();
+      const q = u.searchParams;
+      const v = store.get(path);
+      v === undefined || enc(v) === enc(fallback) ? q.delete(name) : q.set(name, enc(v));
+      // Only the query changes; a URL that differs by a bare trailing '?' is left alone.
+      if (!restoring && u.search !== location.search) history[push ? 'pushState' : 'replaceState'](null, '', u);
     });
-    if (history)
+    if (push)
       listen(window, 'popstate', () => {
         restoring = true;
         try {
-          read(params());
+          read();
         } finally {
           restoring = false;
         }
       });
-  };
-
-  {
-    const name = key as string;
-    const path = cased();
-    const fallback = value ? evaluate() : '';
-    const read = (q: URLSearchParams) => {
-      const raw = q.get(name);
-      // The parameter takes the default's type: a string default keeps '007' a string, a number default parses.
-      store.set(path, raw === null ? fallback : typeof fallback === 'string' ? raw : parse(raw));
-    };
-    if (!store.has(path) || params().has(name)) read(params());
-    wire(read, (q) => {
-      const v = store.get(path);
-      v === undefined || same(v, fallback) ? q.delete(name) : q.set(name, enc(v));
-    });
-  }
-});
+  },
+);

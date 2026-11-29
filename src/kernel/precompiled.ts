@@ -20,6 +20,6 @@ export const precompiled =
     const fn = table[expressionKey(src)];
     if (fn) return ((store, actions, ...rest) => fn(store.$, actions, ...rest)) as Evaluator;
     onMiss?.(src);
-    if (!fallback) throw new Error(`expression not precompiled: ${src}`);
+    if (!fallback) throw new Error('6'); // expression not precompiled
     return fallback(src, params);
   };

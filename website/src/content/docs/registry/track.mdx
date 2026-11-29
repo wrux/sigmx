@@ -1,0 +1,40 @@
+---
+title: "Track"
+description: "data-track, @track() and event: sigmx-track: Plausible analytics events from markup, expressions or the server."
+sidebar: { order: 8 }
+---
+
+import Add from '../../../components/registry/Add.astro'
+import Source from '../../../components/registry/Source.astro'
+
+[Plausible](https://plausible.io) events from the three places a goal is decided: a click on an element, a step in an expression, or the server confirming something happened. Load Plausible's script as usual; events sent before it arrives are queued and replayed.
+
+<Add name="track" />
+
+## Markup
+
+```html
+<button data-track:signup="{ plan: $plan }">Sign up</button>
+<form data-track:enquiry__event.submit>…</form>
+<button data-on:click="@track('Checkout', { total: $total })">Pay</button>
+```
+
+```
+event: sigmx-track
+data: name Purchase
+data: props {"total": 42}
+```
+
+| written as | sends |
+|---|---|
+| `data-track:<name>` | an event named from the key in PascalCase (`signup` → `Signup`) on click; the value is optional props |
+| `__event.<type>` | on another DOM event instead of click |
+| `__once` | only the first time |
+| `@track(name, props?)` | from any expression; returns a promise that settles within a second |
+| `sigmx-track` | from the server, with `props` as JSON |
+
+The [Plausible recipe](/extending/plausible/) walks through how this plugin is built, line by line.
+
+## Source
+
+<Source name="track" />

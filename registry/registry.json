@@ -1,0 +1,69 @@
+{
+  "$comment": "Plugins you copy into your project with `npx sigmx add <name>`. Each item is one file; `exports` are the plugins it defines.",
+  "items": [
+    {
+      "name": "disclosure",
+      "title": "Disclosure",
+      "category": "Overlays",
+      "description": "A button that shows and hides the panel it controls: menus, dropdowns, filter sheets. Escape, outside clicks and one-open-at-a-time handled.",
+      "file": "disclosure.ts",
+      "exports": { "disclosure": "data-disclosure" }
+    },
+    {
+      "name": "dialog",
+      "title": "Dialog",
+      "category": "Overlays",
+      "description": "A native <dialog> that links and buttons open as a modal, with backdrop close, close buttons and a loading state restored on close.",
+      "file": "dialog.ts",
+      "exports": { "dialog": "data-dialog" }
+    },
+    {
+      "name": "scrollspy",
+      "title": "Scrollspy",
+      "category": "Navigation",
+      "description": "An in-page table of contents that marks the section being read with aria-current and keeps it in view in a scrolling nav.",
+      "file": "scrollspy.ts",
+      "exports": { "scrollspy": "data-scrollspy" }
+    },
+    {
+      "name": "stickfit",
+      "title": "Stickfit",
+      "category": "Navigation",
+      "description": "A sticky sidebar taller than the window sticks by its foot instead of its top, so it can always be read to the end.",
+      "file": "stickfit.ts",
+      "exports": { "stickfit": "data-stickfit" }
+    },
+    {
+      "name": "announce",
+      "title": "Announce",
+      "category": "Accessibility",
+      "description": "Screen-reader announcements through a live region, sent by the server or from an expression.",
+      "file": "announce.ts",
+      "exports": { "announce": "event: sigmx-announce", "announceFunction": "@announce()" }
+    },
+    {
+      "name": "focus",
+      "title": "Focus",
+      "category": "Accessibility",
+      "description": "Move focus to an element after a morph, from the server or an expression, opening collapsed <details> on the way.",
+      "file": "focus.ts",
+      "exports": { "focus": "event: sigmx-focus", "focusFunction": "@focus()" }
+    },
+    {
+      "name": "location",
+      "title": "Location",
+      "category": "Server events",
+      "description": "Navigate from the server after an action, same-origin only, with optional replace and delay.",
+      "file": "location.ts",
+      "exports": { "location": "event: sigmx-location" }
+    },
+    {
+      "name": "track",
+      "title": "Track",
+      "category": "Analytics",
+      "description": "Plausible analytics events from markup, expressions or the server, queued until Plausible's script loads.",
+      "file": "track.ts",
+      "exports": { "track": "data-track", "trackFunction": "@track()", "trackHandler": "event: sigmx-track" }
+    }
+  ]
+}

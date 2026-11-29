@@ -1,0 +1,12 @@
+---
+// The full source of a registry item: what `sigmx add` copies, and what you then own.
+import { Code } from '@astrojs/starlight/components';
+
+interface Props {
+  name: string;
+}
+const files = import.meta.glob<string>('../../sigmx/*.ts', { query: '?raw', import: 'default', eager: true });
+const code = files[`../../sigmx/${Astro.props.name}.ts`];
+if (!code) throw new Error(`no registry source for ${Astro.props.name}`);
+---
+<Code code={code} lang="ts" title={`src/sigmx/${Astro.props.name}.ts`} />

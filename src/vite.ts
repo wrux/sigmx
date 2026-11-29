@@ -4,8 +4,8 @@ import { extractExpressions, generateTable, lintSource } from './kernel/precompi
 import {
   builtinPlugins,
   customPluginMeta,
+  discoverPluginMeta,
   generatePluginsModule,
-  type PluginMeta,
   type Selection,
   selectPlugins,
 } from './kernel/scan.js';
@@ -24,13 +24,23 @@ export type AutoOptions = ScanOptions & {
   always?: string[];
   /** Custom plugins: export name → module path (absolute or root-relative), e.g. `{ upper: 'src/plugins/upper.ts' }`. */
   custom?: Record<string, string>;
+  /**
+   * Directory of your own plugins, root-relative; every plugin defined in it is found without listing
+   * it in `custom`. `sigmx add` copies registry items here. Default `'src/sigmx'`; `false` turns it off.
+   */
+  dir?: string | false;
   /** Print the selection at build time. Default true. */
   log?: boolean;
 };
 export type PrecompileOptions = ScanOptions & {
   /** Custom plugins whose expressions should be precompiled too. */
   custom?: Record<string, string>;
+  /** Directory of your own plugins, as for auto mode. Default `'src/sigmx'`. */
+  dir?: string | false;
 };
+
+/** Where `sigmx add` puts plugins and where auto mode looks for them unless told otherwise. */
+export const DEFAULT_PLUGIN_DIR = 'src/sigmx';
 
 export const DEFAULT_EXTENSIONS = [
   '.astro',
@@ -79,27 +89,55 @@ const files = (o: ScanOptions) => {
   return found;
 };
 
-const customMeta = (root: string, custom: Record<string, string> = {}): PluginMeta[] =>
+const rootPath = (root: string, abs: string) => `/${relative(root, abs).replace(/\\/g, '/')}`;
+
+const customMeta = (root: string, custom: Record<string, string> = {}) =>
   Object.entries(custom).flatMap(([exp, path]) => {
     const abs = isAbsolute(path) ? path : join(root, path);
-    const meta = customPluginMeta(exp, readFileSync(abs, 'utf8'), `/${relative(root, abs).replace(/\\/g, '/')}`);
+    const meta = customPluginMeta(exp, readFileSync(abs, 'utf8'), rootPath(root, abs));
     if (!meta)
       console.warn(
         `[sigmx] could not read plugin metadata for "${exp}" in ${path}; include it via "always" if it must ship`,
       );
-    return meta ? [meta] : [];
+    return meta ? [{ meta, file: abs }] : [];
   });
+
+/**
+ * Your own plugins: the ones named in `custom`, plus every plugin defined in `dir`. Returns their
+ * metadata and the files that define them (which are left out of the scan, since a plugin's own
+ * file always mentions its name).
+ */
+const ownPlugins = (root: string, o: { custom?: Record<string, string>; dir?: string | false }) => {
+  const found = customMeta(root, o.custom);
+  const dir = o.dir ?? DEFAULT_PLUGIN_DIR;
+  if (dir) {
+    const seen = new Set(found.map((f) => f.meta.export));
+    for (const file of walk(isAbsolute(dir) ? dir : join(root, dir), ['.ts', '.js', '.mjs'])) {
+      if (file.endsWith('.d.ts') || /\.(test|spec)\.[mc]?[jt]s$/.test(file)) continue;
+      for (const meta of discoverPluginMeta(readFileSync(file, 'utf8'), rootPath(root, file))) {
+        if (seen.has(meta.export)) {
+          console.warn(`[sigmx] two plugins are exported as "${meta.export}"; keeping the first, ignoring ${file}`);
+          continue;
+        }
+        seen.add(meta.export);
+        found.push({ meta, file });
+      }
+    }
+  }
+  return { meta: found.map((f) => f.meta), files: new Set(found.map((f) => f.file)) };
+};
 
 /** Scan once and pick plugins: what the Vite plugin and the CLI both do. */
 export const scanProject = (o: AutoOptions = {}): Selection & { files: string[] } => {
   const root = o.root ?? process.cwd();
-  const list = files(o);
+  const own = ownPlugins(root, o);
+  const list = files(o).filter((f) => !own.files.has(f));
   const sources = list.map((f) => readFileSync(f, 'utf8'));
   list.forEach((f, i) => {
     for (const w of lintSource(sources[i], o.prefixes)) console.warn(`[sigmx] ${relative(root, f)}: ${w}`);
   });
-  const sel = selectPlugins(sources, { prefixes: o.prefixes, always: o.always, custom: customMeta(root, o.custom) });
-  return { ...sel, files: list };
+  const sel = selectPlugins(sources, { prefixes: o.prefixes, always: o.always, custom: own.meta });
+  return { ...sel, files: [...list, ...own.files] };
 };
 
 export const AUTO_ID = 'virtual:sigmx-plugins';
@@ -128,9 +166,12 @@ export const sigmxPrecompile = (o: PrecompileOptions = {}) => ({
   load(this: any, id: string) {
     if (id !== `\0${EXPRESSIONS_ID}`) return;
     const root = o.root ?? process.cwd();
-    const meta = [...builtinPlugins(), ...customMeta(root, o.custom)].filter((p) => p.type === 'attribute');
+    const own = ownPlugins(root, o);
+    const meta = [...builtinPlugins(), ...own.meta].filter((p) => p.type === 'attribute');
+    for (const f of own.files) this.addWatchFile?.(f);
     const items = [];
-    for (const f of files(o)) {
+    // A plugin's own file is skipped: the examples in its comments are not expressions to compile.
+    for (const f of files(o).filter((f) => !own.files.has(f))) {
       this.addWatchFile?.(f);
       items.push(...extractExpressions(readFileSync(f, 'utf8'), meta, o.prefixes ?? ['data-']));
     }

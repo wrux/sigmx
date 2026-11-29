@@ -1,0 +1,50 @@
+---
+title: "Disclosure"
+description: "data-disclosure: a button that shows and hides the panel it controls, for menus, dropdowns and filter sheets."
+sidebar: { order: 1 }
+---
+
+import Add from '../../../components/registry/Add.astro'
+import Source from '../../../components/registry/Source.astro'
+import Demo from '../../../components/Demo.astro'
+import Disclosure from '../../../components/registry/demos/Disclosure.astro'
+import demoSrc from '../../../components/registry/demos/Disclosure.astro?raw'
+
+The [WAI-ARIA disclosure pattern](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/): a button with `aria-controls` and the panel it names. Escape closes it and returns focus to the button, a click outside closes it, and opening one closes any other.
+
+<Add name="disclosure" />
+
+<Demo title="A dropdown that closes once you choose" source={demoSrc}><Disclosure /></Demo>
+
+## Markup
+
+```html
+<div data-disclosure>
+  <button type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+  <div id="menu">…</div>
+</div>
+```
+
+The element with `data-disclosure` is the root. Its first `[aria-controls]` element is the trigger, and the panel is the element with that id, which may live anywhere in the document.
+
+| state | where |
+|---|---|
+| open | `data-open` on the root and the panel, `aria-expanded="true"` on the trigger |
+| closed | no `data-open`, `aria-expanded="false"` |
+
+Style the panel from `[data-open]`. Because the state is read from the DOM every time, whatever the server's HTML says after a morph is what is true; add `data-preserve-attr="data-open"` to the root and panel (and `aria-expanded` to the trigger) to keep one open across an update.
+
+## Options
+
+The value is a space-separated list:
+
+| option | effect |
+|---|---|
+| `close-on-change` | close once a control inside the panel changes: a dropdown of one choice |
+| `focus` | move focus into the panel as it opens: its first heading, `[autofocus]` or control |
+
+Any element with `data-disclosure-close` inside the panel closes it and returns focus to the trigger. Opening a disclosure dispatches `disclosure-open` on `document`, which is how the others know to close.
+
+## Source
+
+<Source name="disclosure" />

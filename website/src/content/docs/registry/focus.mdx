@@ -1,0 +1,40 @@
+---
+title: "Focus"
+description: "event: sigmx-focus and @focus(): move focus to an element after a morph, opening collapsed details on the way."
+sidebar: { order: 6 }
+---
+
+import Add from '../../../components/registry/Add.astro'
+import Source from '../../../components/registry/Source.astro'
+import Demo from '../../../components/Demo.astro'
+import Focus from '../../../components/registry/demos/Focus.astro'
+import demoSrc from '../../../components/registry/demos/Focus.astro?raw'
+
+When a morph removes the element that had focus, the browser drops focus to `<body>` and a keyboard or screen-reader user loses their place. Put it somewhere deliberate instead: the first invalid field, the error summary, the item just added.
+
+<Add name="focus" />
+
+<Demo title="Focus a field inside a collapsed section" source={demoSrc}><Focus /></Demo>
+
+## From the server
+
+```
+event: sigmx-focus
+data: selector #error-summary
+```
+
+## From an expression
+
+```html
+<button data-on:click="@focus('#email')">Edit email</button>
+```
+
+`@focus()` takes a selector or an element and returns the element it focused, or `null`.
+
+## What it does first
+
+Any closed `<details>` around the target is opened, so focus never lands on something hidden. An element that cannot normally take focus, such as a heading or an error summary, is given `tabindex="-1"` so it can be focused by script without joining the tab order.
+
+## Source
+
+<Source name="focus" />

@@ -1,0 +1,201 @@
+---
+// The 404 page: what went wrong in one line, a search button, and the places most people meant.
+import { MARK_PATH, MARK_VIEWBOX } from './mark';
+
+const routes = [
+  { href: '/', label: 'Home', note: 'what sigmx is, in one page' },
+  { href: '/start/installation/', label: 'Get started', note: 'install it and write a first page' },
+  { href: '/registry/', label: 'Plugin registry', note: 'copy a dropdown, dialog or scrollspy into your project' },
+  { href: '/examples/', label: 'Examples', note: 'complete apps built with it' },
+];
+---
+<section class="nf not-content">
+  <div class="copy">
+    <p class="code">404</p>
+    <h1 id="_top" data-page-title>This page isn’t here.</h1>
+    <p class="lede">The link may be old, or the page may have moved. Search the docs, or start from one of these.</p>
+    <button type="button" class="home-btn primary" id="nf-search">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="m10.5 10.5 3.5 3.5" /></svg>
+      Search the docs
+    </button>
+    <ul class="routes">
+      {routes.map((r) => (
+        <li>
+          <a href={r.href}>
+            <b>{r.label}</b>
+            <span>{r.note}</span>
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+
+  <!-- The mark, come apart: its two halves have drifted from each other. -->
+  <div class="art" aria-hidden="true">
+    <svg class="half left" viewBox={MARK_VIEWBOX}><path d={MARK_PATH.split('Z')[0] + 'Z'} /></svg>
+    <svg class="half right" viewBox={MARK_VIEWBOX}><path d={MARK_PATH.split('Z')[1] + 'Z'} /></svg>
+    <i class="stripes"></i>
+  </div>
+</section>
+
+<script>
+  // Opens Starlight's own search dialog, the same one as the header button. It waits for this click
+  // to finish: Starlight closes the dialog on any click outside it, and this one is.
+  document.getElementById('nf-search')?.addEventListener('click', () => {
+    setTimeout(() => document.querySelector<HTMLButtonElement>('site-search button[data-open-modal]')?.click());
+  });
+</script>
+
+<style>
+  .nf {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+    gap: clamp(2rem, 6vw, 5rem);
+    align-items: center;
+    min-height: min(70vh, 44rem);
+    padding-block: clamp(2rem, 6vw, 4.5rem);
+  }
+  .code {
+    margin: 0 0 1rem;
+    color: var(--sl-color-accent);
+    font: 600 0.95rem var(--sl-font-mono);
+    letter-spacing: 0.2em;
+  }
+  h1 {
+    max-width: 11ch;
+    margin: 0;
+    color: var(--sl-color-white);
+    font-size: clamp(2.8rem, 5.5vw, 4.75rem);
+    font-weight: 700;
+    letter-spacing: -0.055em;
+    line-height: 0.96;
+  }
+  .lede {
+    max-width: 42ch;
+    margin: 1.4rem 0 1.75rem;
+    color: var(--sl-color-gray-2);
+    font-size: 1.08rem;
+    line-height: 1.6;
+  }
+  .nf button.home-btn {
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .routes {
+    max-width: 34rem;
+    margin: 2.5rem 0 0;
+    padding: 0;
+    border-top: 1px solid var(--home-line-strong);
+    list-style: none;
+  }
+  .routes li {
+    margin: 0;
+    border-bottom: 1px solid var(--home-line);
+  }
+  .routes a {
+    display: grid;
+    grid-template-columns: 9.5rem minmax(0, 1fr) auto;
+    gap: 1rem;
+    align-items: center;
+    padding: 0.85rem 0.25rem;
+    color: inherit;
+    text-decoration: none;
+  }
+  .routes b {
+    color: var(--sl-color-white);
+    font-weight: 700;
+  }
+  .routes span {
+    color: var(--sl-color-gray-3);
+    font-size: 0.88rem;
+  }
+  .routes svg {
+    width: 1rem;
+    height: 1rem;
+    color: var(--sl-color-gray-4);
+    transition: transform 150ms ease, color 150ms ease;
+  }
+  .routes a:hover b {
+    color: var(--sl-color-accent-high);
+  }
+  .routes a:hover svg {
+    color: var(--sl-color-accent);
+    transform: translateX(3px);
+  }
+
+  .art {
+    position: relative;
+    aspect-ratio: 1;
+    max-width: 30rem;
+    width: 100%;
+    justify-self: center;
+  }
+  .half {
+    position: absolute;
+    top: 14%;
+    width: 72%;
+    fill: var(--sl-color-accent);
+  }
+  .half.left {
+    left: -6%;
+    rotate: -9deg;
+    translate: 0 -4%;
+  }
+  .half.right {
+    right: -6%;
+    rotate: 7deg;
+    translate: 0 6%;
+    fill: none;
+    stroke: var(--sl-color-accent);
+    stroke-width: 1.2;
+    stroke-dasharray: 5 4;
+  }
+  .stripes {
+    position: absolute;
+    z-index: -1;
+    right: -4%;
+    bottom: 0;
+    width: 50%;
+    height: 34%;
+    background: linear-gradient(
+      125deg,
+      transparent 0 36%,
+      color-mix(in srgb, var(--sl-color-accent) 35%, transparent) 36% 50%,
+      transparent 50% 64%,
+      color-mix(in srgb, var(--sl-color-accent) 35%, transparent) 64% 78%,
+      transparent 78%
+    );
+  }
+
+  @media (max-width: 54rem) {
+    .nf {
+      grid-template-columns: minmax(0, 1fr);
+      min-height: 0;
+    }
+    .art {
+      order: -1;
+      max-width: 14rem;
+      justify-self: start;
+    }
+    .half.left {
+      left: 4%;
+    }
+  }
+  @media (max-width: 34rem) {
+    .routes a {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .routes span {
+      grid-row: 2;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .routes svg {
+      transition: none;
+    }
+  }
+</style>

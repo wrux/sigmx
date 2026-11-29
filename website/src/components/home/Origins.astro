@@ -1,6 +1,4 @@
 ---
-import { LinkButton } from '@astrojs/starlight/components';
-
 const roots = [
   {
     name: 'htmx',
@@ -25,13 +23,15 @@ const roots = [
   },
 ];
 ---
-<section class="home-s not-content">
-  <h2>Three libraries made this one possible.</h2>
-  <p class="lede">
-    sigmx is not a new idea. It is a small, independent implementation of ideas three libraries proved first, and it
-    would not exist without them. If you already use one, you will feel at home.
-  </p>
-  <div class="roots">
+<section class="home-s not-content" id="origins">
+  <div class="home-head">
+    <h2>Three libraries made this one possible.</h2>
+    <p class="lede">
+      sigmx is not a new idea. It is a small, independent implementation of ideas three libraries proved first, and it
+      would not exist without them. If you already use one, you will feel at home.
+    </p>
+  </div>
+  <div class="roots home-figure">
     {roots.map((r) => (
       <article>
         <h3><a href={r.url} rel="noopener">{r.name}<span aria-hidden="true">↗</span></a></h3>
@@ -43,56 +43,50 @@ const roots = [
       </article>
     ))}
   </div>
-  <p class="lede after">
+  <p class="after">
     What is different is the implementation: no shared code, a smaller and simpler codebase, plugins you register
     rather than side effects that register themselves, and a build that does the heavy lifting. <a href="/start/introduction/">The introduction</a> tells the full story.
   </p>
 </section>
-<section class="home-s not-content start">
-  <h2>A script tag, or an npm install.</h2>
-  <div class="row">
-    <code class="install"><span>$</span> npm install sigmx</code>
-    <div class="actions">
-      <LinkButton href="/start/installation/" icon="right-arrow">Get started</LinkButton>
-      <LinkButton href="/examples/" variant="minimal">See the examples</LinkButton>
-      <LinkButton href="https://github.com/wrux/sigmx" variant="minimal" icon="github" iconPlacement="start">GitHub</LinkButton>
-    </div>
-  </div>
-</section>
 <style>
   .roots {
-    margin-top: 2.25rem;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 2.5rem;
-  }
-  @media (max-width: 54rem) {
-    .roots {
-      grid-template-columns: 1fr;
-      gap: 2rem;
-    }
+    border-top: 1px solid var(--home-line-strong);
   }
   article {
     display: grid;
-    gap: 0.9rem;
     align-content: start;
-    padding-top: 1rem;
-    border-top: 2px solid var(--sl-color-white);
+    gap: 1rem;
+    padding: 1.75rem clamp(1.25rem, 3vw, 2.25rem) 0.5rem;
+  }
+  article:first-child {
+    padding-left: 0;
+  }
+  article + article {
+    border-left: 1px solid var(--home-line);
+  }
+  article::before {
+    width: 2.5rem;
+    height: 3px;
+    border-radius: 99px;
+    background: var(--sl-color-accent);
+    content: '';
   }
   h3 {
     margin: 0;
-    font-size: 1.5rem;
-    letter-spacing: -0.02em;
-    font-weight: 600;
+    font-size: 1.7rem;
+    font-weight: 700;
+    letter-spacing: -0.035em;
   }
   h3 a {
     color: var(--sl-color-white);
     text-decoration: none;
   }
   h3 a span {
-    margin-left: 0.3rem;
-    font-size: 0.9rem;
+    margin-left: 0.35rem;
     color: var(--sl-color-gray-3);
+    font-size: 0.95rem;
     transition: color 0.15s;
   }
   h3 a:hover span {
@@ -100,66 +94,69 @@ const roots = [
   }
   article p {
     margin: 0;
-    font-size: 0.93rem;
-    line-height: 1.6;
     color: var(--sl-color-gray-2);
+    font-size: 0.93rem;
+    line-height: 1.62;
   }
   article em {
-    font-style: normal;
-    font-weight: 600;
     color: var(--sl-color-white);
+    font-style: normal;
+    font-weight: 700;
   }
   article ul {
-    list-style: none;
+    display: grid;
+    gap: 0.35rem;
     margin: 0.25rem 0 0;
     padding: 0;
-    display: grid;
-    gap: 0.25rem;
-    font-size: 0.85rem;
     color: var(--sl-color-gray-2);
+    font-size: 0.86rem;
+    list-style: none;
+  }
+  article li {
+    margin: 0;
   }
   article li::before {
-    content: '·';
-    margin-right: 0.5rem;
-    color: var(--sl-color-accent);
+    display: inline-block;
+    width: 0.4rem;
+    height: 0.4rem;
+    margin-right: 0.6rem;
+    border-radius: 1px;
+    background: var(--sl-color-accent);
+    vertical-align: 0.12em;
+    content: '';
   }
   article li.k {
+    margin-bottom: 0.2rem;
+    color: var(--sl-color-gray-3);
     font-family: var(--sl-font-mono);
     font-size: 0.66rem;
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: var(--sl-color-gray-3);
-    margin-bottom: 0.15rem;
   }
   article li.k::before {
     content: none;
   }
   .after {
-    margin-top: 2.5rem;
+    max-width: 70ch;
+    margin: 2.5rem 0 0;
+    color: var(--sl-color-gray-2);
+    font-size: 1.02rem;
+    line-height: 1.68;
   }
-  .start .row {
-    margin-top: 1.5rem;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 1rem 2rem;
+  .after a {
+    color: var(--sl-color-accent-high);
   }
-  .install {
-    font-family: var(--sl-font-mono);
-    font-size: 0.95rem;
-    padding: 0.6rem 1rem;
-    border-radius: 10px;
-    background: var(--sl-color-gray-6);
-    color: var(--sl-color-white);
-  }
-  .install span {
-    color: var(--sl-color-accent);
-    margin-right: 0.5rem;
-  }
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.75rem 1.5rem;
+  @media (max-width: 54rem) {
+    .roots {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    article,
+    article:first-child {
+      padding: 1.75rem 0 1.25rem;
+    }
+    article + article {
+      border-top: 1px solid var(--home-line);
+      border-left: 0;
+    }
   }
 </style>

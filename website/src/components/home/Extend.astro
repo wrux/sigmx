@@ -1,105 +1,356 @@
 ---
+// The three plugin helpers as a define → use → result walk-through, one tab per helper. The code is the same
+// as the Extending guides, so the homepage never drifts from what the docs teach.
 import { Code } from '@astrojs/starlight/components';
 
-const helpers = [
-  { code: 'attribute()', kind: 'a directive', eg: 'data-upper, data-clock, data-persist' },
-  { code: 'action()', kind: 'a function in expressions', eg: '@confirm, @clipboard, @share' },
-  { code: 'handler()', kind: 'a server event', eg: 'patch-elements, patch-signals, toast' },
-];
-const code = `import { attribute } from 'sigmx'
+const kinds = [
+  {
+    id: 'attribute',
+    helper: 'attribute()',
+    kind: 'a directive',
+    written: 'data-upper',
+    eg: 'data-upper, data-clock, data-persist',
+    file: 'upper.ts',
+    define: `import { attribute } from 'sigmx'
 
-// <h1 data-upper="$title"></h1>
 export const upper = attribute({
   name: 'upper',
   value: 'required',
   mount({ el, evaluate, effect }) {
     effect(() => { el.textContent = String(evaluate()).toUpperCase() })
   },
-})`;
+})`,
+    useTitle: 'page.html',
+    useLang: 'html',
+    use: `<h1 data-upper="$title"></h1>`,
+    result: 'HELLO, WORLD',
+    resultNote: 'with $title set to “hello, world”, and it follows every change to $title',
+    resultKind: 'heading',
+  },
+  {
+    id: 'action',
+    helper: 'action()',
+    kind: 'a function in expressions',
+    written: '@shout()',
+    eg: '@confirm, @clipboard, @share',
+    file: 'shout.ts',
+    define: `import { action } from 'sigmx'
+
+export const shout = action({
+  name: 'shout',
+  call: (_, text: string) => text.toUpperCase(),
+})`,
+    useTitle: 'page.html',
+    useLang: 'html',
+    use: `<button data-on:click="$result = @shout($text)">
+  Shout
+</button>`,
+    result: '$result = “HI THERE”',
+    resultNote: 'whatever call returns is the value of the expression',
+    resultKind: 'value',
+  },
+  {
+    id: 'handler',
+    helper: 'handler()',
+    kind: 'a server event',
+    written: 'event: sigmx-toast',
+    eg: 'patch-elements, patch-signals, toast',
+    file: 'toast.ts',
+    define: `import { handler } from 'sigmx'
+
+export const toast = handler({
+  name: 'toast',
+  handle: (runtime, { message, tone = 'info' }) => show(message, tone),
+})`,
+    useTitle: 'server response',
+    useLang: 'txt',
+    use: `event: sigmx-toast
+data: message Export finished
+data: tone good`,
+    result: 'Export finished',
+    resultNote: 'any response or stream can send it, alongside element and signal patches',
+    resultKind: 'toast',
+  },
+];
 ---
-<section class="home-s not-content">
-  <h2>Every built-in is twenty lines you could have written.</h2>
-  <p class="lede">
-    Three helpers make every directive, function and server-event handler in the library, and they are the same three
-    you get. Nothing registers on import, so your plugins tree-shake, teardown is automatic, and auto mode scans them
-    like the built-ins.
-  </p>
-  <div class="grid">
-    <ul class="helpers">
-      {helpers.map((h) => (
-        <li>
-          <code>{h.code}</code>
-          <b>{h.kind}</b>
-          <span>{h.eg}</span>
-        </li>
+<section class="home-s not-content" id="extend">
+  <div class="home-head">
+    <h2>Every built-in is twenty lines you could have written.</h2>
+    <p class="lede">
+      Three helpers make every directive, function and server-event handler in the library, and they are the same three
+      you get. Nothing registers on import, so your plugins tree-shake, teardown is automatic, and auto mode scans them
+      like the built-ins.
+    </p>
+  </div>
+
+  <div class="explain home-figure">
+    <div class="tabs" role="tablist" aria-label="Plugin helpers">
+      {kinds.map((k, i) => (
+        <button
+          type="button"
+          role="tab"
+          id={`ext-tab-${k.id}`}
+          aria-controls={`ext-panel-${k.id}`}
+          aria-selected={i === 0 ? 'true' : 'false'}
+          tabindex={i === 0 ? 0 : -1}
+        >
+          <code>{k.helper}</code>
+          <b>{k.kind}</b>
+          <small>{k.eg}</small>
+        </button>
       ))}
-      <li class="more">
-        <a href="/extending/">Extending</a> walks through all three and ends with a complete <a href="/extending/plausible/">Plausible analytics plugin</a> in one small file.
-      </li>
-    </ul>
-    <div class="code">
-      <Code code={code} lang="ts" title="upper.ts" />
     </div>
+
+    {kinds.map((k, i) => (
+      <div class="panel" role="tabpanel" id={`ext-panel-${k.id}`} aria-labelledby={`ext-tab-${k.id}`} hidden={i !== 0}>
+        <div class="step define">
+          <p class="step-h"><span>Define it</span><em>once, in any module</em></p>
+          <Code code={k.define} lang="ts" title={k.file} />
+        </div>
+        <div class="side">
+          <div class="step">
+            <p class="step-h"><span>Use it</span><em>written as <code>{k.written}</code></em></p>
+            <Code code={k.use} lang={k.useLang} title={k.useTitle} />
+          </div>
+          <div class="step">
+            <p class="step-h"><span>What you get</span></p>
+            <div class:list={['result', k.resultKind]}>
+              {k.resultKind === 'toast' ? (
+                <span class="toast"><i aria-hidden="true"></i>{k.result}</span>
+              ) : (
+                <span>{k.result}</span>
+              )}
+            </div>
+            <p class="note">{k.resultNote}</p>
+          </div>
+        </div>
+      </div>
+    ))}
+
+    <p class="more">
+      Register it with the built-ins, <code>createSigmx(&#123; plugins: [...essentials, upper, shout, toast] &#125;)</code>, or let auto
+      mode find it. <a href="/extending/">Extending</a> walks through all three and ends with a complete{" "}<a href="/extending/plausible/">Plausible analytics plugin</a> in one small file.
+    </p>
   </div>
 </section>
-<style>
-  .grid {
-    margin-top: 2.25rem;
-    display: grid;
-    grid-template-columns: 100%;
-    gap: 2rem;
-    align-items: start;
-  }
-  @media (min-width: 58rem) {
-    .grid {
-      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-      gap: 3rem;
+
+<script>
+  // A standard tablist: click or arrow keys switch the panel.
+  const root = document.querySelector<HTMLElement>('#extend .explain');
+  if (root) {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const select = (tab: HTMLButtonElement) => {
+      for (const t of tabs) {
+        const on = t === tab;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+        const panel = document.getElementById(t.getAttribute('aria-controls') ?? '');
+        if (panel) panel.hidden = !on;
+      }
+    };
+    for (const t of tabs) {
+      t.addEventListener('click', () => select(t));
+      t.addEventListener('keydown', (e) => {
+        const i = tabs.indexOf(t);
+        const next =
+          e.key === 'ArrowRight' || e.key === 'ArrowDown'
+            ? tabs[(i + 1) % tabs.length]
+            : e.key === 'ArrowLeft' || e.key === 'ArrowUp'
+              ? tabs[(i - 1 + tabs.length) % tabs.length]
+              : null;
+        if (next) {
+          e.preventDefault();
+          select(next);
+          next.focus();
+        }
+      });
     }
   }
-  .helpers {
-    list-style: none;
-    margin: 0;
-    padding: 0;
+</script>
+
+<style>
+  .tabs {
     display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-bottom: 1px solid var(--home-line-strong);
   }
-  .helpers li {
+  .tabs button {
     display: grid;
+    justify-items: start;
     gap: 0.2rem;
-    padding: 0.9rem 0;
-    border-top: 1px solid var(--sl-color-hairline);
+    padding: 0 1.25rem 1.15rem 0;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    opacity: 0.5;
+    transition: opacity 150ms ease, border-color 150ms ease;
   }
-  .helpers li code {
-    font-family: var(--sl-font-mono);
-    font-size: 0.95rem;
+  .tabs button:hover {
+    opacity: 0.8;
+  }
+  .tabs button[aria-selected='true'] {
+    border-bottom-color: var(--sl-color-accent);
+    opacity: 1;
+  }
+  .tabs button:focus-visible {
+    outline: 2px solid var(--sl-color-accent);
+    outline-offset: 4px;
+    border-radius: 0.25rem;
+  }
+  .tabs code {
+    padding: 0;
+    background: transparent;
     color: var(--sl-color-accent-high);
-  }
-  .helpers li b {
+    font-family: var(--sl-font-mono);
+    font-size: clamp(1.05rem, 0.9rem + 0.6vw, 1.35rem);
     font-weight: 600;
+  }
+  .tabs b {
     color: var(--sl-color-white);
+    font-weight: 700;
   }
-  .helpers li span {
-    font-family: var(--sl-font-mono);
-    font-size: 0.74rem;
+  .tabs small {
     color: var(--sl-color-gray-3);
+    font-family: var(--sl-font-mono);
+    font-size: 0.72rem;
   }
-  .helpers .more {
-    display: block;
-    font-size: 0.88rem;
-    line-height: 1.6;
-    color: var(--sl-color-gray-2);
+
+  .panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 1.5rem;
+    padding-top: 2rem;
   }
-  .helpers .more a {
-    color: var(--sl-color-accent-high);
+  .panel[hidden] {
+    display: none;
   }
-  .code {
+  .side {
+    display: grid;
+    align-content: start;
+    gap: 1.5rem;
+  }
+  .step {
     min-width: 0;
-    max-width: 100%;
-    overflow: hidden;
   }
-  .code :global(.expressive-code) {
+  .step-h {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.6rem;
+    margin: 0 0 0.7rem;
+  }
+  .step-h span {
+    color: var(--sl-color-white);
+    font-weight: 700;
+  }
+  .step-h em {
+    color: var(--sl-color-gray-3);
+    font-size: 0.82rem;
+    font-style: normal;
+  }
+  .step-h code {
+    padding: 0.05em 0.35em;
+    border-radius: 4px;
+    background: var(--sl-color-gray-6);
+    color: var(--sl-color-white);
+    font-size: 0.78rem;
+  }
+  .step :global(.expressive-code) {
     margin: 0;
   }
-  .code :global(.expressive-code pre) {
+  .step :global(.expressive-code pre) {
     font-size: 0.8rem;
+  }
+
+  .result {
+    display: flex;
+    align-items: center;
+    min-height: 5.5rem;
+    padding: 1.25rem 1.4rem;
+    border: 1px dashed var(--home-line-strong);
+    border-radius: 0.6rem;
+  }
+  .result.heading span {
+    color: var(--sl-color-white);
+    font-size: 1.9rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+  .result.value span {
+    color: var(--sl-color-accent-high);
+    font-family: var(--sl-font-mono);
+    font-size: 1.05rem;
+  }
+  .toast {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.65rem 1rem;
+    border: 1px solid var(--home-line-strong);
+    border-radius: 0.5rem;
+    background: var(--home-panel);
+    box-shadow: 0 12px 30px -18px rgb(0 0 0 / 0.7);
+    color: var(--sl-color-white);
+    font-weight: 600;
+  }
+  .toast i {
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    background: #4fd1a5;
+  }
+  .note {
+    margin: 0.6rem 0 0;
+    color: var(--sl-color-gray-3);
+    font-size: 0.8rem;
+    line-height: 1.5;
+  }
+
+  .more {
+    max-width: 75ch;
+    margin: 2rem 0 0;
+    color: var(--sl-color-gray-2);
+    font-size: 0.92rem;
+    line-height: 1.65;
+  }
+  .more a {
+    color: var(--sl-color-accent-high);
+  }
+  .more code {
+    padding: 0.1em 0.35em;
+    border-radius: 4px;
+    background: var(--sl-color-gray-6);
+    color: var(--sl-color-white);
+    font-size: 0.8rem;
+  }
+
+  @media (max-width: 58rem) {
+    .panel {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 40rem) {
+    .tabs button {
+      padding-right: 0.6rem;
+    }
+    .tabs small {
+      display: none;
+    }
+    .tabs code {
+      font-size: 0.86rem;
+    }
+    .tabs b {
+      font-size: 0.8rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tabs button {
+      transition: none;
+    }
   }
 </style>

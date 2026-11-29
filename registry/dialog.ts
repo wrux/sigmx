@@ -1,0 +1,52 @@
+// data-dialog: a native <dialog> that links and buttons open as a modal, usually with content the
+// server sends into it. Openers name the dialog by id; their own data-on:click does any fetching.
+//
+//   <a href="/tours/castle" data-dialog-open="tour" data-on:click="@get('/tours/castle/sheet')">Castle tour</a>
+//
+//   <dialog id="tour" data-dialog aria-labelledby="tour-title">
+//     <button type="button" data-dialog-close aria-label="Close">×</button>
+//     <div id="tour-body" data-dialog-body><p>Loading…</p></div>
+//   </dialog>
+//
+// A plain click on an opener shows the dialog with showModal() (focus moves in and is trapped,
+// Escape closes, and the browser returns focus to the opener). On a link, a click with a modifier
+// key or the middle button is left alone, so "open in a new tab" still works, and a plain click
+// stops the link from navigating. A click on the backdrop, or on any [data-dialog-close], closes
+// it. If the dialog has a [data-dialog-body], what it held at mount (the loading state) is put back
+// as it closes, so the next opening never flashes the previous content.
+import { attribute } from 'sigmx';
+
+const modified = (e: MouseEvent) => e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey;
+
+export const dialog = attribute({
+  name: 'dialog',
+  literal: true,
+  value: 'forbidden',
+  mount(ctx) {
+    const el = ctx.el;
+    if (!(el instanceof HTMLDialogElement)) throw ctx.error('data-dialog belongs on a <dialog> element');
+    const body = () => el.querySelector<HTMLElement>('[data-dialog-body]');
+    const initial = body()?.innerHTML;
+
+    ctx.listen(document, 'click', (e: MouseEvent) => {
+      const opener = (e.target as Element | null)?.closest?.<HTMLElement>('[data-dialog-open]');
+      if (!opener || !el.id || opener.getAttribute('data-dialog-open') !== el.id) return;
+      if (opener instanceof HTMLAnchorElement && modified(e)) return;
+      e.preventDefault();
+      if (!el.open) el.showModal();
+    });
+    ctx.listen(el, 'click', (e: MouseEvent) => {
+      if ((e.target as Element).closest('[data-dialog-close]')) return el.close();
+      // A press on the backdrop lands on the dialog itself, but so does one on its own padding:
+      // only a point outside the dialog's box is the backdrop.
+      if (e.target !== el) return;
+      const r = el.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) el.close();
+    });
+    ctx.listen(el, 'close', () => {
+      const b = body();
+      if (b && initial !== undefined) b.innerHTML = initial;
+      el.scrollTop = 0;
+    });
+  },
+});

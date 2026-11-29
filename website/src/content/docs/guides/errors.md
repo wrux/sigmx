@@ -16,19 +16,31 @@ createSigmx({
 })
 ```
 
-The default handler is `console.error`. Errors thrown by an expression carry the failing source; errors from plugins have a message prefixed with the attribute name, for example `data-on: needs a key, e.g. :name`.
+The default handler is `console.error`. Errors thrown by an expression are the JavaScript errors themselves (`ReferenceError`, `SyntaxError`, …). Errors raised by sigmx are a bare numeric code, to keep the client small; the `info` passed to `onError` names the plugin, element and attribute, which together with the code say what went wrong and where. Errors from plugins are prefixed with the attribute name, so `data-on: 5` means the `on` directive broke its key or value contract.
 
-## Common messages
+## Error codes
 
-| message | cause |
+| code | meaning and fix |
 |---|---|
-| `needs a key` / `takes no key` / `needs a value` / `takes no value` | the directive's key or value requirement was violated |
-| `needs a value` / `does not take a value` | the directive's value requirement was violated |
-| `unknown action @name` | the function is not registered; add its plugin |
-| `"x" is a computed signal and cannot be assigned` | an expression wrote to a `data-computed` path |
-| `effect loop` | an effect writes a signal it reads; use `@peek` or restructure |
-| `@get needs a URL` | the first argument was empty |
-| `no form found` | `contentType: 'form'` outside a form and without `selector` |
+| `1` | a computed signal was assigned; computeds are read-only, so write to the signals it reads instead |
+| `2` | effect loop: an effect writes a signal it reads, directly or through other effects; read it with `@peek` or restructure |
+| `3` | `recase` got an unknown style; use `camel`, `kebab`, `snake` or `pascal` (`__case.<style>`) |
+| `4` | an `@action(…)` is not registered; add its plugin |
+| `5` | the directive's key or value contract was broken: it needs a key (`:name`) or a value it was not given, or was given one it does not take; the attribute in `info` shows which |
+| `6` | the expression is missing from a precompiled table and no fallback compiler was given; rebuild the table or pass a fallback to `precompiled()` |
+| `7` | `cspCompiler()` was called without the page nonce |
+| `8` | the Content-Security-Policy blocked expression compilation; allow the nonce (and the `sigmx` Trusted Types policy) |
+| `9` | a request ran out of retries; this is the reason inside a code `10` |
+| `10` | a request failed for good (network error, retries exhausted, or a reply that is `application/json` but not JSON); the reason is on the `sigmx-fetch` `error` event, as `message` or `status` |
+| `11` | `@get` (or another request function) was called without a URL |
+| `12` | `contentType: 'form'` found no form: the element is outside one and no `selector` was given (the selector, if any, is in `info`) |
+| `13` | `patch-elements` got an insertion mode other than `outer` or `replace` without a `selector` |
+| `14` | `data-teleport` found no element matching its selector |
+| `15` | retired: `data-remove-me` no longer rejects a value that is not a delay (it removes the element at once) |
+| `16` | `data-custom-validity` is on an element that is not a form field |
+| `17` | `@intl` got a name that is not an `Intl` constructor, such as `NumberFormat` or `DateTimeFormat` |
+
+The build-time tools (`sigmx/server`, `sigmx/vite`, the precompiler and the CLI) do not ship to browsers and keep plain-language messages.
 
 ## Requests
 

@@ -1,0 +1,33 @@
+---
+title: "Stickfit"
+description: "data-stickfit: a sticky sidebar taller than the window sticks by its foot, so it can be read to the end."
+sidebar: { order: 4 }
+---
+
+import Add from '../../../components/registry/Add.astro'
+import Source from '../../../components/registry/Source.astro'
+
+A sticky sidebar that is taller than the window can never be read to its foot until the page runs out. With `data-stickfit` it sticks by its foot instead: it scrolls with the page until its last line is in view, then stays. A sidebar that fits keeps its own `top`.
+
+<Add name="stickfit" />
+
+## Markup
+
+```html
+<aside class="sidebar" data-stickfit>…</aside>
+<aside class="sidebar" data-stickfit__gap.40>…</aside>
+```
+
+```css
+.sidebar { position: sticky; top: 5rem; }
+```
+
+| modifier | default | meaning |
+|---|---|---|
+| `__gap.N` | `24` | pixels left below the sidebar's foot when it sticks by it |
+
+It measures again whenever the sidebar or the window changes size, so a panel opening inside it or fonts arriving are handled. An element that is not `position: sticky` (below a breakpoint, say) is left alone, and an inline `top` you wrote is restored before each measurement rather than lost.
+
+## Source
+
+<Source name="stickfit" />

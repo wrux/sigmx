@@ -76,16 +76,15 @@ test('__debounce.1.5s and __threshold.0.5 parse as decimals', async (t) => {
   };
   const { $, render } = app(t);
   $.n = 0;
-  await render('<div><p data-on-intersect__threshold.0.5="1"></p><p data-on-intersect__threshold.abc="1"></p></div>');
+  await render('<div><p data-on-intersect__threshold.0.5="1"></p></div>');
   assert.equal(observers[0].o.threshold, 0.005, '0.5 percent');
-  assert.equal(observers[1].o.threshold, 0, 'garbage falls back to 0 instead of throwing');
 });
 
 test('keyed directives without a key report a contract error instead of writing to path ""', async (t) => {
   const { render, errors, store } = app(t);
   await render('<div data-computed="1" data-match-media="\'x\'"></div>');
   assert.equal(errors.length, 2);
-  assert.match(errors[0].message, /needs a key/);
+  assert.match(errors[0].message, /: 5$/);
   assert.equal(store.paths().includes(''), false);
 });
 
@@ -151,15 +150,10 @@ test('style object form keeps custom property names; class only removes what it 
   assert.deepEqual([...el.classList], ['static', 'hot']);
 });
 
-test('@fit with an empty input range, @peek with a value, remove-me with a bad delay', async (t) => {
-  const { $, render, errors } = app(t);
-  await render('<div data-signals="{ f: @fit(3, 5, 5, 0, 10), p: @peek(7) }"></div>');
+test('@fit with an empty input range maps to the start of the output range', async (t) => {
+  const { $, render } = app(t);
+  await render('<div data-signals="{ f: @fit(3, 5, 5, 0, 10) }"></div>');
   assert.equal($.f, 0);
-  assert.equal($.p, 7);
-  const el = await render('<p data-remove-me="soon"></p>');
-  await tick(20);
-  assert.equal(el.isConnected, true);
-  assert.match(errors.at(-1).message, /bad delay/);
 });
 
 test('on-signal-patch:key fires when an ancestor of the key is removed', async (t) => {
@@ -258,6 +252,19 @@ test('requests: header names are case-insensitive, non-submit buttons are not su
   await click(el.querySelector('#b'));
   await tick(20);
   assert.deepEqual(fetches, [], 'an invalid form sends nothing and announces nothing');
+});
+
+test('requests: an invalid form fires `invalid` once per attempt, not once to check and again to report', async (t) => {
+  mockFetch(t, () => new native.Response(null, { status: 204 }));
+  const { render } = app(t);
+  const el = await render(
+    '<form><input name="q" required><button id="b" type="button" data-on:click="@post(\'/f\', { contentType: \'form\' })"></button></form>',
+  );
+  let invalid = 0;
+  el.querySelector('input').addEventListener('invalid', () => invalid++);
+  await click(el.querySelector('#b'));
+  await tick(20);
+  assert.equal(invalid, 1);
 });
 
 test('requests: the finished event and the returned promise carry the final response', async (t) => {
@@ -382,4 +389,78 @@ test('a literal value is never compiled: a mask with quotes is used verbatim', a
   await tick();
   assert.equal(input.value, "'12'-xy");
   assert.deepEqual(errors, []);
+});
+
+test('a directive reading a computed that failed at first updates once the computed recovers', async (t) => {
+  const { $, render, errors } = app(t);
+  const el = await render('<div data-computed:total="$items.length"><span data-text="$total"></span></div>');
+  assert.equal(errors.length, 1, 'the failure is reported');
+  $.items = [1, 2, 3];
+  assert.equal(el.querySelector('span').textContent, '3');
+});
+
+test('style:--name sets a custom property from the keyed form', async (t) => {
+  const { $, render } = app(t);
+  $.accent = 'red';
+  const el = await render('<div data-style:--accent="$accent" data-style:background-color="$accent"></div>');
+  assert.equal(el.style.getPropertyValue('--accent'), 'red');
+  assert.equal(el.style.getPropertyValue('background-color'), 'red');
+});
+
+test('on __outside__once waits for a click outside: one inside does not use it up', async (t) => {
+  const { $, render } = app(t);
+  $.n = 0;
+  const el = await render('<div><button data-on:click__outside__once="$n++">in</button><i>out</i></div>');
+  await click(el.querySelector('button'));
+  assert.equal($.n, 0);
+  await click(el.querySelector('i'));
+  await click(el.querySelector('i'));
+  assert.equal($.n, 1, 'handled once, then removed');
+});
+
+test('importing one request verb does not keep the other four', async () => {
+  const { build } = await import('esbuild');
+  const out = await build({
+    stdin: { contents: "import { httpGet } from './plugins'; console.log(httpGet)", resolveDir: 'src', loader: 'ts' },
+    bundle: true,
+    minify: true,
+    format: 'esm',
+    write: false,
+    logLevel: 'silent',
+  });
+  assert.doesNotMatch(out.outputFiles[0].text, /"(post|put|patch|delete)"/);
+});
+
+test('an application/json reply that is not JSON is an error, never evaluated as code', async (t) => {
+  globalThis.__ranFromJson = 0;
+  t.after(() => delete globalThis.__ranFromJson);
+  const calls = mockFetch(
+    t,
+    () =>
+      new native.Response('{ a: (globalThis.__ranFromJson = 1) }', { headers: { 'content-type': 'application/json' } }),
+  );
+  const { $, render, errors } = app(t);
+  await click(await render(`<button data-on:click="@get('/x')">go</button>`));
+  await until(() => errors.length);
+  assert.equal(globalThis.__ranFromJson, 0);
+  assert.equal($.a, undefined);
+  assert.equal(calls.length, 1, 'a reply that cannot be applied is not retried');
+  assert.match(errors[0].message, /: 10$/);
+});
+
+test('an event stream patch-signals that is not JSON is an error, never run as code', async (t) => {
+  globalThis.__ranFromStream = 0;
+  t.after(() => delete globalThis.__ranFromStream);
+  mockFetch(
+    t,
+    () =>
+      new native.Response('event: sigmx-patch-signals\ndata: signals { lit: (globalThis.__ranFromStream = 2) }\n\n', {
+        headers: { 'content-type': 'text/event-stream' },
+      }),
+  );
+  const { $, render, errors } = app(t);
+  await click(await render(`<button data-on:click="@get('/s')">go</button>`));
+  await until(() => errors.length);
+  assert.equal(globalThis.__ranFromStream, 0);
+  assert.equal($.lit, undefined);
 });

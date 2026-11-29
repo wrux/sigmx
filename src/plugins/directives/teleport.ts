@@ -6,10 +6,8 @@ import { dir } from '../def.js';
  */
 export const teleport = dir('teleport', 38, ({ el, evaluate, error }) => {
   const selector = String(evaluate()); // a literal selector, or an expression with `__dynamic`
-  const target = document.querySelector(selector);
-  if (!target) throw error(`no element matches "${selector}"`);
-  if (el.parentElement === target) return;
-  const t = target as Node & { moveBefore?: (n: Node, b: Node | null) => void };
+  const target = document.querySelector(selector) as (Node & { moveBefore?: (n: Node, b: null) => void }) | null;
+  if (!target) throw error('14'); // no element matches the selector
   // `moveBefore` keeps state and avoids an unmount/remount; fall back to a plain move.
-  (t.moveBefore ?? t.insertBefore).call(t, el, null);
+  if (el.parentElement !== target) (target.moveBefore ?? target.insertBefore).call(target, el, null);
 });

@@ -16,8 +16,9 @@ export class Signal<T> {
   declare _v: T;
   _ver = 0;
   _subs = new Set<Tracker>();
-  constructor(v: T) {
-    this._v = v;
+  // Optional so a computed can call `super()`: its value is unset until the first read.
+  constructor(v?: T) {
+    this._v = v as T;
   }
   get value(): T {
     if (active) {
@@ -39,7 +40,7 @@ export class Signal<T> {
   bump(): void {
     this._ver++;
     for (const s of this._subs) s._invalidate();
-    depth || flush();
+    flush(); // a no-op inside a batch or a running flush
   }
 }
 
@@ -49,9 +50,8 @@ const release = (t: Tracker): void => {
   t._deps.clear();
 };
 
-/** Drop `t`'s subscriptions, then run `fn` with `t` as the active tracker so its reads re-subscribe. */
-const capture = <R>(t: Tracker, fn: () => R): R => {
-  release(t);
+/** Run `fn` with `t` as the active tracker (none: reads subscribe nothing). */
+const tracking = <R>(t: Tracker | undefined, fn: () => R): R => {
   const prev = active;
   active = t;
   try {
@@ -59,6 +59,12 @@ const capture = <R>(t: Tracker, fn: () => R): R => {
   } finally {
     active = prev;
   }
+};
+
+/** Drop `t`'s subscriptions, then run `fn` with `t` as the active tracker so its reads re-subscribe. */
+const capture = <R>(t: Tracker, fn: () => R): R => {
+  release(t);
+  return tracking(t, fn);
 };
 
 /** True when `t` has never run or any dependency's version moved since. Refreshes computeds on the way. */
@@ -75,26 +81,39 @@ export class Computed<T> extends Signal<T> implements Tracker {
   declare _fn: () => T;
   _deps = new Map<Signal<any>, number>();
   _dirty = true;
+  /** The last run threw: `_v` holds what it threw, and every read rethrows it until a dependency changes. */
+  declare _bad?: boolean;
   constructor(fn: () => T) {
-    super(undefined as T);
+    super();
     this._fn = fn;
   }
   _refresh(): void {
     if (!this._dirty) return;
     this._dirty = false;
     if (!stale(this)) return;
-    const x = capture(this, this._fn);
-    if (!Object.is(x, this._v)) {
+    let x: any;
+    let bad = false;
+    try {
+      x = capture(this, this._fn);
+    } catch (e) {
+      x = e;
+      bad = true;
+    }
+    if (bad || this._bad || !Object.is(x, this._v)) {
       this._v = x;
+      this._bad = bad;
       this._ver++;
     }
   }
   override get value(): T {
     this._refresh();
-    return super.value;
+    // Subscribe before rethrowing: a reader that saw the failure runs again once the computed recovers.
+    const v = super.value;
+    if (this._bad) throw v;
+    return v;
   }
   override set value(_: T) {
-    throw new Error('computed is read-only');
+    throw new Error('1'); // a computed is read-only
   }
   _invalidate(): void {
     if (!this._dirty) {
@@ -111,8 +130,7 @@ export class Computed<T> extends Signal<T> implements Tracker {
 
 class Effect implements Tracker {
   _deps = new Map<Signal<any>, number>();
-  _queued = false;
-  _dead = false;
+  declare _dead?: boolean;
   _kids = new Set<Effect>();
   declare _fn: () => void;
   declare _onError?: (e: unknown) => void;
@@ -121,19 +139,15 @@ class Effect implements Tracker {
     this._onError = onError;
   }
   _invalidate(): void {
-    if (!this._dead && !this._queued) {
-      this._queued = true;
-      queue.add(this);
-    }
+    this._dead || queue.add(this);
   }
   _exec(): void {
-    this._queued = false;
     if (this._dead) return;
     const prevOwner = owner;
     owner = this;
     depth++;
     try {
-      // `stale` refreshes computeds, which may throw: that belongs to this effect's error handling.
+      // A computed that fails rethrows when `_fn` reads it: that belongs to this effect's error handling.
       if (stale(this)) {
         this._drop();
         capture(this, this._fn);
@@ -162,16 +176,13 @@ class Effect implements Tracker {
 export const signal = <T>(value: T): Signal<T> => new Signal(value);
 export const computed = <T>(fn: () => T): Computed<T> => new Computed(fn);
 
-/**
- * Run `fn` now and again whenever a signal it read changes. Effects created inside another
- * effect are disposed when the parent re-runs. Returns a disposer.
- */
-export const effect = (fn: () => void, onError?: (e: unknown) => void): (() => void) => {
+/** Create, run and return the disposer of an effect, owned by `parent` when there is one. */
+const make = (fn: () => void, onError?: (e: unknown) => void, parent?: Effect): (() => void) => {
   const e = new Effect(fn, onError);
-  owner?._kids.add(e);
+  parent?._kids.add(e);
   try {
     e._exec();
-    depth || flush();
+    flush();
   } catch (err) {
     e._dispose(); // a first run that throws (or loops) without a handler leaves nothing subscribed
     throw err;
@@ -180,37 +191,28 @@ export const effect = (fn: () => void, onError?: (e: unknown) => void): (() => v
 };
 
 /**
+ * Run `fn` now and again whenever a signal it read changes. Effects created inside another
+ * effect are disposed when the parent re-runs. Returns a disposer.
+ */
+export const effect = (fn: () => void, onError?: (e: unknown) => void): (() => void) => make(fn, onError, owner);
+
+/**
  * Like `effect`, but never owned by the effect that happens to be running: for long-lived effects
  * such as mounted attributes, which must not die when an unrelated parent effect re-runs.
  */
-export const rootEffect = (fn: () => void, onError?: (e: unknown) => void): (() => void) => {
-  const prev = owner;
-  owner = undefined;
-  try {
-    return effect(fn, onError);
-  } finally {
-    owner = prev;
-  }
-};
+export const rootEffect = (fn: () => void, onError?: (e: unknown) => void): (() => void) => make(fn, onError);
 
 export const batch = <R>(fn: () => R): R => {
   depth++;
   try {
     return fn();
   } finally {
-    --depth || flush();
+    depth--;
+    flush();
   }
 };
 
-export const untracked = <R>(fn: () => R): R => {
-  const prev = active;
-  active = undefined;
-  try {
-    return fn();
-  } finally {
-    active = prev;
-  }
-};
+export const untracked = <R>(fn: () => R): R => tracking(undefined, fn);
 
 export const onSettled = (fn: () => void): (() => void) => {
   settled.add(fn);
@@ -220,33 +222,28 @@ export const onSettled = (fn: () => void): (() => void) => {
 export const flush = (): void => {
   if (flushing || depth) return;
   flushing = true;
-  let thrown: unknown;
-  let failed = false;
+  let thrown: [unknown] | undefined; // boxed: an effect may throw undefined
   try {
     let guard = 0;
-    while (queue.size) {
+    // A Set iterates in insertion order and visits what is added on the way, so this drains the queue.
+    for (const e of queue) {
+      queue.delete(e);
       if (++guard > 1e5) {
         // Leave nothing behind, or every later flush would trip the same guard; the effects stay
         // subscribed and run again on their next change.
-        for (const e of queue) e._queued = false;
         queue.clear();
-        throw new Error('effect loop');
+        throw new Error('2'); // effect loop
       }
-      const e = queue.values().next().value as Effect;
-      queue.delete(e);
       try {
         e._exec();
       } catch (err) {
         // One throwing effect (no onError) must not starve the others; rethrow after the flush.
-        if (!failed) {
-          failed = true;
-          thrown = err;
-        }
+        thrown ??= [err];
       }
     }
   } finally {
     flushing = false;
   }
   for (const fn of settled) fn();
-  if (failed) throw thrown;
+  if (thrown) throw thrown[0];
 };

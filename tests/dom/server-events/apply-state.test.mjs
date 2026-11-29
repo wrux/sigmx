@@ -4,17 +4,22 @@ import { app } from '../helpers.mjs';
 
 const handle = (sigmx, name, data) => sigmx.runtime.handle(`sigmx-${name}`, data);
 
-test('patch-signals merges JSON or a JS object literal, honouring onlyIfMissing', (t) => {
+test('patch-signals merges JSON, honouring onlyIfMissing; anything else is never run as code', (t) => {
   const { sigmx, $ } = app(t);
   $.a = 1;
   handle(sigmx, 'patch-signals', { signals: '{"a": 2, "b": {"c": 3}}' });
   assert.equal($.a, 2);
   assert.equal($.b.c, 3);
-  handle(sigmx, 'patch-signals', { signals: "{ a: 5, d: 'lit' }" });
-  assert.equal($.a, 5);
-  assert.equal($.d, 'lit');
+  globalThis.__ranFromPatch = 0;
+  t.after(() => delete globalThis.__ranFromPatch);
+  assert.throws(
+    () => handle(sigmx, 'patch-signals', { signals: '{ a: (globalThis.__ranFromPatch = 5) }' }),
+    SyntaxError,
+  );
+  assert.equal(globalThis.__ranFromPatch, 0);
+  assert.equal($.a, 2);
   handle(sigmx, 'patch-signals', { signals: '{"a": 9, "e": 1}', onlyIfMissing: 'true' });
-  assert.equal($.a, 5);
+  assert.equal($.a, 2);
   assert.equal($.e, 1);
   handle(sigmx, 'patch-signals', { signals: '{"b": null}' });
   assert.equal($.b, undefined);
