@@ -5,6 +5,9 @@ import { defineConfig } from 'astro/config';
 
 export default defineConfig({
   site: 'https://sigmx.dev',
+  // No Astro sessions: without this the Cloudflare adapter adds a SESSION KV binding with no id, which
+  // `wrangler deploy` provisions but `wrangler versions upload` (pull-request builds) cannot.
+  session: false,
   // Prerendered pages are optimised with sharp at build time; the on-demand routes only stream
   // markup, so no Images binding is needed at runtime. Prerendering stays in Node: the Workers
   // sandbox forbids WebAssembly compilation, which Shiki's highlighter needs.
