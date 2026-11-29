@@ -1,0 +1,6 @@
+# The pages are listed in the sitemap, generated at build time by @astrojs/sitemap.
+# /api/ holds the live demos' endpoints: HTML fragments and event streams, not pages.
+User-agent: *
+Disallow: /api/
+
+Sitemap: https://sigmx.dev/sitemap-index.xml
