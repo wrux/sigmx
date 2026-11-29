@@ -1,0 +1,13 @@
+---
+// Who makes sigmx: used by the footer and the mobile menu.
+interface Props {
+  class?: string;
+}
+const { class: className } = Astro.props;
+const link =
+  'font-medium text-soft underline decoration-line-strong underline-offset-[3px] transition-colors hover:text-accent-high hover:decoration-accent';
+---
+<p class:list={['text-sm leading-relaxed text-muted', className]}>
+  Made by <a href="https://wrux.com" class={link}>Callum Bonnyman</a> at{' '}
+  <a href="https://cherwell.studio" class={link}>Cherwell Studio</a>.
+</p>

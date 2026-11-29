@@ -1,66 +1,286 @@
 ---
-// Site search: a data-dialog (the registry's dialog plugin) holding Pagefind's UI. The index is built
-// after `astro build` (see package.json), so in dev the dialog says search needs a build. Pagefind's
-// script loads on first open, and ⌘K / Ctrl+K opens it from anywhere.
+// Site search: a data-dialog holding a combobox over Pagefind's JS API. The index is built after
+// `astro build` (see package.json), so in dev the dialog says search needs a build. Pagefind loads on
+// first open, and ⌘K / Ctrl+K opens it from anywhere.
+//
+// The input is an ARIA combobox: the results are a listbox of options (a page, then the headings
+// inside it that matched), the arrow keys move the active option (aria-activedescendant) while
+// focus stays in the input, Enter opens it, and a live region reads out how many results there are.
+// The result rows are <template>s below, so the script only fills in text.
+import { sections } from '../../lib/sections';
 import Icon from './Icon.astro';
 
 const dev = import.meta.env.DEV;
+const labels = Object.fromEntries(sections.map((s) => [s.id, s.label]));
+const kbd = 'rounded border border-line bg-bg px-1.5 py-0.5 font-mono text-[0.68rem] text-muted';
+const option =
+  'group/opt flex scroll-my-2 items-start gap-3 rounded-lg px-3 py-2.5 text-soft aria-selected:bg-raised aria-selected:text-bright relative before:absolute before:inset-y-3 before:left-0 before:w-0.5 before:bg-accent before:opacity-0 aria-selected:before:opacity-100';
+const excerpt =
+  'mt-0.5 line-clamp-2 text-[0.8rem] leading-snug text-muted [&_mark]:bg-transparent [&_mark]:font-medium [&_mark]:text-accent-high';
 ---
 <dialog
   id="search"
   data-dialog
+  data-scroll-lock
+  data-dev={dev ? '' : undefined}
+  data-sections={JSON.stringify(labels)}
   aria-label="Search the docs"
-  class="m-auto mt-[12vh] w-[min(40rem,calc(100vw-2rem))] rounded-2xl border border-line-strong bg-panel p-0 text-ink shadow-card backdrop:bg-black/60 backdrop:backdrop-blur-sm"
+  class="m-0 h-dvh max-h-none w-full max-w-none bg-panel p-0 text-ink opacity-0 transition-[opacity,translate,display,overlay] transition-discrete duration-200 ease-out backdrop:bg-black/60 backdrop:backdrop-blur-sm open:opacity-100 starting:open:opacity-0 motion-reduce:transition-none sm:mx-auto sm:mt-[12vh] sm:h-auto sm:max-h-[min(36rem,76vh)] sm:w-[min(40rem,calc(100vw-2rem))] sm:-translate-y-2 sm:rounded-2xl sm:border sm:border-line-strong sm:shadow-card sm:open:translate-y-0 sm:starting:open:-translate-y-2"
 >
-  <div class="flex items-center justify-between border-b border-line px-4 py-2.5">
-    <p class="font-mono text-xs tracking-widest text-muted uppercase">Search</p>
-    <button
-      type="button"
-      data-dialog-close
-      aria-label="Close search"
-      class="grid size-8 cursor-pointer place-items-center rounded-md text-muted hover:bg-raised hover:text-bright"
+  <div class="flex h-full max-h-[inherit] flex-col">
+    <div class="flex shrink-0 items-center gap-3 border-b border-line px-4 max-sm:h-header">
+      <Icon name="search" class="size-5 shrink-0 text-muted" />
+      <input
+        id="search-input"
+        type="search"
+        role="combobox"
+        aria-label="Search the docs"
+        aria-autocomplete="list"
+        aria-controls="search-results"
+        aria-expanded="false"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        enterkeyhint="go"
+        autofocus
+        placeholder="Search the docs"
+        class="h-14 min-w-0 flex-1 bg-transparent text-base text-bright placeholder:text-faint focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+      />
+      <button
+        type="button"
+        data-dialog-close
+        class="shrink-0 cursor-pointer rounded-md px-2 py-1 text-sm text-muted hover:bg-raised hover:text-bright max-sm:-mr-2"
+      >
+        <span class="sm:hidden">Cancel</span>
+        <kbd class:list={[kbd, 'max-sm:hidden']}><span class="sr-only">Close</span><span aria-hidden="true">esc</span></kbd>
+      </button>
+    </div>
+
+    <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2" id="search-scroll">
+      <div id="search-results" role="listbox" aria-label="Results" class="space-y-1 empty:hidden"></div>
+      <p id="search-empty" class="px-3 py-10 text-center text-sm text-muted">
+        {
+          dev ? (
+            <>
+              Search runs on the built site: <code class="font-mono text-soft">pnpm build && pnpm preview</code>.
+            </>
+          ) : (
+            'Type to search every page of the docs.'
+          )
+        }
+      </p>
+    </div>
+
+    <div class="hidden shrink-0 items-center gap-4 border-t border-line px-4 py-2.5 text-xs text-muted sm:flex" aria-hidden="true">
+      <span class="flex items-center gap-1.5"><kbd class={kbd}>↑</kbd><kbd class={kbd}>↓</kbd> to move</span>
+      <span class="flex items-center gap-1.5"><kbd class={kbd}>↵</kbd> to open</span>
+      <span class="flex items-center gap-1.5"><kbd class={kbd}>esc</kbd> to close</span>
+      <span class="ml-auto font-mono text-[0.68rem] text-faint">pagefind</span>
+    </div>
+  </div>
+  <p id="search-status" role="status" class="sr-only"></p>
+
+  <template id="search-page">
+    <div role="group" class="relative border-b border-line/60 pb-2 last:border-0">
+      <!-- The thread from the page's icon down to its last matching heading: it starts just below the
+           icon, runs through the icon's centre, and stops level with the end of the last heading's text. -->
+      <span
+        aria-hidden="true"
+        class="absolute top-[2.875rem] bottom-[1.125rem] left-[1.625rem] w-px -translate-x-1/2 bg-line [[role=group]:not(:has([data-sub]))_&]:hidden"
+      ></span>
+      <a role="option" aria-selected="false" class={option}>
+        <span class="mt-0.5 grid size-7 shrink-0 place-items-center rounded-md border border-line bg-bg text-muted group-aria-selected/opt:border-accent/50 group-aria-selected/opt:text-accent">
+          <Icon name="page" class="size-4" />
+        </span>
+        <span class="min-w-0 flex-1">
+          <span class="flex items-baseline gap-2">
+            <span data-title class="truncate font-semibold"></span>
+            <span data-section class="shrink-0 font-mono text-[0.65rem] tracking-wider text-faint uppercase"></span>
+          </span>
+          <span data-excerpt class:list={['block', excerpt]}></span>
+        </span>
+        <Icon name="enter" class="mt-1.5 size-4 shrink-0 text-accent opacity-0 group-aria-selected/opt:opacity-100" />
+      </a>
+    </div>
+  </template>
+  <template id="search-sub">
+    <a
+      role="option"
+      aria-selected="false"
+      data-sub
+      class:list={[option, 'ml-[1.625rem] rounded-l-none pl-5 before:-translate-x-1/2']}
     >
-      <Icon name="close" class="size-4" />
-    </button>
-  </div>
-  <div
-    id="search-ui"
-    data-dev={dev ? '' : undefined}
-    class="max-h-[65vh] overflow-y-auto p-4
-      [--pagefind-ui-background:var(--color-bg)] [--pagefind-ui-border:var(--color-line-strong)] [--pagefind-ui-border-radius:0.6rem] [--pagefind-ui-border-width:1px] [--pagefind-ui-font:var(--font-sans)] [--pagefind-ui-primary:var(--color-accent)] [--pagefind-ui-tag:var(--color-raised)] [--pagefind-ui-text:var(--color-ink)]
-      [&_mark]:bg-accent-low! [&_mark]:text-accent-high!"
-  >
-    {dev && <p class="py-6 text-center text-sm text-muted">Search runs on the built site: <code class="font-mono text-soft">pnpm build && pnpm preview</code>.</p>}
-  </div>
+      <Icon name="hash" class="mt-0.5 size-3.5 shrink-0 text-faint group-aria-selected/opt:text-accent" />
+      <span class="min-w-0 flex-1">
+        <span data-title class="block truncate text-sm font-medium"></span>
+        <span data-excerpt class:list={['block', excerpt]}></span>
+      </span>
+      <Icon name="enter" class="mt-0.5 size-4 shrink-0 text-accent opacity-0 group-aria-selected/opt:opacity-100" />
+    </a>
+  </template>
 </dialog>
 
 <script>
-  let loaded = false;
-  const load = () => {
-    const host = document.getElementById('search-ui');
-    if (loaded || !host || host.hasAttribute('data-dev')) return;
-    loaded = true;
-    const css = document.createElement('link');
-    css.rel = 'stylesheet';
-    css.href = '/pagefind/pagefind-ui.css';
-    document.head.append(css);
-    const js = document.createElement('script');
-    js.src = '/pagefind/pagefind-ui.js';
-    js.onload = () => {
-      // @ts-expect-error: PagefindUI is the global the script defines.
-      new PagefindUI({ element: host, showSubResults: true, autofocus: true, showImages: false });
-    };
-    document.head.append(js);
+  interface Sub {
+    title: string;
+    url: string;
+    excerpt: string;
+  }
+  interface Data {
+    url: string;
+    excerpt: string;
+    meta: { title?: string };
+    sub_results?: Sub[];
+  }
+  interface Pagefind {
+    options(o: object): Promise<void>;
+    debouncedSearch(q: string, o?: object, ms?: number): Promise<{ results: { data(): Promise<Data> }[] } | null>;
+  }
+
+  const dialog = document.getElementById('search') as HTMLDialogElement;
+  const input = document.getElementById('search-input') as HTMLInputElement;
+  const list = document.getElementById('search-results') as HTMLElement;
+  const empty = document.getElementById('search-empty') as HTMLElement;
+  const status = document.getElementById('search-status') as HTMLElement;
+  const pageTpl = document.getElementById('search-page') as HTMLTemplateElement;
+  const subTpl = document.getElementById('search-sub') as HTMLTemplateElement;
+  const sectionLabels: Record<string, string> = JSON.parse(dialog.dataset.sections ?? '{}');
+  const dev = dialog.hasAttribute('data-dev');
+  const emptyText = empty.textContent;
+
+  let pagefind: Promise<Pagefind> | undefined;
+  const load = () =>
+    (pagefind ??= (async () => {
+      const url = '/pagefind/pagefind.js';
+      const pf: Pagefind = await import(/* @vite-ignore */ url);
+      await pf.options({ excerptLength: 16 });
+      return pf;
+    })());
+
+  // Pagefind's excerpts are HTML with <mark> around the matches. Keep the text and the marks, and
+  // nothing else, by parsing into an inert <template>.
+  const fillExcerpt = (el: Element, html: string) => {
+    const t = document.createElement('template');
+    t.innerHTML = html;
+    el.replaceChildren(
+      ...[...t.content.childNodes].map((n) => {
+        if (n.nodeName !== 'MARK') return document.createTextNode(n.textContent ?? '');
+        const m = document.createElement('mark');
+        m.textContent = n.textContent;
+        return m;
+      }),
+    );
+  };
+  const set = (root: ParentNode, field: string, text: string) => {
+    const el = root.querySelector(`[data-${field}]`);
+    if (el) el.textContent = text;
   };
 
+  let options: HTMLAnchorElement[] = [];
+  let active = -1;
+  const activate = (i: number, scroll = true) => {
+    options[active]?.setAttribute('aria-selected', 'false');
+    active = options.length ? (i + options.length) % options.length : -1;
+    const opt = options[active];
+    if (!opt) return input.removeAttribute('aria-activedescendant');
+    opt.setAttribute('aria-selected', 'true');
+    input.setAttribute('aria-activedescendant', opt.id);
+    if (scroll) opt.scrollIntoView({ block: 'nearest' });
+  };
+
+  const render = (q: string, pages: Data[]) => {
+    let n = 0;
+    const id = () => `search-opt-${n++}`;
+    list.replaceChildren(
+      ...pages.map((page) => {
+        const frag = pageTpl.content.cloneNode(true) as DocumentFragment;
+        const group = frag.firstElementChild as HTMLElement;
+        const a = group.querySelector('a') as HTMLAnchorElement;
+        const title = page.meta.title ?? page.url;
+        a.id = id();
+        a.href = page.url;
+        group.setAttribute('aria-label', title);
+        set(a, 'title', title);
+        set(a, 'section', sectionLabels[page.url.split('/')[1]] ?? '');
+        fillExcerpt(a.querySelector('[data-excerpt]')!, page.excerpt);
+        // The headings inside the page that matched, past the page itself (its own <h1> included).
+        const subs = (page.sub_results ?? []).filter((s) => s.url.includes('#') && s.title !== title);
+        for (const sub of subs.slice(0, 3)) {
+          const s = (subTpl.content.cloneNode(true) as DocumentFragment).firstElementChild as HTMLAnchorElement;
+          s.id = id();
+          s.href = sub.url;
+          set(s, 'title', sub.title);
+          fillExcerpt(s.querySelector('[data-excerpt]')!, sub.excerpt);
+          group.append(s);
+        }
+        return frag;
+      }),
+    );
+    options = [...list.querySelectorAll<HTMLAnchorElement>('[role=option]')];
+    active = -1;
+    activate(0, false);
+    list.scrollTop = 0;
+    input.setAttribute('aria-expanded', String(options.length > 0));
+    empty.hidden = options.length > 0;
+    empty.textContent = q ? `No results for “${q}”.` : emptyText;
+    status.textContent = q ? (pages.length ? `${pages.length} ${pages.length === 1 ? 'page' : 'pages'} found` : 'No results') : '';
+  };
+
+  let latest = 0;
+  input.addEventListener('input', async () => {
+    if (dev) return;
+    const q = input.value.trim();
+    const mine = ++latest;
+    if (!q) return render('', []);
+    const pf = await load();
+    const search = await pf.debouncedSearch(q, {}, 120);
+    if (!search || mine !== latest) return; // a newer keystroke superseded this one
+    const pages = await Promise.all(search.results.slice(0, 8).map((r) => r.data()));
+    if (mine === latest) render(q, pages);
+  });
+
+  input.addEventListener('keydown', (e) => {
+    if (e.isComposing) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (!options.length) return;
+      e.preventDefault();
+      activate(active + (e.key === 'ArrowDown' ? 1 : -1));
+    } else if ((e.key === 'Home' || e.key === 'End') && e.ctrlKey && options.length) {
+      e.preventDefault();
+      activate(e.key === 'Home' ? 0 : options.length - 1);
+    } else if (e.key === 'Enter' && options[active]) {
+      e.preventDefault();
+      const href = options[active].href;
+      if (e.metaKey || e.ctrlKey) window.open(href, '_blank');
+      else {
+        dialog.close();
+        location.href = href;
+      }
+    }
+  });
+
+  // The pointer moves the active option too, so Enter and the highlight never disagree.
+  list.addEventListener('mousemove', (e) => {
+    const opt = (e.target as Element).closest<HTMLAnchorElement>('[role=option]');
+    const i = opt ? options.indexOf(opt) : -1;
+    if (i >= 0 && i !== active) activate(i, false);
+  });
+  // A click on a result for this same page only moves the hash: close the dialog for it.
+  list.addEventListener('click', (e) => {
+    if ((e.target as Element).closest('[role=option]')) dialog.close();
+  });
+
   document.addEventListener('click', (e) => {
-    if ((e.target as Element).closest?.('[data-dialog-open="search"]')) load();
+    if ((e.target as Element).closest?.('[data-dialog-open="search"]') && !dev) {
+      load();
+      input.select();
+    }
   });
   document.addEventListener('keydown', (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();
       // Click the opener so the dialog plugin does the opening (and returns focus to it on close).
-      document.querySelector<HTMLElement>('[data-dialog-open="search"]')?.click();
+      if (!dialog.open) document.querySelector<HTMLElement>('[data-dialog-open="search"]')?.click();
     }
   });
 </script>

@@ -1,0 +1,55 @@
+---
+// The site footer, on every page: the sections, the project links, and who makes sigmx.
+import Logo from '../../assets/logo-dark.svg';
+import { getNav } from '../../lib/nav';
+import Credit from './Credit.astro';
+
+const nav = await getNav();
+const project = [
+  { label: 'GitHub', href: 'https://github.com/wrux/sigmx' },
+  { label: 'npm', href: 'https://www.npmjs.com/package/sigmx' },
+  { label: 'llms.txt', href: '/llms.txt' },
+];
+---
+<footer class="relative isolate overflow-hidden border-t border-line bg-panel/70">
+  <i
+    class="absolute right-0 bottom-0 -z-1 h-16 w-40 bg-[linear-gradient(125deg,transparent_0_40%,var(--color-accent)_40%_55%,transparent_55%_70%,var(--color-accent)_70%_85%,transparent_85%)] opacity-80"
+    aria-hidden="true"></i>
+  <div class="mx-auto grid max-w-[96rem] grid-cols-2 gap-10 px-5 pt-12 pb-20 sm:px-8 md:grid-cols-[1fr_auto_auto] md:gap-16">
+    <div class="col-span-2 max-w-sm space-y-4 md:col-span-1">
+      <a href="/" class="inline-block rounded-md" aria-label="sigmx home">
+        <Logo class="h-7 w-auto" aria-hidden="true" />
+      </a>
+      <p class="text-sm leading-relaxed text-muted">A lightweight, HTML-first JavaScript framework.</p>
+      <Credit />
+    </div>
+    <nav aria-label="Footer sections">
+      <p class="mb-3 font-mono text-[0.7rem] tracking-widest text-faint uppercase">Sections</p>
+      <ul class="space-y-2 text-sm">
+        {
+          nav.map(({ section, href }) => (
+            <li>
+              <a href={href} class="text-soft transition-colors hover:text-accent-high">
+                {section.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+    <nav aria-label="Project">
+      <p class="mb-3 font-mono text-[0.7rem] tracking-widest text-faint uppercase">Project</p>
+      <ul class="space-y-2 text-sm">
+        {
+          project.map((l) => (
+            <li>
+              <a href={l.href} class="text-soft transition-colors hover:text-accent-high">
+                {l.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+  </div>
+</footer>
