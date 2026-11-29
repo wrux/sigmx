@@ -1,15 +1,39 @@
 ---
-import { page } from '../../data/feed';
-import FeedPage from './feed/FeedPage.astro';
+import Sentinel from './feed/Sentinel.astro';
+const MAX = 280;
+const only = "{ filter: { include: /^feedId$/ } }";
 ---
-<div class="ex flex min-h-0 flex-col bg-bg" data-signals="{ liked: [] }">
-  <header class="flex items-center justify-between border-b border-line px-4 py-[.7rem]"><b>Timeline</b><span class="chip" data-text="$liked.length + ' liked'"></span></header>
-  <div class="max-h-[22rem] overflow-auto bg-raised p-[.8rem] lg:max-h-none lg:min-h-0 lg:flex-1">
-    <ul id="feed" class="m-0 grid list-none gap-[.6rem] p-0">
-      <FeedPage posts={page(0)} />
-    </ul>
-    <div id="feed-sentinel" class="py-[.6rem] min-h-6 text-center text-[.85rem] text-muted" data-on-intersect__once="@get('/api/feed?page=1')" data-indicator:loading>
-      <div class="grid gap-2 *:block *:h-[3.2rem] *:animate-shimmer *:rounded-xl *:bg-[linear-gradient(90deg,var(--color-line),var(--color-bg),var(--color-line))] *:bg-size-[200%_100%]" data-show="$loading"><i></i><i></i><i></i></div>
+<!-- feedId identifies this visitor to the server and is kept in localStorage, so likes and posts
+     survive a reload. _now ticks every 15 seconds and every relative time follows it. -->
+<div class="ex flex min-h-0 flex-col bg-bg"
+     data-signals="{ feedId: '', compose: '', postError: '', fresh: 0, likedCount: 0, _now: Date.now() }"
+     data-persist:feed-visitor="{ include: /^feedId$/ }"
+     data-init="$feedId = $feedId || crypto.randomUUID()"
+     data-on-interval__duration.15s="$_now = Date.now()">
+  <header class="flex items-center justify-between border-b border-line px-4 py-[.7rem]">
+    <b>Home</b>
+    <span class="chip" data-text="$likedCount + ' liked'">0 liked</span>
+  </header>
+  <div class="relative max-h-[30rem] overflow-auto bg-raised p-[.8rem] lg:max-h-none lg:min-h-0 lg:flex-1" data-ref:_scroller
+       data-on-interval__duration.5s={`@get('/api/feed?action=poll', ${only})`}>
+    <form class="card mb-[.8rem] grid gap-2 px-[.9rem] py-[.75rem]" data-indicator:_posting
+          data-on:submit="@post('/api/feed')">
+      <label for="feed-compose" class="sr-only">New post</label>
+      <textarea id="feed-compose" class="field min-h-[4.2rem] resize-none border-0 bg-transparent p-0 text-[.95rem] focus:shadow-none" rows="2" placeholder="What are you working on?"
+                data-bind:compose data-on:input="$postError = ''"
+                data-on:keydown="(evt.metaKey || evt.ctrlKey) && evt.key === 'Enter' && (evt.preventDefault(), el.form.requestSubmit())"></textarea>
+      <div class="flex items-center gap-3 border-t border-line pt-2">
+        <span class="text-[.78rem] text-bad" role="alert" data-text="$postError"></span>
+        <span class="num text-[.75rem]" data-class={`{ 'text-muted': $compose.length <= ${MAX - 20}, 'text-warm': $compose.length > ${MAX - 20} && $compose.length <= ${MAX}, 'text-bad': $compose.length > ${MAX} }`} data-show="$compose.length" data-text={`${MAX} - $compose.length`}></span>
+        <button class="btn ml-auto px-4 py-[.4rem] text-[.85rem]" data-attr:disabled={`$_posting || !$compose.trim() || $compose.length > ${MAX}`} data-text="$_posting ? 'Posting…' : 'Post'">Post</button>
+      </div>
+    </form>
+    <div class="pointer-events-none sticky top-0 z-10 -mb-9 flex h-9 justify-center" data-show="$fresh" style="display:none">
+      <button type="button" class="pointer-events-auto btn h-8 rounded-full px-4 text-[.8rem] shadow-card"
+              data-on:click={`@get('/api/feed?action=new', ${only}).then(() => $_scroller.scrollTo({ top: 0, behavior: 'smooth' }))`}
+              data-text="'↑ ' + $fresh + ($fresh === 1 ? ' new post' : ' new posts')"></button>
     </div>
+    <ul id="feed" class="m-0 grid list-none gap-[.6rem] p-0"></ul>
+    <Sentinel next={0} eager />
   </div>
 </div>

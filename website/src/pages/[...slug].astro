@@ -2,6 +2,7 @@
 // Every content page under src/content/docs, rendered in its section's layout.
 import { getCollection, render } from 'astro:content';
 import Docs from '../layouts/Docs.astro';
+import Example from '../layouts/Example.astro';
 import { locate, slugOf } from '../lib/nav';
 
 export const prerender = true;
@@ -15,9 +16,18 @@ const { entry } = Astro.props;
 const place = await locate(entry.id);
 if (!place) throw new Error(`${entry.id} is in no section: add its directory to src/lib/sections.ts`);
 const { Content, headings } = await render(entry);
-// Example apps get the full width: their figure is an editor, not a column of prose.
-const wide = entry.id.startsWith('examples/');
+// Example apps get their own layout; UI pages get the full width for their preview.
+const example = entry.id.startsWith('examples/');
+const wide = entry.id.startsWith('ui/');
 ---
-<Docs entry={entry} nav={place.nav} group={place.group} headings={headings} wide={wide}>
-  <Content />
-</Docs>
+{
+  example ? (
+    <Example entry={entry} nav={place.nav}>
+      <Content />
+    </Example>
+  ) : (
+    <Docs entry={entry} nav={place.nav} group={place.group} headings={headings} wide={wide}>
+      <Content />
+    </Docs>
+  )
+}

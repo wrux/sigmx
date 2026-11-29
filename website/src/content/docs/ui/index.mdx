@@ -1,8 +1,50 @@
 ---
 title: "UI components"
-description: "Interface components built from plain HTML, CSS and sigmx attributes, ready to copy into a project."
+description: "Interface components built from plain HTML, Tailwind classes and sigmx attributes: dialogs, sheets, menus, selects, comboboxes, tabs and more, as HTML, Astro and Twig."
 ---
 
-This section is new. It will hold complete interface components (menus, tabs, comboboxes, toasts and the like) built from server-rendered HTML, a little CSS and sigmx attributes, with the [registry](/registry/) plugins doing the behaviour.
+import Catalog from '../../../components/overview/Catalog.astro'
 
-Each component page will show a live preview next to its markup, list the registry plugins it needs, and say what the server is expected to send.
+Components for the parts of an interface that need more than markup: overlays, pickers, tabs and notifications. Each is server-rendered HTML with sigmx attributes for the behaviour, so there is no client framework to adopt and nothing to hydrate. Copy the version for your stack and change it freely; it is yours from then on.
+
+## What each page gives you
+
+- **A live preview** running on this page, beside its source.
+- **The source three ways.** *HTML* is the component as rendered, for any backend. *Astro* and *Twig* are templates with props. The HTML is generated from the Astro version at build time, so it always matches the preview.
+- **The plugins it needs**, found by the same scan auto mode uses. Built-in plugins ship on their own when your markup uses them; registry plugins are one `npx sigmx add` away.
+- **The keyboard table.** Every component works without a mouse, and the table says how.
+
+## Components
+
+<Catalog dir="ui" />
+
+## Theme
+
+The components use Tailwind v4 with a few theme colours, so they match each other and can be restyled in one place. Add these to your CSS (or map the names onto your own palette):
+
+```css
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #0b0d0d;           /* page */
+  --color-panel: #101311;        /* raised surfaces: dialogs, menus */
+  --color-raised: #181c1a;       /* hover, inputs */
+  --color-line: #2a2e2a;         /* borders */
+  --color-line-strong: #363b37;
+  --color-faint: #5a605a;        /* text, quietest to loudest */
+  --color-muted: #8e938a;
+  --color-soft: #c4c7bd;
+  --color-ink: #e8e9df;
+  --color-bright: #f6f5eb;
+  --color-accent: #d7ff00;
+  --color-accent-high: #e6ff70;
+  --color-accent-low: #292f0b;
+  --color-on-accent: #11140b;    /* text on accent */
+  --color-bad: #e5484d;
+  --color-good: #30a46c;
+  --color-warm: #d9a400;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -12px rgb(0 0 0 / 0.6);
+}
+```
+
+Not using Tailwind? The class names read as plain CSS (`rounded-lg`, `border-line`, `px-4`), and the behaviour lives entirely in the `data-*` attributes, so the components work the same with any stylesheet.

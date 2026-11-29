@@ -1,0 +1,63 @@
+---
+title: "Tabs"
+description: "A tab list with panels, following the WAI-ARIA tabs pattern: roving focus, arrow keys that wrap, and panels that keep their state while hidden."
+category: "Navigation"
+sidebar: { order: 1 }
+---
+
+import UiExample from '../../../components/ui/UiExample.astro'
+import Tabs from '../../../components/ui/tabs/Tabs.astro'
+import astro from '../../../components/ui/tabs/Tabs.astro?raw'
+import twig from '../../../components/ui/tabs/tabs.html.twig?raw'
+
+export const tabs = [
+  {
+    label: 'Overview',
+    content: '<p class="text-soft">Three pages, two drafts and one person editing.</p><dl class="mt-4 grid grid-cols-3 gap-3"><div class="rounded-lg border border-line bg-bg px-3 py-2.5"><dt class="text-xs text-faint">Pages</dt><dd class="mt-0.5 text-lg font-semibold text-bright">3</dd></div><div class="rounded-lg border border-line bg-bg px-3 py-2.5"><dt class="text-xs text-faint">Drafts</dt><dd class="mt-0.5 text-lg font-semibold text-bright">2</dd></div><div class="rounded-lg border border-line bg-bg px-3 py-2.5"><dt class="text-xs text-faint">Editors</dt><dd class="mt-0.5 text-lg font-semibold text-bright">1</dd></div></dl>',
+  },
+  {
+    label: 'Activity',
+    content: '<ul class="space-y-2.5"><li class="flex justify-between gap-4"><span><b class="font-medium text-soft">Ada</b> published <i>Pricing</i></span><span class="text-xs text-faint">2h ago</span></li><li class="flex justify-between gap-4"><span><b class="font-medium text-soft">Grace</b> edited <i>About</i></span><span class="text-xs text-faint">yesterday</span></li><li class="flex justify-between gap-4"><span><b class="font-medium text-soft">Ada</b> created the project</span><span class="text-xs text-faint">last week</span></li></ul>',
+  },
+  {
+    label: 'Notes',
+    content: '<label for="project-notes" class="mb-2 block text-soft">Notes for the team</label><textarea id="project-notes" rows="2" placeholder="Type here, switch tabs, come back." class="w-full resize-none rounded-lg border border-line-strong bg-bg px-3 py-2 text-ink placeholder:text-faint focus:border-accent focus:shadow-[0_0_0_3px_var(--color-accent-low)] focus:outline-none"></textarea>',
+  },
+]
+
+A tab list and its panels, marked up as the [WAI-ARIA tabs pattern](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/) describes. One signal holds the selected tab; each tab writes it on click, and `data-attr` keeps `aria-selected` and `tabindex` in step. The arrow keys are a single `data-on:keydown` on the tab list that moves focus and clicks the tab it lands on, so selection follows focus.
+
+<UiExample
+  name="tabs"
+  component={Tabs}
+  props={{ id: 'project', label: 'Project', tabs }}
+  astro={astro}
+  astroPath="src/components/ui/tabs/Tabs.astro"
+  twig={twig}
+  twigPath="src/components/ui/tabs/tabs.html.twig"
+/>
+
+## Props
+
+| prop | | |
+|---|---|---|
+| `id` | required | prefix for the tab and panel ids and for the signal, `_tabs_<id>` (hyphens become underscores); give each instance its own |
+| `label` | required | names the tab list for screen readers (`aria-label`) |
+| `tabs` | required | `{ label, content }` for each tab; `content` is the panel's markup |
+| `selected` | `0` | the index of the tab selected at first |
+
+## Keyboard
+
+| key | |
+|---|---|
+| <kbd>Tab</kbd> | moves into the tab list onto the selected tab, then out of it to the open panel; the other tabs are skipped (`tabindex="-1"`) |
+| <kbd>→</kbd> / <kbd>←</kbd> | moves to the next or previous tab and selects it, wrapping at the ends |
+| <kbd>Home</kbd> / <kbd>End</kbd> | moves to the first or last tab and selects it |
+
+## Panels keep their state
+
+Hidden panels are hidden with `data-show`, not removed, so a half-written note, a scroll position or a form field keeps its value when you switch away and back. Try it in the **Notes** tab above. Panels after the first are rendered with `style="display:none"` so they do not flash before sigmx starts.
+
+## The selected tab from the server
+
+The signal starts with `_`, so it stays out of requests: switching tabs is the browser's business. To open on a particular tab, render the page with `selected` set from the URL or the session. To keep the choice in the address instead, replace the `data-signals` on the wrapper with [`data-query-string`](/plugins/directives/query-string/) and point the tabs at that signal.

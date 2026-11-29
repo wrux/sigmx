@@ -7,33 +7,43 @@
 import { Code } from 'astro-expressive-code/components';
 
 interface File {
-  /** Path from the website root, shown on hover and used for the GitHub link. */
-  path: string;
+  /** Path from the website root, shown on hover and used for the GitHub link. Optional for
+   * generated code (the rendered HTML of a UI component). */
+  path?: string;
+  /** Tab text; defaults to the file name. */
+  label?: string;
   code: string;
   lang: string;
 }
 interface Props {
   /** Labels the tab list, e.g. "checkout". */
   name: string;
+  /** Put the app full width on top and the code underneath, for apps too wide for half the panel. */
+  stacked?: boolean;
   files: File[];
 }
-const { name, files } = Astro.props;
+const { name, files, stacked = false } = Astro.props;
 
 const DOT: Record<string, string> = {
   astro: 'bg-[#ff5d01]',
+  twig: 'bg-[#bacf29]',
   ts: 'bg-[#3178c6]',
   js: 'bg-[#f1e05a]',
   html: 'bg-[#e34c26]',
 };
 const github = (path: string) => `https://github.com/wrux/sigmx/blob/main/website/${path}`;
-const githubFor = `[${files.map((f) => JSON.stringify(github(f.path))).join(', ')}][$_file]`;
+const home = files.find((f) => f.path)?.path ?? '';
+const githubFor = `[${files.map((f) => JSON.stringify(github(f.path ?? home))).join(', ')}][$_file]`;
 ---
 <div
-  class="not-prose my-8 grid overflow-hidden rounded-xl border border-line bg-panel lg:h-[clamp(34rem,calc(100dvh-10rem),46rem)] lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]"
+  class:list={[
+    'not-prose my-8 grid overflow-hidden rounded-xl border border-line bg-panel',
+    !stacked && 'lg:h-[clamp(34rem,calc(100dvh-10rem),46rem)] lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]',
+  ]}
   data-signals="{ _file: 0 }"
 >
   <!-- Code -->
-  <section aria-label={`${name} source`} class="flex min-h-0 min-w-0 flex-col max-lg:order-2 max-lg:border-t lg:border-r border-line">
+  <section aria-label={`${name} source`} class:list={['flex min-h-0 min-w-0 flex-col border-line', stacked ? 'order-2 h-[34rem] border-t' : 'max-lg:order-2 max-lg:border-t lg:border-r']}>
     <div role="tablist" aria-label={`${name} files`} class="flex shrink-0 overflow-x-auto border-b border-line [scrollbar-width:none]">
       {
         files.map((f, i) => (
@@ -43,18 +53,18 @@ const githubFor = `[${files.map((f) => JSON.stringify(github(f.path))).join(', '
             id={`${name}-tab-${i}`}
             aria-controls={`${name}-file-${i}`}
             aria-selected={i === 0 ? 'true' : 'false'}
-            title={f.path}
+            title={f.path ?? f.label}
             data-on:click={`$_file = ${i}`}
             data-attr:aria-selected={`$_file === ${i} ? 'true' : 'false'`}
             class="relative flex h-10 shrink-0 cursor-pointer items-center gap-2 border-r border-line px-4 font-mono text-[0.78rem] whitespace-nowrap text-muted transition-colors hover:text-bright aria-selected:bg-bg aria-selected:text-bright before:absolute before:inset-x-0 before:top-0 before:h-0.5 before:bg-accent before:opacity-0 aria-selected:before:opacity-100"
           >
             <span class:list={['size-2 rounded-sm', DOT[f.lang] ?? 'bg-faint']} />
-            {f.path.split('/').pop()}
+            {f.label ?? f.path?.split('/').pop()}
           </button>
         ))
       }
       <a
-        href={github(files[0]?.path ?? '')}
+        href={github(files[0]?.path ?? home)}
         data-attr:href={githubFor}
         class="sticky right-0 ml-auto hidden shrink-0 items-center bg-panel pr-4 pl-6 font-mono text-[0.72rem] text-faint hover:text-accent-high sm:flex"
       >
@@ -69,7 +79,7 @@ const githubFor = `[${files.map((f) => JSON.stringify(github(f.path))).join(', '
           aria-labelledby={`${name}-tab-${i}`}
           data-show={`$_file === ${i}`}
           style={i === 0 ? undefined : 'display:none'}
-          class="min-h-0 flex-1 overflow-hidden bg-bg max-lg:h-[28rem] [&_.expressive-code]:m-0! [&_.expressive-code]:h-full [&_.expressive-code_figure]:h-full! [&_.expressive-code_pre]:h-full! [&_.expressive-code_pre]:overflow-auto! [&_.expressive-code_pre]:rounded-none! [&_.expressive-code_pre]:border-0! [&_.expressive-code_pre]:bg-transparent!"
+          class:list={['min-h-0 flex-1 overflow-hidden bg-bg [&_.expressive-code]:m-0! [&_.expressive-code]:h-full [&_.expressive-code_figure]:h-full! [&_.expressive-code_pre]:h-full! [&_.expressive-code_pre]:overflow-auto! [&_.expressive-code_pre]:rounded-none! [&_.expressive-code_pre]:border-0! [&_.expressive-code_pre]:bg-transparent!', !stacked && 'max-lg:h-[28rem]']}
         >
           <Code code={f.code.trim()} lang={f.lang} frame="none" showLineNumbers />
         </div>
@@ -78,12 +88,12 @@ const githubFor = `[${files.map((f) => JSON.stringify(github(f.path))).join(', '
   </section>
 
   <!-- Preview -->
-  <section aria-label={`${name} preview`} class="flex min-h-0 min-w-0 flex-col max-lg:order-1">
+  <section aria-label={`${name} preview`} class:list={['flex min-h-0 min-w-0 flex-col', stacked ? 'order-1 h-[clamp(36rem,calc(100dvh-8rem),46rem)]' : 'max-lg:order-1']}>
     <div class="flex h-10 shrink-0 items-center gap-2 border-b border-line px-4 font-mono text-[0.72rem] tracking-[0.14em] text-muted uppercase">
       <span class="size-1.5 rounded-full bg-good shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-good)_25%,transparent)]"></span>
       Live preview
     </div>
-    <div class="live-body app flex min-h-0 flex-1 flex-col overflow-auto max-lg:min-h-[28rem] [&>.ex]:flex-1">
+    <div class:list={['live-body app flex min-h-0 flex-1 flex-col overflow-auto [&>.ex]:flex-1', !stacked && 'max-lg:min-h-[28rem]']}>
       <slot />
     </div>
   </section>

@@ -1,44 +1,117 @@
-<div class="ex @container grid content-start gap-[.8rem] p-4" data-signals="{ metrics: { cpu: 0, mem: 0, rps: 0, errors: 0 }, tick: 0, updatedAt: 0, history: [] }"
-     data-init="@get('/api/metrics', { reconnect: true })"
-     data-on-signal-patch:metrics.cpu="$history.push($metrics.cpu); if ($history.length > 31) $history.shift()">
-  <header class="flex items-center gap-[.8rem]">
-    <div><b class="block font-mono">edge-cluster-01</b><small class="muted flex items-center gap-[.4rem] text-[.75rem]"><span class="pulse"></span> live · tick <span class="num" data-text="$tick"></span> · <span data-text="$updatedAt ? @intl('DateTimeFormat', new Date($updatedAt), { timeStyle: 'medium' }) : '–'"></span></small></div>
-    <span class="chip" data-class="{ good: $metrics.errors <= 2, warn: $metrics.errors > 2 && $metrics.errors <= 5, bad: $metrics.errors > 5 }" data-text="$metrics.errors > 5 ? 'degraded' : $metrics.errors > 2 ? 'watch' : 'healthy'"></span>
-    <button class="btn ghost ml-auto" type="button" data-on:click="@get('/api/metrics', { reconnect: true })">Reconnect</button>
+---
+// Each gauge: what it reads, how to show it, and where its thresholds sit (in the bar's 0–100 scale).
+const gauges = [
+  { label: 'CPU', value: '$metrics.cpu', text: "$metrics.cpu + '%'", bar: '$metrics.cpu', warn: 60, crit: 85, note: 'warn 60% · critical 85%' },
+  { label: 'Memory', value: '$metrics.mem', text: "$metrics.mem + '%'", bar: '$metrics.mem', warn: 80, crit: 92, note: 'warn 80% · critical 92%' },
+  { label: 'Requests / s', text: "@intl('NumberFormat', $metrics.rps)", bar: '@fit($metrics.rps, 0, 900, 0, 100, true)', note: 'capacity 900 / s' },
+  { label: 'Error rate', value: '$metrics.errors', text: "@intl('NumberFormat', $metrics.errors / 100, { style: 'percent', maximumFractionDigits: 1 })", bar: '@fit($metrics.errors, 0, 8, 0, 100, true)', warn: 2, crit: 5, scale: 100 / 8, note: 'warn 2% · critical 5%' },
+];
+const regions = [
+  { id: 'eu-west', label: 'EU West' },
+  { id: 'us-east', label: 'US East' },
+  { id: 'ap-south', label: 'AP South' },
+];
+const connect = "@get('/api/metrics', { reconnect: true, filter: { include: /^region$/ } })";
+const label = 'text-[.7rem] tracking-[.08em] text-muted uppercase';
+---
+<div class="ex @container grid content-start gap-[.8rem] p-4"
+     data-signals="{ region: 'eu-west', metrics: { cpu: 0, mem: 0, rps: 0, errors: 0 }, tick: 0, updatedAt: 0, history: [], _now: Date.now() }"
+     data-init={connect}
+     data-on-interval__duration.1s="$_now = Date.now()"
+     data-on-signal-patch:metrics.cpu="$history.push($metrics.cpu); if ($history.length > 31) $history.shift()"
+     data-computed:level="$metrics.cpu >= 85 || $metrics.mem >= 92 || $metrics.errors >= 5 ? 2 : $metrics.cpu >= 60 || $metrics.mem >= 80 || $metrics.errors >= 2 ? 1 : 0"
+     data-computed:stale="!$updatedAt || $_now - $updatedAt > 3000">
+  <header class="flex flex-wrap items-center gap-x-[.8rem] gap-y-2">
+    <div>
+      <b class="block font-mono" data-text="'edge-' + $region">edge-eu-west</b>
+      <small class="muted flex items-center gap-[.4rem] text-[.75rem]" aria-live="polite">
+        <span class="size-1.5 rounded-full" data-class="{ 'bg-good': !$stale, 'bg-warm animate-glow': $stale }"></span>
+        <span data-text="$stale ? ($updatedAt ? 'reconnecting…' : 'connecting…') : 'live · tick ' + $tick + ' · ' + @intl('DateTimeFormat', new Date($updatedAt), { timeStyle: 'medium' })">connecting…</span>
+      </small>
+    </div>
+    <span class="chip" data-show="$updatedAt" data-class="{ good: $level === 0, warn: $level === 1, bad: $level === 2 }" data-text="['healthy', 'degraded', 'critical'][$level]"></span>
+    <fieldset class="m-0 ml-auto flex rounded-lg border border-line bg-raised p-[3px]">
+      <legend class="sr-only">Region</legend>
+      {regions.map((r) => (
+        <label class="cursor-pointer rounded-md px-3 py-[.35rem] text-[.8rem] font-semibold text-muted transition has-checked:bg-bg has-checked:text-bright has-checked:shadow-card has-focus-visible:outline-2 has-focus-visible:outline-accent hover:text-bright">
+          <input class="sr-only" type="radio" name="dash-region" value={r.id} data-bind:region data-on:change={`$updatedAt = 0; ${connect}`} />{r.label}
+        </label>
+      ))}
+    </fieldset>
+    <button class="btn ghost h-9 px-3 text-[.8rem]" type="button" data-on:click={`$updatedAt = 0; ${connect}`}>Reconnect</button>
   </header>
-  <div class="grid grid-cols-2 gap-[.8rem] @3xl:grid-cols-4">
-    <div class="card group grid gap-[.3rem] px-[.9rem] py-[.8rem]" data-class="{ warn: $metrics.cpu > 60, bad: $metrics.cpu > 85 }">
-      <span class="text-[.7rem] tracking-[.08em] text-muted uppercase">CPU</span><b class="num text-[1.7rem] leading-[1.1] tracking-[-.02em] group-[.bad]:text-bad" data-text="$metrics.cpu + '%'"></b>
-      <div class="h-[.45rem] overflow-hidden rounded-full bg-raised"><i class="block h-full w-0 rounded-full bg-linear-90/srgb from-accent to-[#7c5cff] group-[.warn:not(.bad)]:from-warm group-[.warn:not(.bad)]:to-[#ff8a3d] group-[.bad]:from-bad group-[.bad]:to-[#ff6b8b]" data-animate:width__duration.700ms="$metrics.cpu + '%'"></i></div>
+
+  <div class="grid grid-cols-2 gap-[.8rem] transition-opacity @3xl:grid-cols-4" data-class:opacity-50="!$updatedAt">
+    {gauges.map((g) => {
+      const scale = g.scale ?? 1;
+      const cls = g.warn === undefined ? undefined : `{ warn: ${g.value} >= ${g.warn} && ${g.value} < ${g.crit}, bad: ${g.value} >= ${g.crit} }`;
+      return (
+        <div class="card group grid gap-[.35rem] px-[.9rem] py-[.8rem] [&.bad]:border-bad/60 [&.warn]:border-warm/50" data-class={cls}>
+          <div class="flex items-center justify-between">
+            <span class={label}>{g.label}</span>
+            {g.warn !== undefined && (
+              <span class="flex items-center gap-[.3rem] text-[.7rem] font-semibold text-good group-[.warn]:text-warm group-[.bad]:text-bad">
+                <i class="size-1.5 rounded-full bg-current"></i><span data-text={`${g.value} >= ${g.crit} ? 'Critical' : ${g.value} >= ${g.warn} ? 'Elevated' : 'Normal'`}>Normal</span>
+              </span>
+            )}
+          </div>
+          <b class="num text-[1.7rem] leading-[1.1] tracking-[-.02em] group-[.bad]:text-bad group-[.warn]:text-warm" data-text={g.text}></b>
+          <div class="relative h-[.45rem] rounded-full bg-raised">
+            <div class="h-full overflow-hidden rounded-full"><i class="block h-full w-0 rounded-full bg-linear-90/srgb from-accent to-[#7c5cff] group-[.warn]:from-warm group-[.warn]:to-[#ff8a3d] group-[.bad]:from-bad group-[.bad]:to-[#ff6b8b]" data-animate:width__duration.700ms={`${g.bar} + '%'`}></i></div>
+            {g.warn !== undefined && <>
+              <i class="absolute -top-[3px] h-[calc(100%+6px)] w-px bg-warm/80" style={`left:${g.warn * scale}%`} aria-hidden="true"></i>
+              <i class="absolute -top-[3px] h-[calc(100%+6px)] w-px bg-bad/90" style={`left:${g.crit! * scale}%`} aria-hidden="true"></i>
+            </>}
+          </div>
+          <small class="text-[.68rem] text-faint">{g.note}</small>
+        </div>
+      );
+    })}
+  </div>
+
+  <div class="grid gap-[.8rem] @3xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+    <!-- The sparkline scrolls instead of redrawing: the newest point sits on the right edge, one
+         extra point waits just past the left edge, and every tick the line slides one step left
+         over the 800 ms until the next one. Points are joined by curves through their midpoints. -->
+    <div class="card px-[.9rem] pt-[.7rem] pb-[.5rem]"
+         data-computed:spark="const step = 300 / 29, n = $history.length;
+           const p = $history.map((v, i) => [+(300 - (n - 1 - i) * step).toFixed(1), +(57 - v * .54).toFixed(1)]);
+           const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+           n < 2 ? '' : 'M' + p[0] + ' L' + mid(p[0], p[1]) + p.slice(1, -1).map((q, i) => ' Q' + q + ' ' + mid(q, p[i + 2])).join('') + ' L' + p[n - 1]">
+      <div class="mb-[.4rem] flex justify-between text-[.75rem]"><span class={label}>CPU, last 30 ticks</span><span class="muted num" data-text="$history.length ? 'min ' + Math.min(...$history.slice(-30)) + '% · max ' + Math.max(...$history.slice(-30)) + '%' : 'collecting…'"></span></div>
+      <div class="relative">
+        <svg class="block h-[8.5rem] w-full overflow-hidden" viewBox="0 0 300 60" preserveAspectRatio="none" role="img" aria-label="CPU history">
+          <defs><linearGradient id="spark-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--color-accent)" stop-opacity=".4"/><stop offset="1" stop-color="var(--color-accent)" stop-opacity="0"/></linearGradient></defs>
+          <!-- Threshold lines at 60% and 85%, on the same scale as the points. -->
+          <line x1="0" x2="300" y1="24.6" y2="24.6" stroke="var(--color-warm)" stroke-opacity=".55" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"></line>
+          <line x1="0" x2="300" y1="11.1" y2="11.1" stroke="var(--color-bad)" stroke-opacity=".65" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"></line>
+          <g data-on-signal-patch:metrics.cpu="matchMedia('(prefers-reduced-motion: reduce)').matches || el.animate([{ transform: 'translateX(' + 300 / 29 + 'px)' }, { transform: 'none' }], { duration: 800 })">
+            <path fill="url(#spark-fill)" data-attr:d="$spark && $spark + ' L300,60 L' + (300 - ($history.length - 1) * 300 / 29).toFixed(1) + ',60 Z'"></path>
+            <path fill="none" stroke="var(--color-accent)" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke" data-attr:d="$spark"></path>
+          </g>
+        </svg>
+        <span class="absolute right-1 top-[calc(18.5%-.9rem)] text-[.62rem] text-bad/90" aria-hidden="true">85%</span>
+        <span class="absolute right-1 top-[calc(41%-.9rem)] text-[.62rem] text-warm/90" aria-hidden="true">60%</span>
+      </div>
     </div>
-    <div class="card group grid gap-[.3rem] px-[.9rem] py-[.8rem]" data-class:warn="$metrics.mem > 80">
-      <span class="text-[.7rem] tracking-[.08em] text-muted uppercase">Memory</span><b class="num text-[1.7rem] leading-[1.1] tracking-[-.02em] group-[.bad]:text-bad" data-text="$metrics.mem + '%'"></b>
-      <div class="h-[.45rem] overflow-hidden rounded-full bg-raised"><i class="block h-full w-0 rounded-full bg-linear-90/srgb from-accent to-[#7c5cff] group-[.warn:not(.bad)]:from-warm group-[.warn:not(.bad)]:to-[#ff8a3d] group-[.bad]:from-bad group-[.bad]:to-[#ff6b8b]" data-animate:width__duration.700ms="$metrics.mem + '%'"></i></div>
-    </div>
-    <div class="card group grid gap-[.3rem] px-[.9rem] py-[.8rem]">
-      <span class="text-[.7rem] tracking-[.08em] text-muted uppercase">Requests / s</span><b class="num text-[1.7rem] leading-[1.1] tracking-[-.02em] group-[.bad]:text-bad" data-text="@intl('NumberFormat', $metrics.rps)"></b>
-      <div class="h-[.45rem] overflow-hidden rounded-full bg-raised"><i class="block h-full w-0 rounded-full bg-linear-90/srgb from-accent to-[#7c5cff] group-[.warn:not(.bad)]:from-warm group-[.warn:not(.bad)]:to-[#ff8a3d] group-[.bad]:from-bad group-[.bad]:to-[#ff6b8b]" data-animate:width__duration.700ms="@fit($metrics.rps, 0, 900, 0, 100, true) + '%'"></i></div>
-    </div>
-    <div class="card group grid gap-[.3rem] px-[.9rem] py-[.8rem]" data-class="{ warn: $metrics.errors > 2, bad: $metrics.errors > 5 }">
-      <span class="text-[.7rem] tracking-[.08em] text-muted uppercase">Error rate</span><b class="num text-[1.7rem] leading-[1.1] tracking-[-.02em] group-[.bad]:text-bad" data-text="@intl('NumberFormat', $metrics.errors / 100, { style: 'percent', maximumFractionDigits: 1 })"></b>
-      <div class="h-[.45rem] overflow-hidden rounded-full bg-raised"><i class="block h-full w-0 rounded-full bg-linear-90/srgb from-accent to-[#7c5cff] group-[.warn:not(.bad)]:from-warm group-[.warn:not(.bad)]:to-[#ff8a3d] group-[.bad]:from-bad group-[.bad]:to-[#ff6b8b]" data-animate:width__duration.700ms="@fit($metrics.errors, 0, 8, 0, 100, true) + '%'"></i></div>
+
+    <div class="card px-[.9rem] pt-[.7rem] pb-[.3rem]">
+      <div class="mb-[.2rem] flex justify-between"><span class={label}>Recent events</span><span class="muted text-[.7rem]">newest first</span></div>
+      <ol id="events" class="m-0 list-none p-0" aria-live="polite">
+        <li class="py-[.45rem] text-[.82rem] text-muted">Waiting for the stream…</li>
+      </ol>
     </div>
   </div>
-  <!-- The sparkline scrolls instead of redrawing: the newest point sits on the right edge, one
-       extra point waits just past the left edge, and every tick the line slides one step left
-       over the 800 ms until the next one. Points are joined by curves through their midpoints. -->
-  <div class="card px-[.9rem] pt-[.7rem] pb-[.4rem]"
-       data-computed:spark="const step = 300 / 29, n = $history.length;
-         const p = $history.map((v, i) => [+(300 - (n - 1 - i) * step).toFixed(1), +(57 - v * .54).toFixed(1)]);
-         const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-         n < 2 ? '' : 'M' + p[0] + ' L' + mid(p[0], p[1]) + p.slice(1, -1).map((q, i) => ' Q' + q + ' ' + mid(q, p[i + 2])).join('') + ' L' + p[n - 1]">
-    <div class="mb-[.3rem] flex justify-between text-[.75rem]"><span class="text-[.7rem] tracking-[.08em] text-muted uppercase">CPU, last 30 ticks</span><span class="muted num" data-text="$history.length ? 'min ' + Math.min(...$history.slice(-30)) + '% · max ' + Math.max(...$history.slice(-30)) + '%' : 'collecting…'"></span></div>
-    <svg class="block h-[3.6rem] w-full" viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true">
-      <defs><linearGradient id="spark-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--color-accent)" stop-opacity=".4"/><stop offset="1" stop-color="var(--color-accent)" stop-opacity="0"/></linearGradient></defs>
-      <g data-on-signal-patch:metrics.cpu="matchMedia('(prefers-reduced-motion: reduce)').matches || el.animate([{ transform: 'translateX(' + 300 / 29 + 'px)' }, { transform: 'none' }], { duration: 800 })">
-        <path fill="url(#spark-fill)" data-attr:d="$spark && $spark + ' L300,60 L' + (300 - ($history.length - 1) * 300 / 29).toFixed(1) + ',60 Z'"></path>
-        <path fill="none" stroke="var(--color-accent)" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke" data-attr:d="$spark"></path>
-      </g>
-    </svg>
+
+  <div class="card overflow-x-auto px-[.9rem] pt-[.7rem] pb-[.3rem]">
+    <div class="mb-[.2rem] flex justify-between"><span class={label}>Slowest endpoints</span><span class="muted text-[.7rem]">p95, refreshed every 3 ticks</span></div>
+    <table class="w-full min-w-[34rem] border-collapse text-[.82rem]">
+      <thead class="text-left text-[.7rem] text-muted">
+        <tr><th class="py-[.35rem] font-medium">Route</th><th class="py-[.35rem] font-medium">p95 latency</th><th class="py-[.35rem] text-right font-medium">req / min</th><th class="py-[.35rem] text-right font-medium">errors</th></tr>
+      </thead>
+      <tbody id="endpoints">
+        <tr><td colspan="4" class="py-[.6rem] text-muted">Waiting for the stream…</td></tr>
+      </tbody>
+    </table>
   </div>
 </div>

@@ -1,0 +1,127 @@
+---
+// One customer. Rendered on the page for the first screen and by every endpoint afterwards; the
+// row's id is what lets an edit morph just this row. The checkbox binds its value into the
+// `selected` array, and the actions menu is the registry's disclosure plugin with `arrows`.
+import { type Customer, mrr, PLANS } from '../../../data/customers';
+import { avatar, date, initials, js, money, PLAN_BADGE, PLAN_LABEL, STATUS_DOT, STATUS_LABEL } from './format';
+
+interface Props {
+  c: Customer;
+  selected?: boolean;
+  /** Open the menu upwards, for the rows near the bottom of the panel. */
+  up?: boolean;
+  /** Just added: the row fades in from the accent colour. */
+  fresh?: boolean;
+}
+const { c, selected = false, up = false, fresh = false } = Astro.props;
+const revenue = mrr(c);
+const menu = `menu-${c.id}`;
+const item =
+  'flex w-full items-center gap-2.5 rounded-md px-2.5 py-[.3rem] text-left text-[.84rem] outline-none transition-colors';
+const plain = `${item} text-soft hover:bg-raised hover:text-bright focus-visible:bg-raised focus-visible:text-bright`;
+---
+<tr
+  id={`row-${c.id}`}
+  class:list={[
+    'group/row transition-colors duration-700 hover:bg-raised/50 has-checked:bg-accent-low/35 [&>td]:border-b [&>td]:border-line',
+    fresh && 'starting:bg-accent-low',
+  ]}
+>
+  <td class="w-11 py-2 pr-1 pl-4">
+    <input
+      type="checkbox"
+      value={c.id}
+      checked={selected}
+      data-bind:selected
+      aria-label={`Select ${c.name}`}
+      class="block size-4 cursor-pointer accent-accent"
+    />
+  </td>
+  <td class="py-2 pr-3">
+    <div class="flex min-w-0 items-center gap-3">
+      <span class={`grid size-8 shrink-0 place-items-center rounded-full text-[.72rem] font-bold ${avatar(c.name)}`} aria-hidden="true">{initials(c.name)}</span>
+      <div class="min-w-0">
+        <div class="truncate font-semibold text-bright">{c.name}</div>
+        <div class="truncate text-[.78rem] text-muted">{c.email}</div>
+      </div>
+    </div>
+  </td>
+  <td class="truncate py-2 pr-3 text-soft">{c.company}</td>
+  <td class="py-2 pr-3">
+    <span class={`inline-flex rounded-md border px-1.5 py-px text-[.74rem] font-semibold ${PLAN_BADGE[c.plan]}`}>{PLAN_LABEL[c.plan]}</span>
+  </td>
+  <td class="py-2 pr-3">
+    <span class:list={['inline-flex items-center gap-1.5 text-[.84rem]', c.status === 'churned' ? 'text-muted' : 'text-soft']}>
+      <i class={`size-1.5 rounded-full ${STATUS_DOT[c.status]}`} aria-hidden="true"></i>{STATUS_LABEL[c.status]}
+    </span>
+  </td>
+  <td class="num py-2 pr-5 text-right">
+    {revenue ? <span class="font-semibold text-bright">{money(revenue)}</span> : <span class="text-faint">—</span>}
+    <div class="text-[.72rem] text-faint">{c.seats} {c.seats === 1 ? 'seat' : 'seats'}</div>
+  </td>
+  <td class="num truncate py-2 pr-3 text-soft">{date(c.signup)}</td>
+  <td class="py-2 pr-3 text-right">
+    <div data-disclosure="arrows" class="relative inline-block text-left">
+      <button
+        type="button"
+        id={`${menu}-button`}
+        aria-expanded="false"
+        aria-controls={menu}
+        aria-label={`Actions for ${c.name}`}
+        class="grid size-8 cursor-pointer place-items-center rounded-md text-muted transition-colors group-hover/row:text-soft hover:bg-raised hover:text-bright aria-expanded:bg-raised aria-expanded:text-bright"
+      >
+        <svg class="size-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.75"/><circle cx="12" cy="12" r="1.75"/><circle cx="19" cy="12" r="1.75"/></svg>
+      </button>
+      <div
+        id={menu}
+        role="group"
+        aria-labelledby={`${menu}-button`}
+        class:list={[
+          'absolute right-0 z-20 hidden w-48 rounded-xl border border-line-strong bg-panel p-1 opacity-0 shadow-card transition-[opacity,scale,display] transition-discrete duration-150 data-open:block data-open:opacity-100 starting:data-open:scale-95 starting:data-open:opacity-0 motion-reduce:transition-none',
+          up ? 'bottom-[calc(100%+.25rem)] origin-bottom-right' : 'top-[calc(100%+.25rem)] origin-top-right',
+        ]}
+      >
+        <button
+          type="button"
+          class={plain}
+          data-disclosure-close
+          data-dialog-open="crm-editor"
+          data-on:click={`$_editor = true; @get('/api/customers/form?id=${c.id}')`}
+        >
+          <svg class="size-4 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          Edit
+        </button>
+        <div role="separator" class="mx-1 my-1 h-px bg-line"></div>
+        <p class="px-2.5 pt-1 pb-0.5 text-[.66rem] font-semibold tracking-[.08em] text-faint uppercase" aria-hidden="true">Change plan</p>
+        {
+          PLANS.map((p) => (
+            <button
+              type="button"
+              class={plain}
+              aria-pressed={p === c.plan ? 'true' : 'false'}
+              aria-label={`Change plan to ${PLAN_LABEL[p]}`}
+              data-disclosure-close
+              data-on:click={p === c.plan ? undefined : `@post('/api/customers/plan?plan=${p}&id=${c.id}')`}
+            >
+              <span class:list={['size-4 shrink-0 text-accent', p !== c.plan && 'invisible']} aria-hidden="true">
+                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+              </span>
+              {PLAN_LABEL[p]}
+            </button>
+          ))
+        }
+        <div role="separator" class="mx-1 my-1 h-px bg-line"></div>
+        <button
+          type="button"
+          class={`${item} text-bad hover:bg-bad/10 focus-visible:bg-bad/10`}
+          data-disclosure-close
+          data-dialog-open="crm-confirm"
+          data-on:click={`$deleting = ['${c.id}']; $_confirm = ${js(c.name)}`}
+        >
+          <svg class="size-4 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>
+          Delete
+        </button>
+      </div>
+    </div>
+  </td>
+</tr>

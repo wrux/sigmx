@@ -25,6 +25,7 @@ export default defineConfig({
     '/guides/bundle-sizes/': '/docs/tooling/bundle-sizes/',
     '/guides/csp/': '/docs/tooling/csp/',
     '/guides/plugins/': '/plugins/writing/',
+    '/examples/table/': '/examples/customers/',
   },
   vite: { plugins: [tailwindcss()] },
   integrations: [

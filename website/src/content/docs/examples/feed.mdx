@@ -1,7 +1,7 @@
 ---
 title: "Infinite feed"
-description: "Pages appended by the server when a sentinel scrolls into view."
-sidebar: { order: 4 }
+description: "A social timeline: a composer, likes kept per visitor on the server, live relative times, a new-posts pill and pages appended as you scroll."
+sidebar: { order: 7 }
 ---
 
 import Workbench from '../../../components/Workbench.astro'
@@ -9,8 +9,12 @@ import Feed from '../../../components/examples/Feed.astro'
 import src from '../../../components/examples/Feed.astro?raw'
 import ep0 from '../../../pages/api/feed.ts?raw'
 import ep1 from '../../../components/examples/feed/FeedPage.astro?raw'
+import ep2 from '../../../components/examples/feed/Sentinel.astro?raw'
+import ep3 from '../../../data/feed.ts?raw'
 
-The list ends with a sentinel element carrying `data-on-intersect__once`. When it scrolls into view it requests the next page; the server appends the items to the list and **morphs the sentinel** into one that points at the following page (a changed attribute remounts the directive, so the observer arms again). On the last page the sentinel becomes a plain message.
+The list ends with a sentinel element carrying `data-on-intersect__once`. When it scrolls into view it requests the next page; the server appends the posts to the list and **morphs the sentinel** into one that points at the following page (a changed attribute remounts the directive, so the observer arms again). On the last page the sentinel becomes a plain message. The first page comes from the same endpoint, requested by `data-init` as the page loads, so it can show this visitor's own posts and likes.
+
+Everything a visitor changes is kept on the server under a `feedId` that the page creates once and keeps in `localStorage`; it travels with every request because its name does not start with `_`. A post from the composer is validated, stored and **prepended**. A like re-renders that one post, morphed by id. Every five seconds the page asks how many posts have arrived since; the pill that appears loads them on top.
 
 <Workbench
   name="feed"
@@ -18,6 +22,8 @@ The list ends with a sentinel element carrying `data-on-intersect__once`. When i
     { path: 'src/components/examples/Feed.astro', code: src, lang: 'astro' },
     { path: 'src/pages/api/feed.ts', code: ep0, lang: 'ts' },
     { path: 'src/components/examples/feed/FeedPage.astro', code: ep1, lang: 'astro' },
+    { path: 'src/components/examples/feed/Sentinel.astro', code: ep2, lang: 'astro' },
+    { path: 'src/data/feed.ts', code: ep3, lang: 'ts' },
   ]}
 >
   <Feed />
@@ -26,6 +32,13 @@ The list ends with a sentinel element carrying `data-on-intersect__once`. When i
 ## What it uses
 
 - `data-on-intersect__once` on a sentinel; remounting by attribute change rather than replacing the element
-- two `patchElements` in one `sse()` response: an `append` into `#feed` and a morph of `#feed-sentinel` by id
-- `data-indicator:loading` scoped to the sentinel
-- `@intl('RelativeTimeFormat', …)` for the timestamps, evaluated on the client
+- `patchElements` with `mode: append` for pages, `mode: prepend` for new posts, a plain morph by id for likes, and `removeElements` to delete a post
+- `data-indicator:loading` scoped to the sentinel, for skeleton posts while a page loads
+- `data-persist` and `data-init` for a visitor id, sent with `filter: { include: /^feedId$/ }` on the GET requests
+- `data-on-interval` polling for new posts, and a browser-only `_now` that every relative time follows
+- `@intl('RelativeTimeFormat', …)` for the timestamps, evaluated on the client from a `data-at` attribute
+- `aria-pressed` toggled at once on a like, then confirmed by the server's morph
+
+## Notes
+
+The visitor state lives in the Worker's memory, so it lasts as long as that instance does. A real app keeps it in a database or a Durable Object keyed by the signed-in user rather than a random id.

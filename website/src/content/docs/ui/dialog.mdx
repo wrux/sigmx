@@ -1,0 +1,44 @@
+---
+title: "Dialog"
+description: "A confirmation before something destructive: a native modal with focus trapping, Escape to close, and focus handed back to the button."
+category: "Overlays"
+sidebar: { order: 1 }
+---
+
+import UiExample from '../../../components/ui/UiExample.astro'
+import Dialog from '../../../components/ui/dialog/Dialog.astro'
+import astro from '../../../components/ui/dialog/Dialog.astro?raw'
+import twig from '../../../components/ui/dialog/dialog.html.twig?raw'
+
+A modal built on the native `<dialog>` element, so the browser traps focus, closes it on <kbd>Escape</kbd> and returns focus to the button that opened it. The registry's dialog plugin adds the openers, the close buttons and closing on a backdrop click.
+
+<UiExample
+  name="dialog"
+  component={Dialog}
+  props={{ id: 'delete-project', title: 'Delete this project?', message: 'Its pages, uploads and history go with it. This cannot be undone.', trigger: 'Delete project' }}
+  astro={astro}
+  astroPath="src/components/ui/dialog/Dialog.astro"
+  twig={twig}
+  twigPath="src/components/ui/dialog/dialog.html.twig"
+/>
+
+## Props
+
+| prop | | |
+|---|---|---|
+| `id` | required | the dialog's id; the button opens it with `data-dialog-open` |
+| `title`, `message` | required | the question and what it costs; both are wired to the dialog with `aria-labelledby` and `aria-describedby` |
+| `trigger`, `confirm` | `Delete` | the two button labels |
+| `action` | none | an expression run on confirm, such as `@delete('/projects/7')` |
+
+## Keyboard
+
+| key | |
+|---|---|
+| <kbd>Enter</kbd> or <kbd>Space</kbd> on the button | opens it, with focus on **Cancel** (`autofocus`), so a stray <kbd>Enter</kbd> does nothing harmful |
+| <kbd>Tab</kbd> | moves between the two buttons; focus cannot leave the dialog |
+| <kbd>Escape</kbd> | closes it and returns focus to the button |
+
+## With the server
+
+The confirm button's `action` is any expression, so the request goes wherever you point it. The server can answer with HTML that replaces the deleted item, or with a signal patch; the dialog has already closed by the time the response arrives.

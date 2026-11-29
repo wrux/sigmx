@@ -1,21 +1,41 @@
 ---
+// One chat bubble. The endpoint renders it three ways: a user message, an empty assistant reply
+// that is then streamed into (`#<id>-text` is re-sent on every word), and the finished reply, which
+// morphs the whole bubble once more to add its footer: the time, a Copy button, and "stopped" if
+// the stream was cut short.
 import Avatar from './Avatar.astro';
 interface Props {
   id: string;
   role: 'user' | 'assistant';
-  text: string;
+  /** Already escaped and formatted by format.ts. */
+  html: string;
+  /** The reply has finished streaming. */
+  done?: boolean;
+  stopped?: boolean;
 }
-const { id, role, text } = Astro.props;
+const { id, role, html, done = role === 'user', stopped = false } = Astro.props;
 const time = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 const user = role === 'user';
+// The same expression on every bubble: it finds its own text through the bubble's id.
+const copy = `@clipboard(document.getElementById(el.closest('li').id + '-text').innerText).then(() => { el.dataset.copied = ''; setTimeout(() => delete el.dataset.copied, 1500) })`;
 ---
-<li id={id} class:list={['flex max-w-[82%] animate-msg-in items-end gap-2', { 'ml-auto flex-row-reverse': user }]} data-scroll-into-view__smooth__vnearest>
+<li id={id} class:list={['flex max-w-[86%] animate-msg-in items-end gap-2', { 'ml-auto flex-row-reverse': user }]} data-scroll-into-view__smooth__vnearest>
   {!user && <Avatar />}
   <div class:list={[
-    'relative rounded-2xl border px-[.8rem] pt-[.55rem] pb-[.35rem] [&_p]:m-0 [&_p]:leading-[1.45]',
-    user ? 'rounded-br-[4px] border-transparent bg-accent text-bg' : 'rounded-bl-[4px] border-line bg-raised',
+    'group/msg relative min-w-0 rounded-2xl border px-[.8rem] pt-[.55rem] pb-[.35rem]',
+    user ? 'rounded-br-[4px] border-transparent bg-accent text-on-accent' : 'rounded-bl-[4px] border-line bg-raised',
   ]}>
-    <p id={`${id}-text`}>{text}</p>
-    <time class="mt-[.2rem] block text-right text-[.65rem] tabular-nums opacity-60">{time}</time>
+    <div id={`${id}-text`} class="min-h-[1.45em] break-words leading-[1.45] [&_code]:rounded-[5px] [&_code]:bg-bg [&_code]:px-[.3rem] [&_code]:py-px [&_code]:font-mono [&_code]:text-[.82em] [&_li]:mt-[.2rem] [&_ol]:list-decimal [&_ol]:pl-5 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:border [&_pre]:border-line [&_pre]:bg-bg [&_pre]:p-[.6rem] [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_strong]:font-semibold [&_strong]:text-bright [&_ul]:list-disc [&_ul]:pl-5 [&>*+*]:mt-[.55rem]" set:html={html} />
+    {done && (
+      <footer class:list={['mt-[.3rem] flex items-center justify-end gap-2 text-[.68rem] tabular-nums', user ? 'opacity-60' : 'text-muted']}>
+        {stopped && <span class="mr-auto rounded-full bg-warm/18 px-[.45rem] py-px font-semibold text-warm">stopped</span>}
+        {!user && (
+          <button type="button" class="group/copy cursor-pointer rounded-md px-[.35rem] py-px text-muted hover:bg-bg hover:text-bright" data-on:click={copy}>
+            <span class="group-data-copied/copy:hidden">Copy</span><span class="hidden text-good group-data-copied/copy:inline" aria-live="polite">Copied ✓</span>
+          </button>
+        )}
+        <time>{time}</time>
+      </footer>
+    )}
   </div>
 </li>

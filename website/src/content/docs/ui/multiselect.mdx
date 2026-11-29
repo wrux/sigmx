@@ -1,0 +1,85 @@
+---
+title: "Multiselect"
+description: "Choose several options from a dropdown of checkboxes, shown as removable chips, with every value submitted with the form."
+category: "Forms"
+sidebar: { order: 2 }
+---
+
+import UiExample from '../../../components/ui/UiExample.astro'
+import Multiselect from '../../../components/ui/multiselect/Multiselect.astro'
+import astro from '../../../components/ui/multiselect/Multiselect.astro?raw'
+import twig from '../../../components/ui/multiselect/multiselect.html.twig?raw'
+
+A dropdown for several choices. The panel holds real checkboxes, all sharing one `name`, so every chosen value submits with the form (`toppings=basil&toppings=olives`; name the field `toppings[]` for PHP). The field shows each choice as a chip with its own remove button, switches to a count such as "4 selected" once there are more than `max`, and has a button that clears them all.
+
+The registry's disclosure plugin opens and closes the panel and, with its `arrows` option, gives it the keyboard control of a menu. Without `close-on-change` the panel stays open while you tick several boxes. `data-bind` ties the checkboxes to one browser-only array, `_<id>.values`, and the chips, the count and the clear button all read from it.
+
+<UiExample
+  name="multiselect"
+  component={Multiselect}
+  props={{
+    id: 'toppings',
+    name: 'toppings',
+    label: 'Toppings',
+    value: ['basil', 'olives'],
+    options: [
+      { value: 'mozzarella', label: 'Mozzarella' },
+      { value: 'basil', label: 'Basil' },
+      { value: 'olives', label: 'Olives' },
+      { value: 'mushrooms', label: 'Mushrooms' },
+      { value: 'peppers', label: 'Peppers' },
+      { value: 'anchovies', label: 'Anchovies' },
+    ],
+  }}
+  astro={astro}
+  astroPath="src/components/ui/multiselect/Multiselect.astro"
+  twig={twig}
+  twigPath="src/components/ui/multiselect/multiselect.html.twig"
+/>
+
+## Props
+
+| prop | | |
+|---|---|---|
+| `id` | required | prefix for the element ids, and the signal `_<id>` (dashes become underscores); give each instance its own |
+| `name` | required | the field name every chosen value submits under |
+| `label` | required | the visible label; it names the field's button and the group of checkboxes |
+| `options` | required | `{ value, label }` for each choice, in order |
+| `value` | `[]` | the values chosen at first |
+| `placeholder` | `Choose…` | the field's text while nothing is chosen |
+| `max` | `3` | the most chips to show; beyond it the field shows a count |
+
+## Keyboard
+
+| key | |
+|---|---|
+| <kbd>Enter</kbd> or <kbd>Space</kbd> on the field | opens or closes the panel |
+| <kbd>↓</kbd> on the field | opens the panel with focus on the first chosen option, or the first option |
+| <kbd>↑</kbd> on the field | opens the panel with focus on the last option |
+| <kbd>↓</kbd> and <kbd>↑</kbd> in the panel | move between options, wrapping at the ends |
+| <kbd>Home</kbd> and <kbd>End</kbd> | jump to the first and last option |
+| <kbd>Enter</kbd> or <kbd>Space</kbd> on an option | ticks or unticks it; the panel stays open |
+| <kbd>Escape</kbd> | closes the panel and returns focus to the field |
+| <kbd>Tab</kbd> from the field | moves to each chip's remove button, then to **Clear all** |
+| <kbd>Enter</kbd> or <kbd>Space</kbd> on a remove button | drops that choice, or all of them, and returns focus to the field |
+| <kbd>Tab</kbd> in the panel | leaves the panel and closes it |
+
+A click anywhere on the field opens it, a click outside closes it, and the chips' remove buttons work without opening the panel.
+
+## How it is built
+
+The field is a box holding the chips, the count, the clear button and a chevron. The disclosure's trigger is a button stretched over the whole box (`absolute inset-0`), so the box opens wherever it is clicked; the chips sit above it with `pointer-events-none`, and only their remove buttons take clicks back with `pointer-events-auto`. A button cannot contain other buttons, which is why the trigger is a layer under the chips rather than their parent. Its accessible name is the label plus a visually hidden count, so a screen reader hears "Toppings, 2 selected".
+
+The root declares `_<id>.values` from whichever boxes the server ticked, read with `el.querySelectorAll(':checked')`, and every checkbox carries `data-bind="_<id>.values"`, which for checkboxes sharing an array adds or drops the box's own value. Removing a chip or clearing the lot writes the array, and `data-bind` unticks the boxes to match, so the form and the chips never disagree.
+
+There is one chip per option in the markup, each shown with `data-show` when its `data-value` is in the array. The chip reads its value from its own attribute (`el.dataset.value`) rather than from a string written into the expression, so a value never has to be escaped as JavaScript. Each piece that can start hidden also carries `style="display:none"` from the server, so nothing flashes before sigmx starts.
+
+## With the server
+
+The checkboxes are ordinary form fields, so a plain form post, or `@post(url, { contentType: 'form' })`, sends every chosen value. To refresh results as the choice changes, as a filter would, listen on the panel. With the multiselect inside a form, `contentType: 'form'` puts the form's fields in the query string of a `@get`:
+
+```html
+<div id="toppings-panel" … data-on:change__debounce.300ms="@get('/pizzas', { contentType: 'form' })">
+```
+
+The debounce waits until the ticking stops, so several quick choices make one request.

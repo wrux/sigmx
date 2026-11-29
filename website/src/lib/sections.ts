@@ -87,7 +87,14 @@ export const sections: Section[] = [
     id: 'ui',
     label: 'UI',
     blurb: 'Interface components built from HTML, CSS and sigmx attributes.',
-    groups: [{ label: '', dir: 'ui' }],
+    groups: [
+      { label: '', dir: 'ui' },
+      {
+        label: 'Components',
+        dir: 'ui',
+        categories: ['Overlays', 'Forms', 'Navigation', 'Feedback'],
+      },
+    ],
   },
   {
     id: 'examples',

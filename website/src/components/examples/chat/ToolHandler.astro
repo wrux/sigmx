@@ -1,16 +1,46 @@
-<!-- A custom server-event handler: the endpoint emits `event: sigmx-tool` and this renders a card. -->
+<!-- A custom server-event handler: the endpoint emits `event: sigmx-tool` twice per tool call, first
+     with `status running` and then with the result, and this creates or updates the card by its id.
+     Every value goes in through textContent, so nothing the server sends is parsed as markup. -->
 <script>
   import { handler } from 'sigmx'
-  const icons: Record<string, string> = { clock: '🕒', weather: '🌦️' }
+  const card = (id: string) => {
+    const li = document.createElement('li')
+    li.id = id
+    li.className = 'ml-9 w-[min(18rem,80%)] animate-msg-in'
+    li.setAttribute('data-scroll-into-view__smooth__vnearest', '')
+    li.innerHTML = `<div class="overflow-hidden rounded-xl border border-line bg-bg">
+      <div class="flex items-center gap-2 border-b border-line bg-raised/60 px-3 py-[.45rem] text-[.72rem]">
+        <span data-icon aria-hidden="true"></span>
+        <span class="font-mono text-soft">tool · <b data-name class="font-semibold text-bright"></b></span>
+        <span data-status class="ml-auto inline-flex items-center gap-[.35rem] rounded-full px-[.45rem] py-px font-semibold"></span>
+      </div>
+      <div data-body class="px-3 py-[.55rem]">
+        <b data-result class="block text-[1.35rem] leading-tight tabular-nums"></b>
+        <small data-detail class="block text-[.75rem] text-muted"></small>
+      </div>
+    </div>`
+    return li
+  }
   const tool = handler({
     name: 'tool',
-    handle(_runtime, { name, result, after }) {
-      const card = document.createElement('li')
-      card.className = 'flex max-w-[90%] animate-msg-in items-end gap-2'
-      card.innerHTML = `<span class="text-[1.2rem]">${icons[name] ?? '🔧'}</span><div class="relative rounded-2xl border border-dashed border-accent bg-transparent px-[.8rem] pt-[.55rem] pb-[.35rem] font-mono text-[.82rem] [&_p]:m-0 [&_p]:leading-[1.45]"><span class="block text-[.65rem] tracking-[.08em] text-muted uppercase">tool call · ${name}</span><p>${result}</p></div>`
-      card.setAttribute('data-scroll-into-view__smooth__vnearest', '')
-      const anchor = after && document.getElementById(after)
-      anchor ? anchor.after(card) : document.getElementById('chat-log')?.append(card)
+    handle(_runtime, { id, name, icon, status, ms, result, detail, after }) {
+      let li = document.getElementById(id)
+      if (!li) {
+        li = card(id)
+        const anchor = after && document.getElementById(after)
+        anchor ? anchor.after(li) : document.getElementById('chat-log')?.append(li)
+      }
+      const $ = (k: string) => li.querySelector(`[data-${k}]`) as HTMLElement
+      $('icon').textContent = icon ?? '🔧'
+      $('name').textContent = name ?? ''
+      const done = status === 'done'
+      const badge = $('status')
+      badge.className = `ml-auto inline-flex items-center gap-[.35rem] rounded-full px-[.45rem] py-px font-semibold ${done ? 'bg-good/16 text-good' : 'bg-accent-low text-accent'}`
+      badge.innerHTML = done ? '' : '<i class="size-[.55rem] animate-spin rounded-full border-2 border-current border-t-transparent"></i>'
+      badge.append(done ? `✓ ${ms} ms` : 'running')
+      $('body').hidden = !done
+      $('result').textContent = result ?? ''
+      $('detail').textContent = detail ?? ''
     },
   })
   ;(window as any).sigmx.use(tool)

@@ -156,6 +156,8 @@
   --tw-prose-code: var(--color-bright);
   --tw-prose-pre-code: var(--color-ink);
   --tw-prose-pre-bg: var(--color-panel);
+  --tw-prose-kbd: var(--color-bright);
+  --tw-prose-kbd-shadows: 246 245 235;
   --tw-prose-th-borders: var(--color-line-strong);
   --tw-prose-td-borders: var(--color-line);
 }

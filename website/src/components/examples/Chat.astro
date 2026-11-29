@@ -1,27 +1,35 @@
 ---
 import Avatar from './chat/Avatar.astro';
 import ToolHandler from './chat/ToolHandler.astro';
+import Welcome from './chat/Welcome.astro';
 ---
-<div class="ex grid h-[30rem] lg:h-auto lg:min-h-0 grid-rows-[auto_minmax(0,1fr)_auto_auto_auto] bg-bg" data-signals="{ draft: '', thinking: false, turn: 0, words: 0, chatId: '' }" data-init="$chatId = crypto.randomUUID()" data-persist:chat-draft="{ include: /^draft$/ }">
+<div class="ex grid h-[34rem] lg:h-auto lg:min-h-0 grid-rows-[auto_minmax(0,1fr)_auto_auto_auto] bg-bg" data-signals="{ draft: '', thinking: false, turn: 0, words: 0, chatId: '' }" data-init="$chatId = crypto.randomUUID()" data-persist:chat-draft="{ include: /^draft$/ }">
   <header class="flex items-center gap-[.7rem] border-b border-line px-4 py-[.7rem]">
     <Avatar size="size-[2.4rem]" />
-    <div><b class="block text-[.95rem]">sigmx agent</b><small class="muted flex items-center gap-[.4rem] text-[.75rem]"><span class="pulse"></span> <span data-text="$thinking ? 'typing…' : 'online · canned replies, real plumbing'"></span></small></div>
-    <span class="chip ml-auto" data-show="$words" data-text="$words + ' words'"></span>
+    <div class="min-w-0"><b class="block text-[.95rem]">sigmx agent</b><small class="muted flex items-center gap-[.4rem] text-[.75rem]"><span class="size-1.5 rounded-full" data-class="{ 'bg-good': !$thinking, 'bg-warm': $thinking }"></span> <span data-text="$thinking ? 'typing…' : 'online'"></span></small></div>
+    <div class="ml-auto flex items-center gap-2">
+    <span class="chip" data-show="$words" data-text="$words + ' words'"></span>
+    <button class="btn ghost h-9 px-3 text-[.8rem]" type="button" title="Start a new conversation" data-attr:disabled="!$turn" data-on:click="@post('/api/chat/reset')">
+      <span aria-hidden="true">＋</span> New chat
+    </button>
+    </div>
   </header>
-  <ul id="chat-log" class="m-0 grid list-none content-start gap-[.7rem] overflow-auto bg-[radial-gradient(circle_at_100%_0,var(--color-accent-low),transparent_45%)] p-4">
-    <li class="flex max-w-[82%] animate-msg-in items-end gap-2"><Avatar /><div class="relative rounded-2xl rounded-bl-[4px] border border-line bg-raised px-[.8rem] pt-[.55rem] pb-[.35rem] [&_p]:m-0 [&_p]:leading-[1.45]"><p>Hi! Ask me anything. Try <em>what time is it</em>, <em>weather</em>, or <em>how does this work</em>.</p></div></li>
+  <ul id="chat-log" class="m-0 grid list-none content-start gap-[.8rem] overflow-auto bg-[radial-gradient(circle_at_100%_0,var(--color-accent-low),transparent_45%)] p-4"
+      aria-live="polite" data-attr:aria-busy="$thinking">
+    <Welcome />
   </ul>
-  <div class="flex gap-[.3rem] px-4 pb-[.4rem]" data-show="$thinking" style="display:none">
+  <div class="flex items-center gap-[.3rem] px-4 pb-[.4rem]" data-show="$thinking" style="display:none" aria-hidden="true">
     <span class="size-2 animate-dot rounded-full bg-muted"></span>
     <span class="size-2 animate-dot rounded-full bg-muted [animation-delay:.15s]"></span>
     <span class="size-2 animate-dot rounded-full bg-muted [animation-delay:.3s]"></span>
   </div>
-  <form class="flex items-end gap-2 border-t border-line px-4 py-3" data-on:submit="@post('/api/chat')" data-indicator:sending>
-    <textarea class="field min-h-10 resize-none rounded-[18px]" data-bind:draft rows="1" placeholder="Message… (Enter to send, Shift+Enter for a new line)" required
-      data-on:keydown="evt.key === 'Enter' && !evt.shiftKey && (evt.preventDefault(), el.form.requestSubmit())"></textarea>
-    <button class="btn round size-12.5 shrink-0" title="Send" data-attr:disabled="$thinking || !$draft.trim()" data-show="!$thinking">↑</button>
-    <button class="btn round size-12.5 shrink-0 bg-bad text-white" type="button" title="Stop" data-show="$thinking" style="display:none" data-on:click="@post('/api/chat/stop')">■</button>
+  <form class="flex items-end gap-2 border-t border-line px-4 py-3" data-on:submit="@post('/api/chat')">
+    <label for="chat-draft" class="sr-only">Message</label>
+    <textarea id="chat-draft" class="field max-h-32 min-h-10 resize-none rounded-[18px] [field-sizing:content]" data-bind:draft rows="1" placeholder="Message… (Enter to send, Shift+Enter for a new line)" required maxlength="2000"
+      data-on:keydown="evt.key === 'Enter' && !evt.shiftKey && (evt.preventDefault(), $thinking || el.form.requestSubmit())"></textarea>
+    <button class="btn round size-12.5 shrink-0" aria-label="Send" title="Send" data-attr:disabled="$thinking || !$draft.trim()" data-show="!$thinking">↑</button>
+    <button class="btn round size-12.5 shrink-0 bg-bad text-white" type="button" aria-label="Stop" title="Stop" data-show="$thinking" style="display:none" data-on:click="@post('/api/chat/stop')">■</button>
   </form>
-  <p class="muted mx-4 -mt-1.5 mb-2.5 min-h-[1em] text-[.75rem]" data-show="$draft.length > 0" data-text="$draft.length + ' characters · draft saved locally'"></p>
+  <p class="muted mx-4 -mt-1.5 mb-2.5 min-h-[1em] text-[.75rem]" data-show="$draft.length > 0" data-text="$draft.length + ' / 2000 characters · draft saved locally'"></p>
 </div>
 <ToolHandler />

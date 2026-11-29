@@ -1,0 +1,68 @@
+---
+title: "Accordion"
+description: "Stacked sections that open and close, built on native details and summary, with one-open-at-a-time from the name attribute and a CSS height animation."
+category: "Navigation"
+sidebar: { order: 2 }
+---
+
+import UiExample from '../../../components/ui/UiExample.astro'
+import Accordion from '../../../components/ui/accordion/Accordion.astro'
+import astro from '../../../components/ui/accordion/Accordion.astro?raw'
+import twig from '../../../components/ui/accordion/accordion.html.twig?raw'
+
+export const items = [
+  {
+    title: 'Can I cancel at any time?',
+    content: '<p>Yes. Cancel from the billing page and the plan runs to the end of the period you paid for. Nothing renews after that.</p>',
+    open: true,
+  },
+  {
+    title: 'Do you offer refunds?',
+    content: '<p>Within 14 days of a charge, for any reason. Write to us from the address on the account and we refund the full amount.</p>',
+  },
+  {
+    title: 'Can I move my data out?',
+    content: '<p>Every project exports as a folder of Markdown files and a JSON manifest, from <b class="font-medium text-soft">Settings → Export</b>. The export includes drafts and history.</p>',
+  },
+  {
+    title: 'Is there a plan for teams?',
+    content: '<p>Teams share projects and billing, with roles for editors and reviewers. It is priced per seat, with the first three free.</p>',
+  },
+]
+
+Sections that open and close, each one a native `<details>` element. The browser does the work: <kbd>Enter</kbd> and <kbd>Space</kbd> toggle a section, screen readers announce it as expanded or collapsed, find-in-page opens a section that holds a match, and it all works before any script loads. So this component needs no sigmx at all; it is here because almost every interface needs one, and it is the right tool more often than a scripted version.
+
+<UiExample
+  name="accordion"
+  component={Accordion}
+  props={{ id: 'faq', items, exclusive: true }}
+  astro={astro}
+  astroPath="src/components/ui/accordion/Accordion.astro"
+  twig={twig}
+  twigPath="src/components/ui/accordion/accordion.html.twig"
+/>
+
+## Props
+
+| prop | | |
+|---|---|---|
+| `id` | required | the wrapper's id; with `exclusive` it is also the sections' shared `name` |
+| `items` | required | `{ title, content, open }` for each section; `content` is markup, `open` starts it expanded |
+| `exclusive` | `false` | only one section open at a time: opening one closes the others |
+
+## Keyboard
+
+| key | |
+|---|---|
+| <kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd> | moves between the section headers, and into the content of an open section |
+| <kbd>Enter</kbd> or <kbd>Space</kbd> on a header | opens or closes its section; with `exclusive`, opening one closes the one that was open |
+
+## One open at a time
+
+`<details>` elements that share a `name` form a group: the browser keeps at most one of them open, the way radio buttons share a name. `exclusive` sets `name` to the component's `id`, so two accordions on a page stay independent. Leave it off and every section opens and closes on its own.
+
+## The animation
+
+The height animates in CSS, with no script: `interpolate-size: allow-keywords` lets `height` transition to `auto`, and the `::details-content` pseudo-element (Tailwind's `details-content:` variant) is the part that grows. `transition-behavior: allow-discrete` keeps the content visible until the closing transition ends. Browsers without these features open and close the section instantly, which is the same accordion without the motion, and `prefers-reduced-motion` turns it off.
+
+If you need sections driven by a signal instead (opened by the server, or by something elsewhere on the page), use buttons with [`data-collapse`](/plugins/directives/collapse/), whose page shows an accordion built that way. You then take on `aria-expanded` and `aria-controls` yourself, which `<details>` gives you for free.

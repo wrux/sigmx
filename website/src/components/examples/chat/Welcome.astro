@@ -1,0 +1,29 @@
+---
+// The opening message and the suggested prompts. The page renders it, and the reset endpoint renders
+// it again into the emptied log. The suggestions show only while the conversation is empty ($turn is
+// 0); each one fills the draft and posts it, exactly as typing it would.
+import Avatar from './Avatar.astro';
+const suggestions = [
+  { icon: '🕒', text: 'What time is it?' },
+  { icon: '🌦️', text: 'What is the weather in Bristol?' },
+  { icon: '⚙️', text: 'How does this chat work?' },
+  { icon: '📦', text: 'How big is sigmx?' },
+];
+const js = (s: string) => `'${s.replace(/'/g, "\\'")}'`;
+---
+<li id="chat-welcome" class="grid animate-msg-in gap-3">
+  <div class="flex max-w-[86%] items-end gap-2">
+    <Avatar />
+    <div class="rounded-2xl rounded-bl-[4px] border border-line bg-raised px-[.8rem] py-[.55rem] leading-[1.45]">
+      <p class="m-0">Hi! I am a demo agent with canned replies, but the plumbing is real: streaming, tool calls, a stop button. Ask me something, or pick a suggestion.</p>
+    </div>
+  </div>
+  <div class="ml-9 grid grid-cols-2 gap-2 max-[26rem]:grid-cols-1" data-show="!$turn">
+    {suggestions.map((s) => (
+      <button type="button" class="flex cursor-pointer items-center gap-2 rounded-xl border border-line bg-bg px-3 py-2 text-left text-[.82rem] text-soft transition hover:enabled:border-accent hover:enabled:text-bright disabled:cursor-wait disabled:opacity-50"
+              data-attr:disabled="$thinking" data-on:click={`$draft = ${js(s.text)}; @post('/api/chat')`}>
+        <span aria-hidden="true">{s.icon}</span>{s.text}
+      </button>
+    ))}
+  </div>
+</li>

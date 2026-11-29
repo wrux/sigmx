@@ -1,0 +1,56 @@
+{#
+  Tabs: one panel at a time, chosen from a tab list. Arrow keys move between tabs and select as
+  they go; Home and End jump to the ends. Panels stay in the DOM, so their content keeps its state.
+
+  {% include 'components/tabs.html.twig' with {
+    id: 'project',
+    label: 'Project',
+    tabs: [
+      { label: 'Overview', content: '<p>…</p>' },
+      { label: 'Activity', content: '<p>…</p>' },
+    ],
+  } %}
+
+  `content` is markup and is printed unescaped; escape anything that came from a user.
+#}
+{% set selected = selected|default(0) %}
+{% set signal = '$_tabs_' ~ id|replace({'-': '_'}) %}
+
+<div id="{{ id }}" data-signals="{ {{ signal|slice(1) }}: {{ selected }} }" class="w-full">
+  <div
+    role="tablist"
+    aria-label="{{ label }}"
+    data-on:keydown="const tabs = [...el.querySelectorAll('[role=tab]')], i = tabs.indexOf(evt.target), n = tabs.length, k = evt.key, j = k === 'ArrowRight' ? (i + 1) % n : k === 'ArrowLeft' ? (i + n - 1) % n : k === 'Home' ? 0 : k === 'End' ? n - 1 : -1; if (i >= 0 && j >= 0) { evt.preventDefault(); tabs[j].focus(); tabs[j].click() }"
+    class="flex gap-1 overflow-x-auto border-b border-line"
+  >
+    {% for tab in tabs %}
+      {% set i = loop.index0 %}
+      <button
+        type="button"
+        role="tab"
+        id="{{ id }}-tab-{{ i }}"
+        aria-controls="{{ id }}-panel-{{ i }}"
+        aria-selected="{{ i == selected ? 'true' : 'false' }}"
+        tabindex="{{ i == selected ? '0' : '-1' }}"
+        data-attr:aria-selected="String({{ signal }} === {{ i }})"
+        data-attr:tabindex="{{ signal }} === {{ i }} ? 0 : -1"
+        data-on:click="{{ signal }} = {{ i }}"
+        class="relative -mb-px shrink-0 cursor-pointer rounded-t-lg px-4 pt-2.5 pb-3 text-sm font-medium whitespace-nowrap text-muted transition-colors after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:scale-x-0 after:rounded-full after:bg-accent after:transition-transform after:duration-200 hover:text-soft focus-visible:bg-raised focus-visible:-outline-offset-2 aria-selected:text-bright aria-selected:after:scale-x-100 motion-reduce:after:transition-none"
+      >
+        {{ tab.label }}
+      </button>
+    {% endfor %}
+  </div>
+  {% for tab in tabs %}
+    {% set i = loop.index0 %}
+    <div
+      role="tabpanel"
+      id="{{ id }}-panel-{{ i }}"
+      aria-labelledby="{{ id }}-tab-{{ i }}"
+      tabindex="0"
+      data-show="{{ signal }} === {{ i }}"
+      {% if i != selected %}style="display:none"{% endif %}
+      class="rounded-b-lg px-1 pt-5 pb-1 text-sm leading-relaxed text-muted focus-visible:outline-offset-4"
+    >{{ tab.content|raw }}</div>
+  {% endfor %}
+</div>

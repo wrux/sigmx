@@ -1,0 +1,81 @@
+---
+title: "Select"
+description: "A styled single-choice dropdown that submits like a native select: a button showing the choice, a panel of radios, and full keyboard control."
+category: "Forms"
+sidebar: { order: 1 }
+---
+
+import UiExample from '../../../components/ui/UiExample.astro'
+import Select from '../../../components/ui/select/Select.astro'
+import astro from '../../../components/ui/select/Select.astro?raw'
+import twig from '../../../components/ui/select/select.html.twig?raw'
+
+A dropdown for one choice, for the places where a native `<select>` cannot be styled the way you want. The button shows the current choice and the panel holds a group of real radio inputs, so the value submits with the form, the browser restores it on back navigation, and it works the same before and after sigmx loads its behaviour.
+
+The registry's disclosure plugin does the opening and closing. Its `close-on-change` option closes the panel once a radio is picked and hands focus back to the button, and `arrows` gives the keyboard control of a menu. The only signal is `_<id>.label`, the text the button shows; the leading underscore keeps it out of requests.
+
+<UiExample
+  name="select"
+  component={Select}
+  props={{
+    id: 'sort',
+    name: 'sort',
+    label: 'Sort by',
+    value: 'newest',
+    options: [
+      { value: 'newest', label: 'Newest first' },
+      { value: 'oldest', label: 'Oldest first' },
+      { value: 'price-asc', label: 'Price, low to high' },
+      { value: 'price-desc', label: 'Price, high to low' },
+      { value: 'rating', label: 'Best rated' },
+    ],
+  }}
+  astro={astro}
+  astroPath="src/components/ui/select/Select.astro"
+  twig={twig}
+  twigPath="src/components/ui/select/select.html.twig"
+/>
+
+## Props
+
+| prop | | |
+|---|---|---|
+| `id` | required | prefix for the element ids, and the signal `_<id>` (dashes become underscores, so `sort-by` keeps its state in `$_sort_by`); give each instance its own |
+| `name` | required | the field name the chosen value submits under |
+| `label` | required | the visible label; it names both the button and the radio group |
+| `options` | required | `{ value, label }` for each choice, in order |
+| `value` | none | the value chosen at first; with none, the placeholder shows and nothing submits until a choice is made |
+| `placeholder` | `Choose…` | the button text while nothing is chosen |
+
+## Keyboard
+
+| key | |
+|---|---|
+| <kbd>Enter</kbd> or <kbd>Space</kbd> on the button | opens or closes the panel |
+| <kbd>↓</kbd> on the button | opens the panel with focus on the chosen option, or the first |
+| <kbd>↑</kbd> on the button | opens the panel with focus on the last option |
+| <kbd>↓</kbd> and <kbd>↑</kbd> in the panel | move between options, wrapping at the ends; focus moves without choosing |
+| <kbd>Home</kbd> and <kbd>End</kbd> | jump to the first and last option |
+| <kbd>Enter</kbd> or <kbd>Space</kbd> on an option | chooses it, closes the panel and returns focus to the button |
+| <kbd>Escape</kbd> | closes the panel without changing the choice and returns focus to the button |
+| <kbd>Tab</kbd> | leaves the panel and closes it |
+
+A click outside closes the panel too, and opening another dropdown closes this one.
+
+## How it is built
+
+The panel is a `role="radiogroup"` of radios that are visually hidden (`sr-only`) inside their labels, so each whole row is the click target. Each row styles itself from its own radio with `has-checked:` and `has-focus-visible:`, and the check mark is a `peer-checked:` sibling, so none of the styling needs a signal.
+
+The button's text is the one thing that does. The root declares `_<id>.label` from whichever radio the server checked, read from the DOM with `el.querySelector(':checked')`, and the panel's `data-on:change` copies the new radio's `data-label` into it. Reading labels from the markup rather than writing them into the expression means a label never has to be escaped as JavaScript.
+
+The disclosure plugin sets `data-open` on the panel, so the panel animates with `data-open:` and `starting:data-open:` variants and `transition-discrete`, which lets `display` change after the fade out finishes. The chevron turns with `group-aria-expanded:`.
+
+## With the server
+
+The value is an ordinary form field, so a form posted with `@post(url, { contentType: 'form' })`, or not handled by sigmx at all, sends `sort=price-asc`. To react to a choice right away, as a sort control above a list would, add a request to the panel's `data-on:change`:
+
+```html
+data-on:change="$_sort.label = evt.target.dataset.label; @get('/products?sort=' + evt.target.value)"
+```
+
+If the server re-renders the select, it checks the radio that is now chosen and writes its label into the button, exactly as on the first render.

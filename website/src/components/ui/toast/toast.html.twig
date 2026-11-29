@@ -1,0 +1,70 @@
+{#
+  Toasts: short notifications stacked in the bottom-right corner that fade away on their own. The
+  region listens for an event named after its id, so anything can raise one:
+
+    <button data-on:click="@dispatch('toasts', { title: 'Saved', tone: 'good' })">Save</button>
+
+  Put the region in your layout, once:
+
+  {% include 'components/toast.html.twig' with { id: 'toasts' } %}
+#}
+{% set duration = duration|default(6000) %}
+{% set buttons = buttons|default([]) %}
+{# Escapes a string for a single-quoted JavaScript literal. #}
+{% set esc = { '\\': '\\\\', "'": "\\'" } %}
+{% set show = "const d = evt.detail ?? {}; const t = el.querySelector('template').content.firstElementChild.cloneNode(true); t.dataset.tone = d.tone ?? 'info'; t.querySelector('[data-toast-title]').textContent = d.title ?? ''; t.querySelector('[data-toast-message]').textContent = d.message ?? ''; el.querySelector('ol').append(t)" %}
+{% if buttons is not empty %}
+  <div class="flex flex-wrap justify-center gap-2">
+    {% for b in buttons %}
+      <button
+        type="button"
+        data-on:click="@dispatch('{{ id }}', { title: '{{ b.title|replace(esc) }}', message: '{{ b.message|default('')|replace(esc) }}', tone: '{{ b.tone|default('info') }}' })"
+        class="rounded-lg border border-line-strong bg-raised px-4 py-2 text-sm font-medium text-soft transition-colors hover:border-faint hover:text-bright"
+      >
+        {{ b.label }}
+      </button>
+    {% endfor %}
+  </div>
+{% endif %}
+
+<section
+  id="{{ id }}"
+  aria-label="Notifications"
+  data-on:{{ id }}__window="{{ show }}"
+  data-on:keydown__window="evt.altKey && evt.code == 'KeyT' && el.querySelector('li:last-child button')?.focus()"
+  class="pointer-events-none fixed right-4 bottom-4 z-50 w-[min(22rem,calc(100vw-2rem))]"
+>
+  <ol class="flex flex-col gap-2"></ol>
+  <template>
+    <li
+      data-tone="info"
+      data-remove-me="{{ duration }}ms"
+      data-init="@announce(el.querySelector('[data-toast-text]').innerText.split('\n').filter(Boolean).join('. '), el.dataset.tone == 'bad' ? 'assertive' : 'polite')"
+      data-on:keydown="evt.key == 'Escape' && el.querySelector('button').click()"
+      style="--life: {{ duration }}ms"
+      class="group pointer-events-auto relative flex items-start gap-3 overflow-hidden rounded-xl border border-line-strong bg-raised p-4 pr-3 shadow-card [filter:opacity(0)] [transition:opacity_300ms,translate_300ms_ease-out,filter_300ms_calc(var(--life)_-_300ms)] starting:translate-y-3 starting:opacity-0 starting:[filter:opacity(1)] motion-reduce:[filter:none] motion-reduce:transition-none"
+    >
+      <span class="grid size-8 shrink-0 place-items-center rounded-full bg-accent/15 text-accent group-data-[tone=bad]:bg-bad/15 group-data-[tone=bad]:text-bad group-data-[tone=good]:bg-good/15 group-data-[tone=good]:text-good" aria-hidden="true">
+        <svg class="size-4 group-data-[tone=bad]:hidden group-data-[tone=good]:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round"><path d="M12 11v5m0-8h.01"/></svg>
+        <svg class="hidden size-4 group-data-[tone=good]:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+        <svg class="hidden size-4 group-data-[tone=bad]:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round"><path d="M12 7v6m0 4h.01"/></svg>
+      </span>
+      <div data-toast-text class="min-w-0 flex-1 pt-1">
+        <p data-toast-title class="text-sm font-semibold text-bright"></p>
+        <p data-toast-message class="mt-0.5 text-sm leading-snug text-muted empty:hidden"></p>
+      </div>
+      <button
+        type="button"
+        aria-label="Dismiss"
+        data-on:click="const li = el.closest('li'); (li.previousElementSibling ?? li.nextElementSibling)?.querySelector('button')?.focus(); li.remove()"
+        class="grid size-7 shrink-0 place-items-center rounded-md text-faint transition-colors hover:bg-panel hover:text-bright"
+      >
+        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+      <span
+        aria-hidden="true"
+        class="absolute inset-x-0 bottom-0 h-0.5 origin-left scale-x-0 bg-accent/60 [transition:scale_var(--life)_linear] group-data-[tone=bad]:bg-bad/60 group-data-[tone=good]:bg-good/60 starting:scale-x-100 motion-reduce:hidden"
+      ></span>
+    </li>
+  </template>
+</section>

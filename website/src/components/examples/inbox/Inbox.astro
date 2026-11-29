@@ -1,0 +1,176 @@
+---
+// Inbox: a mail client where every action is a request and every answer is HTML to morph in.
+// The page renders the seed; from then on the server owns the mailbox (one per visitor, picked by
+// `inboxId`) and the browser only keeps what is purely visual: the keyboard cursor (real focus),
+// the help panel, the loading flags. Shortcuts are heard on this element, so they work while focus
+// is inside the app and never while typing in the search box.
+import { list, seedBox, unreadCounts } from '../../../data/inbox';
+import Folders from './Folders.astro';
+import MessageList from './MessageList.astro';
+import Reader from './Reader.astro';
+
+const box = seedBox();
+const rows = list(box, 'inbox', '');
+const counts = unreadCounts(box);
+const signals = `{ inboxId: '', folder: 'inbox', q: '', sel: [], open: '', _total: ${rows.length}, _unread: ${counts.inbox}, _help: false }`;
+
+const KEYS: [string[], string][] = [
+  [['j', 'k'], 'Next / previous'],
+  [['o', '↵'], 'Open'],
+  [['e'], 'Archive'],
+  [['s'], 'Star'],
+  [['x'], 'Select'],
+  [['z'], 'Undo'],
+  [['Esc'], 'Clear selection'],
+  [['?'], 'Show shortcuts'],
+];
+const kbd = 'inline-grid min-w-5 place-items-center rounded border border-line-strong bg-bg px-1 font-mono text-[.7rem] leading-[1.15rem] text-soft';
+---
+<div
+  id="inbox-app"
+  tabindex="-1"
+  class="ex @container relative flex h-[43.75rem] max-h-[43.75rem] min-h-0 flex-col overflow-hidden bg-bg text-[.875rem] outline-none focus-visible:outline-none"
+  data-signals={signals}
+  data-init="$inboxId = $inboxId || crypto.randomUUID()"
+  data-indicator:_busy
+  data-on:keydown="
+    const t = evt.target, k = evt.key;
+    const rows = [...el.querySelectorAll('#inbox-list [data-row]')];
+    const here = t.closest?.('#inbox-list li')?.querySelector('[data-row]') ?? el.querySelector('#inbox-list [aria-current]');
+    const row = here?.closest('li');
+    const i = rows.indexOf(here);
+    const go = (r) => { if (r) { r.focus({ preventScroll: true }); r.scrollIntoView({ block: 'nearest' }); evt.preventDefault() } };
+    if (evt.metaKey || evt.ctrlKey || evt.altKey || t.matches('input:not([type=checkbox]), textarea, select')) {}
+    else if (k === 'j' || k === 'ArrowDown') go(rows[i + 1] ?? rows[i]);
+    else if (k === 'k' || k === 'ArrowUp') go(rows[i - 1] ?? rows[0]);
+    else if (k === 'o' || (k === 'Enter' && !t.closest('button, a, input'))) here?.click();
+    else if (k === 'e') $sel.length ? el.querySelector('[data-bulk-archive]').click() : row?.querySelector('[data-archive]').click();
+    else if (k === 's') row?.querySelector('[data-star]').click();
+    else if (k === 'x') row?.querySelector('input[type=checkbox]').click();
+    else if (k === 'z') el.querySelector('[data-undo]')?.click();
+    else if (k === '?') $_help = !$_help;
+    else if (k === 'Escape') $_help ? ($_help = false) : ($sel = []);
+  "
+>
+  <!-- A thin bar along the top edge while any request from the app is in flight. -->
+  <div class="absolute inset-x-0 top-0 z-40 h-0.5 overflow-hidden" data-show="$_busy" style="display:none" aria-hidden="true">
+    <i class="block h-full w-1/3 animate-progress bg-accent"></i>
+  </div>
+
+  <div class="grid min-h-0 flex-1 grid-cols-[3.5rem_minmax(0,1fr)] @2xl:grid-cols-[3.5rem_minmax(16rem,19rem)_minmax(0,1fr)] @3xl:grid-cols-[11.5rem_minmax(17rem,21rem)_minmax(0,1fr)] @5xl:grid-cols-[12.5rem_minmax(19rem,24rem)_minmax(0,1fr)]">
+    <!-- Folders -->
+    <aside class="flex min-h-0 flex-col gap-4 border-r border-line bg-panel px-2 py-3" aria-label="Mailbox">
+      <div class="flex items-center gap-2.5 px-1 @max-3xl:justify-center @max-3xl:px-0">
+        <span class="grid size-8 shrink-0 place-items-center rounded-full bg-accent text-[.72rem] font-bold text-on-accent" aria-hidden="true">RH</span>
+        <div class="min-w-0 leading-tight @max-3xl:sr-only">
+          <p class="truncate text-[.85rem] font-semibold text-bright">Robin Hale</p>
+          <p class="truncate text-[.72rem] text-muted">robin@fieldnotes.studio</p>
+        </div>
+      </div>
+      <Folders folder="inbox" counts={counts} />
+      <p class="mt-auto px-2 text-[.72rem] leading-relaxed text-faint @max-3xl:hidden">Click into the app, then press <kbd class={kbd}>?</kbd> for shortcuts.</p>
+    </aside>
+
+    <!-- List -->
+    <section class="relative flex min-h-0 min-w-0 flex-col border-line @2xl:border-r" aria-label="Messages">
+      <header class="grid gap-2 border-b border-line px-2 pt-2.5 pb-2">
+        <label class="mx-0.5 flex h-9 items-center gap-2 rounded-lg border border-line bg-raised px-2.5 text-muted transition-colors focus-within:border-accent/60 focus-within:text-soft" data-indicator:_searching>
+          <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+          <input
+            data-search
+            type="search"
+            aria-label="Search mail"
+            placeholder="Search Inbox"
+            autocomplete="off"
+            class="h-full min-w-0 flex-1 bg-transparent text-[.85rem] text-bright placeholder:text-faint focus:outline-none focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden"
+            data-bind:q
+            data-attr:placeholder="'Search ' + { inbox: 'Inbox', starred: 'Starred', sent: 'Sent', archive: 'Archive' }[$folder]"
+            data-on:input__debounce.250ms="@get('/api/inbox')"
+            data-on:keydown="
+              if (evt.key === 'Enter' || evt.key === 'ArrowDown') { evt.preventDefault(); el.closest('#inbox-app').querySelector('#inbox-list [data-row]')?.focus() }
+              else if (evt.key === 'Escape') { evt.preventDefault(); el.value ? ($q = '', @get('/api/inbox')) : el.closest('#inbox-app').focus() }
+            "
+          />
+          <span class="size-3.5 shrink-0 animate-spin rounded-full border-2 border-line-strong border-t-accent" data-show="$_searching" style="display:none" aria-hidden="true"></span>
+        </label>
+
+        <div class="flex h-8 items-center gap-2">
+          <input
+            type="checkbox"
+            aria-label="Select all"
+            class="ml-0 size-3.5 shrink-0 cursor-pointer accent-accent"
+            data-effect="el.checked = $_total > 0 && $sel.length >= $_total; el.indeterminate = $sel.length > 0 && $sel.length < $_total"
+            data-on:change="$sel = el.checked ? [...document.querySelectorAll('#inbox-list [data-id]')].map((r) => r.dataset.id) : []"
+          />
+          <p class="ml-1 min-w-0 flex-1 truncate text-[.8rem] text-muted" data-show="!$sel.length">
+            <b class="font-semibold text-bright" data-text="{ inbox: 'Inbox', starred: 'Starred', sent: 'Sent', archive: 'Archive' }[$folder]">Inbox</b>
+            <span class="num" data-text="' · ' + $_total + ($_total === 1 ? ' conversation' : ' conversations') + ($_unread ? ', ' + $_unread + ' unread' : '')"></span>
+          </p>
+          <div class="ml-1 flex min-w-0 flex-1 items-center gap-1" data-show="$sel.length" style="display:none">
+            <span class="num mr-auto truncate text-[.8rem] font-semibold text-accent-high" data-text="$sel.length + ' selected'"></span>
+            <button
+              type="button"
+              data-bulk-archive
+              class="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border border-line-strong px-2 text-[.78rem] font-semibold text-bright transition-colors hover:border-faint hover:bg-raised"
+              data-on:click="@post('/api/inbox/archive').then(() => document.getElementById('inbox-app').focus())"
+            >
+              <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v4H3zM5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4" /></svg>
+              <span data-text="$folder === 'archive' ? 'Move to Inbox' : 'Archive'">Archive</span>
+            </button>
+            <button
+              type="button"
+              class="inline-flex h-7 cursor-pointer items-center rounded-md border border-line-strong px-2 text-[.78rem] font-semibold text-bright transition-colors hover:border-faint hover:bg-raised"
+              data-on:click="@post('/api/inbox/read')"
+            >
+              Mark read
+            </button>
+          </div>
+
+          <!-- Keyboard shortcuts -->
+          <div class="relative" data-on:click__outside="$_help = false">
+            <button
+              type="button"
+              aria-label="Keyboard shortcuts"
+              aria-controls="inbox-help"
+              data-attr:aria-expanded="$_help ? 'true' : 'false'"
+              data-on:click="$_help = !$_help"
+              class="grid size-7 cursor-pointer place-items-center rounded-full border border-line-strong font-mono text-[.75rem] font-bold text-muted transition-colors hover:border-faint hover:text-bright aria-expanded:border-accent aria-expanded:text-accent"
+            >?</button>
+            <div
+              id="inbox-help"
+              data-show="$_help"
+              style="display:none"
+              class="absolute top-full right-0 z-40 mt-2 w-60 rounded-xl border border-line-strong bg-raised p-3 shadow-card"
+            >
+              <p class="mb-2 text-[.72rem] font-semibold tracking-[.08em] text-muted uppercase">Keyboard shortcuts</p>
+              <dl class="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1.5 text-[.8rem]">
+                {KEYS.map(([keys, what]) => (
+                  <>
+                    <dt class="flex gap-1">{keys.map((key) => <kbd class={kbd}>{key}</kbd>)}</dt>
+                    <dd class="text-soft">{what}</dd>
+                  </>
+                ))}
+              </dl>
+              <p class="mt-3 border-t border-line pt-2 text-[.72rem] leading-snug text-faint">Shortcuts work while focus is in the app and are ignored while you type in search.</p>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="min-h-0 flex-1 overflow-auto overscroll-contain" data-attr:aria-busy="$_busy ? 'true' : 'false'">
+        <MessageList rows={rows} folder="inbox" q="" sel={[]} open="" />
+      </div>
+    </section>
+
+    <!-- Reading pane: a third column when there is room, otherwise over the list while a message is open. -->
+    <section
+      class="flex min-h-0 min-w-0 flex-col bg-panel/50 @max-2xl:absolute @max-2xl:inset-y-0 @max-2xl:right-0 @max-2xl:left-14 @max-2xl:z-20 @max-2xl:bg-bg"
+      data-class="{ '@max-2xl:hidden': !$open }"
+      aria-label="Reading pane"
+    >
+      <Reader unread={counts.inbox} />
+    </section>
+  </div>
+
+  <div id="inbox-toasts" role="status" aria-live="polite" class="pointer-events-none absolute inset-x-0 bottom-4 z-30 flex justify-center px-4"></div>
+</div>

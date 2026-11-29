@@ -1,0 +1,49 @@
+---
+// The confirmation, rendered by the endpoint once the payment step passes. Astro escapes every
+// value, so the name and address the visitor typed are safe to show back.
+import { countries, shipping } from '../../../data/checkout';
+
+interface Props {
+  number: string;
+  order: Record<string, any>;
+  lines: { key: string; name: string; emoji: string; tint: string; price: number; qty: number }[];
+  totals: { items: number; discount: number; delivery: number; total: number };
+  last4: string;
+}
+const { number, order, lines, totals, last4 } = Astro.props;
+const method = shipping[order.shipping as keyof typeof shipping] ?? shipping.standard;
+const eur = (n: number) => new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR' }).format(n);
+const arrives = new Date(Date.now() + method.days * 86_400_000).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+const first = String(order.name ?? '').trim().split(/\s+/)[0];
+---
+<div id="receipt" class="grid gap-4">
+  <div class="flex items-center gap-3">
+    <span class="grid size-11 shrink-0 place-items-center rounded-full bg-good/16 text-good" aria-hidden="true">
+      <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+    </span>
+    <div>
+      <h4 class="m-0 text-[1.15rem] font-bold" tabindex="-1" data-init="el.focus({ preventScroll: true })">Thank you, {first}. Your order is confirmed.</h4>
+      <p class="m-0 text-[.85rem] text-muted">Order <b class="font-mono text-bright">{number}</b> · a receipt is on its way to {order.email}</p>
+    </div>
+  </div>
+  <div class="grid gap-3 rounded-xl border border-line bg-raised/50 p-4 @xl:grid-cols-3">
+    <div><small class="block text-[.7rem] tracking-[.08em] text-muted uppercase">Arrives</small><b class="text-[.9rem]">{arrives}</b><small class="block text-muted">{method.label} delivery</small></div>
+    <div><small class="block text-[.7rem] tracking-[.08em] text-muted uppercase">Ship to</small><span class="text-[.9rem]">{order.name}<br />{order.street}, {order.city} {order.postcode}<br />{countries[order.country as keyof typeof countries]}</span></div>
+    <div><small class="block text-[.7rem] tracking-[.08em] text-muted uppercase">Paid with</small><span class="font-mono text-[.9rem]">•••• {last4}</span><small class="block text-muted">card details not stored</small></div>
+  </div>
+  <ul class="m-0 grid list-none gap-2 p-0">
+    {lines.map((l) => (
+      <li class="flex items-center gap-3 text-[.9rem]">
+        <span class:list={['grid size-9 place-items-center rounded-lg text-[1.1rem]', l.tint]} aria-hidden="true">{l.emoji}</span>
+        <span class="flex-1">{l.qty} × {l.name}</span>
+        <span class="tabular-nums">{eur(l.qty * l.price)}</span>
+      </li>
+    ))}
+  </ul>
+  <dl class="m-0 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 border-t border-line pt-3 text-[.88rem] tabular-nums">
+    <dt class="text-muted">Items</dt><dd class="m-0 text-right">{eur(totals.items)}</dd>
+    {totals.discount > 0 && <><dt class="text-muted">Discount</dt><dd class="m-0 text-right text-good">−{eur(totals.discount)}</dd></>}
+    <dt class="text-muted">Delivery</dt><dd class="m-0 text-right">{totals.delivery ? eur(totals.delivery) : 'Free'}</dd>
+    <dt class="mt-1 text-[1.05rem] font-bold">Paid</dt><dd class="m-0 mt-1 text-right text-[1.05rem] font-bold">{eur(totals.total)}</dd>
+  </dl>
+</div>

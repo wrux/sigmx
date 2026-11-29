@@ -1,7 +1,7 @@
 ---
 title: "Chat agent"
-description: "A streaming chat with a canned agent: morphed replies, tool cards, a stop button, and a persisted draft."
-sidebar: { order: 1 }
+description: "A streaming chat with a canned agent: formatted replies streamed word by word, tool cards, suggested prompts, stop, copy and a new-chat reset."
+sidebar: { order: 4 }
 ---
 
 import Workbench from '../../../components/Workbench.astro'
@@ -9,11 +9,16 @@ import Chat from '../../../components/examples/Chat.astro'
 import src from '../../../components/examples/Chat.astro?raw'
 import ep0 from '../../../pages/api/chat/index.ts?raw'
 import ep1 from '../../../pages/api/chat/stop.ts?raw'
-import ep2 from '../../../components/examples/chat/Message.astro?raw'
-import ep3 from '../../../components/examples/chat/ToolHandler.astro?raw'
-import ep4 from '../../../components/examples/chat/Avatar.astro?raw'
+import ep2 from '../../../pages/api/chat/reset.ts?raw'
+import ep3 from '../../../components/examples/chat/Message.astro?raw'
+import ep4 from '../../../components/examples/chat/format.ts?raw'
+import ep5 from '../../../components/examples/chat/Welcome.astro?raw'
+import ep6 from '../../../components/examples/chat/ToolHandler.astro?raw'
+import ep7 from '../../../components/examples/chat/Avatar.astro?raw'
 
-The message you type is posted with `@post`. The endpoint appends your bubble, appends an empty assistant bubble, then streams the reply **one word at a time by re-sending the whole paragraph** and letting the morph update it in place. Because each event carries the full text so far, a dropped or duplicated event changes nothing. Ask about the time or the weather to see a tool call: the server emits a custom `sigmx-tool` event and a handler registered on this page renders the card.
+The message you type is posted with `@post`. The endpoint appends your bubble, appends an empty assistant bubble, then streams the reply **one word at a time by re-sending the whole reply** into that bubble and letting the morph update it in place. Because each event carries the full text so far, a dropped or duplicated event changes nothing. The reply is plain text with a little markdown, turned into HTML **on the server** after escaping, so lists, code and bold build up as the words arrive and nothing you type can inject markup. When the reply ends, the whole bubble is morphed once more to add its footer with a Copy button.
+
+Ask about the time or the weather to see a tool call: the server emits a custom `sigmx-tool` event twice, once while the tool runs and once with its result, and a handler registered on this page draws and then fills the card.
 
 <Workbench
   name="chat"
@@ -21,9 +26,12 @@ The message you type is posted with `@post`. The endpoint appends your bubble, a
     { path: 'src/components/examples/Chat.astro', code: src, lang: 'astro' },
     { path: 'src/pages/api/chat/index.ts', code: ep0, lang: 'ts' },
     { path: 'src/pages/api/chat/stop.ts', code: ep1, lang: 'ts' },
-    { path: 'src/components/examples/chat/Message.astro', code: ep2, lang: 'astro' },
-    { path: 'src/components/examples/chat/ToolHandler.astro', code: ep3, lang: 'astro' },
-    { path: 'src/components/examples/chat/Avatar.astro', code: ep4, lang: 'astro' },
+    { path: 'src/pages/api/chat/reset.ts', code: ep2, lang: 'ts' },
+    { path: 'src/components/examples/chat/Message.astro', code: ep3, lang: 'astro' },
+    { path: 'src/components/examples/chat/format.ts', code: ep4, lang: 'ts' },
+    { path: 'src/components/examples/chat/Welcome.astro', code: ep5, lang: 'astro' },
+    { path: 'src/components/examples/chat/ToolHandler.astro', code: ep6, lang: 'astro' },
+    { path: 'src/components/examples/chat/Avatar.astro', code: ep7, lang: 'astro' },
   ]}
 >
   <Chat />
@@ -32,14 +40,16 @@ The message you type is posted with `@post`. The endpoint appends your bubble, a
 ## What it uses
 
 - `data-on:submit` with `@post('/api/chat')`, and `data-on:keydown` so Enter sends while Shift+Enter inserts a newline
-- `patchElements` with `mode: append` for new bubbles, then `patchElements` by id for every streamed word
-- `patchSignals` for `thinking`, the word counter and clearing the draft
-- `data-indicator`, `data-attr:disabled`, `data-show` for the composer state
+- `patchElements` with `mode: append` for new bubbles, then `mode: inner` on the reply's body for every streamed word, and a final morph of the whole bubble by id
+- `patchSignals` for `thinking`, the word counter, the turn number and clearing the draft
+- suggested prompts that set `$draft` and call the same `@post`, shown with `data-show` only while `$turn` is 0
+- `@clipboard` on each finished reply, reading the text from the DOM
 - a second endpoint, `/api/chat/stop`, that flips a flag the stream checks between words; the client identifies its conversation with a `chatId` set by `data-init`
-- a custom server event (`event: sigmx-tool`) handled by a `handler()` plugin registered with `sigmx.use()`
-- `data-scroll-into-view__smooth__vnearest` on every appended bubble
+- a third, `/api/chat/reset`, that renders the welcome message into the emptied log with `mode: inner` and resets the counters
+- a custom server event (`event: sigmx-tool`) handled by a `handler()` plugin registered with `sigmx.use()`, which updates its card by id
+- `data-scroll-into-view__smooth__vnearest` on every appended bubble, and `aria-busy` on the log while a reply streams
 - `data-persist` so the unsent draft survives a reload
 
 ## Adapting it to a real model
 
-Replace `think()` with a call to your model's streaming API and forward each token into the same loop. The client does not change: it only ever sees `patch-elements` events for one paragraph. If you want partial words to render as they arrive, send the accumulated text on every token; if you want to save bandwidth, batch tokens with a short timer.
+Replace `think()` with a call to your model's streaming API and forward each token into the same loop. The client does not change: it only ever sees `patch-elements` events for one bubble. If you want partial words to render as they arrive, send the accumulated text on every token; if you want to save bandwidth, batch tokens with a short timer. Keep the formatting on the server: a model's output is untrusted text, and escaping before formatting is what makes it safe to render.

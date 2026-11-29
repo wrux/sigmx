@@ -1,0 +1,90 @@
+---
+title: "Sheet"
+description: "A panel that slides in from the right edge, for filters, a cart or settings: a native modal with focus handed in and back, and a form that closes it on submit."
+category: "Overlays"
+sidebar: { order: 2 }
+---
+
+import UiExample from '../../../components/ui/UiExample.astro'
+import Sheet from '../../../components/ui/sheet/Sheet.astro'
+import astro from '../../../components/ui/sheet/Sheet.astro?raw'
+import twig from '../../../components/ui/sheet/sheet.html.twig?raw'
+
+A side panel built on the native `<dialog>`, pinned to the right edge at full height and slid in with a CSS transition. Opened as a modal, the page behind it is inert, <kbd>Escape</kbd> closes it, and focus goes back to the button that opened it. The registry's dialog plugin adds the opener, the close button and closing on a backdrop click. This one holds a filter form; swap the body for a cart or a settings form and the rest stays the same.
+
+<UiExample
+  name="sheet"
+  component={Sheet}
+  props={{
+    id: 'filters',
+    description: '128 products',
+    groups: [
+      {
+        legend: 'Category',
+        name: 'category',
+        options: [
+          { label: 'Jackets', value: 'jackets', count: 24, checked: true },
+          { label: 'Knitwear', value: 'knitwear', count: 41 },
+          { label: 'Shirts', value: 'shirts', count: 38 },
+          { label: 'Trousers', value: 'trousers', count: 25 },
+        ],
+      },
+      {
+        legend: 'Price',
+        name: 'price',
+        type: 'radio',
+        options: [
+          { label: 'Any price', value: '', checked: true },
+          { label: 'Under £50', value: '0-50' },
+          { label: '£50 to £100', value: '50-100' },
+          { label: 'Over £100', value: '100-' },
+        ],
+      },
+      {
+        legend: 'Availability',
+        name: 'stock',
+        options: [{ label: 'In stock only', value: 'in' }],
+      },
+    ],
+  }}
+  astro={astro}
+  astroPath="src/components/ui/sheet/Sheet.astro"
+  twig={twig}
+  twigPath="src/components/ui/sheet/sheet.html.twig"
+/>
+
+## Props
+
+| prop | | |
+|---|---|---|
+| `id` | required | the sheet's id; the button opens it with `data-dialog-open` |
+| `groups` | required | the filters: each has a `legend`, a field `name`, a `type` (`checkbox`, the default, or `radio`) and `options` of `{ label, value, checked?, count? }` |
+| `trigger`, `title` | `Filters` | the button's label and the sheet's heading |
+| `description` | none | a line under the heading, wired up with `aria-describedby` |
+| `submit` | `Show results` | the submit button's label |
+| `action` | none | an expression run on submit, such as `@get('/products', { contentType: 'form' })` |
+
+## Keyboard
+
+| key | |
+|---|---|
+| <kbd>Enter</kbd> or <kbd>Space</kbd> on the button | opens the sheet, with focus on its close button |
+| <kbd>Tab</kbd> and <kbd>Shift</kbd> <kbd>Tab</kbd> | move through the filters and buttons; the page behind is inert |
+| <kbd>Space</kbd> | ticks a checkbox |
+| <kbd>↓</kbd> and <kbd>↑</kbd> in a radio group | choose the next or previous option |
+| <kbd>Enter</kbd> on **Show results** | submits the form, which runs `action` and closes the sheet, returning focus to the button |
+| <kbd>Escape</kbd> | closes it and returns focus to the button |
+
+## The active filter count
+
+The badge on the button counts the filters that are on. It is a browser-only signal named after the id (`_filters_count` here), set on every `change` from the form's own data, so an "Any" option with an empty value does not count. The server renders the starting number from the options it marks `checked`, and **Clear all** puts every group back to its empty choice.
+
+## With the server
+
+The form uses `method="dialog"`, so submitting it closes the sheet without a page load, after `action` has run. Point `action` at the results with the form's fields as the query:
+
+```html
+data-on:submit="@get('/products', { contentType: 'form' })"
+```
+
+`@get` finds the closest form and sends `category=jackets&price=0-50`. The server answers with the new results list (HTML that morphs into place) and, if the counts beside each option changed, the sheet itself; morphing keeps it closed or open as it was. Without sigmx, give the form `method="get" action="/products"` and it still works as a plain page load.

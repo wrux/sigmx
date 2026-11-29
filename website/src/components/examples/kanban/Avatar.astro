@@ -1,0 +1,23 @@
+---
+// A person's initials on a tinted disc, or a dashed ring for nobody.
+import { person } from '../../../data/kanban';
+
+interface Props {
+  id: string;
+  /** Size and text classes. */
+  size?: string;
+}
+const { id, size = 'size-6 text-[0.62rem]' } = Astro.props;
+const p = person(id);
+---
+{
+  p ? (
+    <span class:list={['grid shrink-0 place-items-center rounded-full font-semibold tracking-wide ring-1', p.tone, size]} title={p.name}>
+      {p.initials}
+    </span>
+  ) : (
+    <span class:list={['grid shrink-0 place-items-center rounded-full border border-dashed border-line-strong text-faint', size]} title="Unassigned">
+      <svg class="size-[55%]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+    </span>
+  )
+}

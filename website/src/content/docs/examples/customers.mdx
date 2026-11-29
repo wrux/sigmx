@@ -1,0 +1,64 @@
+---
+title: "Customers"
+description: "A CRM-style admin screen: server-side search, sort, filters and paging in the URL, bulk actions, validated edits and undoable deletes."
+sidebar: { order: 3 }
+---
+
+import Workbench from '../../../components/Workbench.astro'
+import Customers from '../../../components/examples/Customers.astro'
+import src from '../../../components/examples/Customers.astro?raw'
+import table from '../../../components/examples/customers/CustomerTable.astro?raw'
+import row from '../../../components/examples/customers/CustomerRow.astro?raw'
+import form from '../../../components/examples/customers/EditorForm.astro?raw'
+import respond from '../../../components/examples/customers/respond.ts?raw'
+import list from '../../../pages/api/customers/index.ts?raw'
+import save from '../../../pages/api/customers/save.ts?raw'
+import del from '../../../pages/api/customers/delete.ts?raw'
+import undo from '../../../pages/api/customers/undo.ts?raw'
+import plan from '../../../pages/api/customers/plan.ts?raw'
+import data from '../../../data/customers.ts?raw'
+
+Sixty customers to search, sort, filter, page through, edit and delete. There is no client-side data model: every change is a request carrying the page's signals, and the server answers with the HTML to morph in and the signals to patch. Your edits are your own. The page makes a session id on first load and keeps it in `localStorage`, and the server keeps a separate copy of the list for each id.
+
+<Workbench
+  name="customers"
+  stacked
+  files={[
+    { path: 'src/components/examples/Customers.astro', code: src, lang: 'astro' },
+    { path: 'src/components/examples/customers/CustomerTable.astro', code: table, lang: 'astro' },
+    { path: 'src/components/examples/customers/CustomerRow.astro', code: row, lang: 'astro' },
+    { path: 'src/components/examples/customers/EditorForm.astro', code: form, lang: 'astro' },
+    { path: 'src/pages/api/customers/index.ts', code: list, lang: 'ts' },
+    { path: 'src/pages/api/customers/save.ts', code: save, lang: 'ts' },
+    { path: 'src/pages/api/customers/delete.ts', code: del, lang: 'ts' },
+    { path: 'src/pages/api/customers/undo.ts', code: undo, lang: 'ts' },
+    { path: 'src/pages/api/customers/plan.ts', code: plan, lang: 'ts' },
+    { path: 'src/components/examples/customers/respond.ts', code: respond, lang: 'ts' },
+    { path: 'src/data/customers.ts', code: data, lang: 'ts' },
+  ]}
+>
+  <Customers />
+</Workbench>
+
+## What it uses
+
+- `@get` for the list and the form, `@post` for save, plan changes, delete and undo; each answers with `sse(patchElements(…), patchSignals(…))`
+- `data-query-string` for the search, sort, page and both filters, so the URL can be shared, and `data-init` to fetch when a page loads with a view that differs from the default
+- `data-persist` for the session id, and `data-indicator` for the progress bar, the spinner and the dimmed rows
+- `data-bind` on checkbox groups (the `selected`, `status` and `plan` arrays), on the form fields (the `draft` object) and on the search box with `data-on:input__debounce.250ms`
+- `data-effect` for the select-all box, which is ticked or indeterminate depending on how much of the page is selected
+- `data-show` and `data-text` for the filter chips, the count badge and the bulk bar
+- registry plugins: `disclosure` with `arrows` for the row and bulk menus, `dialog` for the filters sheet, the form and the delete confirmation, `focus` to put the cursor on the first bad field, and `announce` to read each toast aloud
+- `data-remove-me` for toasts that dismiss themselves, and `@starting-style` (Tailwind's `starting:`) for the fade-ins
+
+## How it works
+
+**Validation on the server.** The form's fields bind into a `draft` signal, so Save is a plain `@post('/api/customers/save')`. Browser validation is switched off with `novalidate`, because the server checks things the browser can't, such as an email another customer already uses. A failed save sends the form back with the message under each wrong field, `aria-invalid` and `aria-describedby` set, and a count at the top. It also sends a `sigmx-focus` event that moves the cursor to the first wrong field. A successful edit morphs just that customer's row by its id and patches `_editor` to `false`. An effect on the dialog closes it when that happens.
+
+**Undo.** Delete doesn't throw anything away. The endpoint takes the customers out of the list, files them under a short token with their positions, and appends a toast whose Undo button posts that token back. Undo puts them back where they were, re-renders the table and removes the toast with a `remove-elements` event. One confirmation dialog serves both a single row and the whole selection: the opener sets `deleting` and a label, and the dialog's Delete button posts.
+
+**State in the URL.** `q`, `sort`, `dir`, `page`, `status` and `plan` are all declared with `data-query-string`. Typing, sorting, paging or ticking a filter rewrites the address, and a value back at its default disappears from it. Reload the page or share the link and `data-init` asks the server for that view. The server clamps the page to what exists and patches it back, so deleting the last row on the last page lands you on a real page.
+
+**Bulk actions.** Row checkboxes share one `selected` array through `data-bind`. The selection survives paging, so you can select across pages. The bulk bar appears over the toolbar while the array has anything in it. Bulk plan changes post with no id, and the endpoint applies them to every selected id it still knows. The header checkbox's `data-effect` carries the ids on the current page in its expression. When a new page morphs in, the attribute changes, so the effect is mounted again with the new ids.
+
+**One session per visitor.** A Worker isolate is shared by everyone it serves, so module state would be shared too. Each page makes a `crmId` with `crypto.randomUUID()`. Because the name doesn't start with `_`, it goes with every request. The server keeps a `Map` from id to that visitor's own copy of the seed data, with the least recently used dropped first. Signals the server never needs, such as `_editor`, `_facets` and `_loading`, start with `_` and stay in the browser.

@@ -1,0 +1,120 @@
+---
+// A filter sheet: a panel that slides in from the right edge with a form of filters. It is a native
+// <dialog> opened as a modal, so the page behind is inert, Escape closes it and focus goes back to
+// the button; the registry's dialog plugin wires the opener, the close button and backdrop clicks.
+// The form uses method="dialog", so submitting it closes the sheet after `action` has run.
+interface Option {
+  label: string;
+  /** Submitted value; an empty value (an "Any" radio) does not count as an active filter. */
+  value: string;
+  checked?: boolean;
+  /** A result count shown beside the option. */
+  count?: number;
+}
+interface Group {
+  legend: string;
+  name: string;
+  type?: 'checkbox' | 'radio';
+  options: Option[];
+}
+interface Props {
+  id: string;
+  trigger?: string;
+  title?: string;
+  description?: string;
+  groups: Group[];
+  submit?: string;
+  /** An expression run when the form is submitted, e.g. "@get('/products', { contentType: 'form' })". */
+  action?: string;
+}
+const { id, trigger = 'Filters', title = 'Filters', description, groups, submit = 'Show results', action } = Astro.props;
+
+// The number of active filters, for the badge on the button: browser-only, so it starts with `_`.
+const count = `_${id.replace(/-/g, '_')}_count`;
+const active = groups.flatMap((g) => g.options).filter((o) => o.checked && o.value).length;
+---
+<button
+  type="button"
+  data-dialog-open={id}
+  aria-haspopup="dialog"
+  aria-controls={id}
+  data-signals={`{ ${count}: ${active} }`}
+  class="inline-flex items-center gap-2 rounded-lg border border-line-strong bg-raised px-4 py-2 text-sm font-medium text-soft transition-colors hover:border-faint hover:text-bright"
+>
+  <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+  {trigger}
+  <span
+    data-show={`$${count}`}
+    data-text={`$${count}`}
+    style={active ? undefined : 'display:none'}
+    class="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1.5 font-mono text-[0.7rem] font-semibold text-on-accent"
+  >{active}</span>
+</button>
+
+<dialog
+  id={id}
+  data-dialog
+  aria-labelledby={`${id}-title`}
+  aria-describedby={description ? `${id}-description` : undefined}
+  class="m-0 ml-auto h-dvh max-h-none w-[min(24rem,calc(100vw-3rem))] max-w-none flex-col border-l border-line-strong bg-panel p-0 text-ink shadow-card translate-x-full transition-[translate,display,overlay] transition-discrete duration-300 ease-out open:flex open:translate-x-0 starting:open:translate-x-full motion-reduce:transition-none backdrop:bg-black/60 backdrop:backdrop-blur-sm"
+>
+  <form
+    method="dialog"
+    data-on:change={`${'$' + count} = [...new FormData(el).values()].filter(Boolean).length`}
+    data-on:submit={action}
+    class="flex min-h-0 flex-1 flex-col"
+  >
+    <header class="flex items-start gap-4 border-b border-line px-6 py-5">
+      <div class="flex-1">
+        <h2 id={`${id}-title`} class="text-lg font-bold text-bright">{title}</h2>
+        {description && <p id={`${id}-description`} class="mt-1 text-sm text-muted">{description}</p>}
+      </div>
+      <button
+        type="button"
+        data-dialog-close
+        aria-label="Close"
+        class="-mt-1 -mr-2 grid size-9 place-items-center rounded-lg text-muted transition-colors hover:bg-raised hover:text-bright"
+      >
+        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </header>
+
+    <div class="flex-1 space-y-7 overflow-y-auto px-6 py-6">
+      {
+        groups.map((group) => (
+          <fieldset>
+            <legend class="mb-2 text-sm font-semibold text-bright">{group.legend}</legend>
+            <div class="-mx-2 grid gap-0.5">
+              {group.options.map((option) => (
+                <label class="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-sm text-soft transition-colors hover:bg-raised has-checked:text-bright has-focus-visible:bg-raised">
+                  <input
+                    type={group.type ?? 'checkbox'}
+                    name={group.name}
+                    value={option.value}
+                    checked={option.checked}
+                    class="size-4 shrink-0 accent-accent"
+                  />
+                  <span class="flex-1">{option.label}</span>
+                  {option.count !== undefined && <span class="font-mono text-xs text-faint">{option.count}</span>}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        ))
+      }
+    </div>
+
+    <footer class="flex gap-2 border-t border-line bg-bg/40 px-6 py-4">
+      <button
+        type="button"
+        data-on:click={`for (const i of el.form.elements) i.checked = !i.value; ${'$' + count} = 0`}
+        class="rounded-lg border border-line px-4 py-2 text-sm font-medium text-soft transition-colors hover:bg-raised"
+      >
+        Clear all
+      </button>
+      <button type="submit" class="flex-1 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-high">
+        {submit}
+      </button>
+    </footer>
+  </form>
+</dialog>
