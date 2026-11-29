@@ -31,7 +31,9 @@ for (const f of registry) {
   const { outputText } = ts.transpileModule(readFileSync(join('registry', f), 'utf8'), {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, verbatimModuleSyntax: false },
   });
-  writeFileSync(join('dist/registry', f.replace(/\.ts$/, '.js')), outputText);
+  // The transpiler's own layout is 4-space; format it like the source so both copies read the same.
+  const formatted = execSync('npx biome format --stdin-file-path=item.js', { input: outputText }).toString();
+  writeFileSync(join('dist/registry', f.replace(/\.ts$/, '.js')), formatted);
 }
 for (const f of [...registry, 'registry.json']) copyFileSync(join('registry', f), join('dist/registry', f));
 // Convenience script-tag bundle: esbuild bundles and minifies, then terser squeezes a further ~5% gzipped.

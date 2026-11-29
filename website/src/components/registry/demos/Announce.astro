@@ -1,0 +1,9 @@
+<div class="row">
+  <button type="button" data-on:click="@announce('Draft saved')">Save draft</button>
+  <button type="button" data-on:click="@announce('Card declined', 'assertive')">Pay</button>
+</div>
+<p class="muted reg-said">Last thing a screen reader was told: <span data-announce="polite" role="status"></span> <span data-announce="assertive" role="alert"></span></p>
+<style is:global>
+  .reg-said span:empty { display: none; }
+  .reg-said span { font-weight: 700; color: var(--sl-color-white); }
+</style>

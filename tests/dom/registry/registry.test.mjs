@@ -1,0 +1,282 @@
+// Behaviour of every registry plugin, mounted on a real sigmx instance next to the built-ins.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { all } from '../../../dist/presets/all.js';
+import { announce, announceFunction } from '../../../dist/registry/announce.js';
+import { dialog } from '../../../dist/registry/dialog.js';
+import { disclosure } from '../../../dist/registry/disclosure.js';
+import { focus, focusFunction } from '../../../dist/registry/focus.js';
+import { location, sameOrigin } from '../../../dist/registry/location.js';
+import { scrollspy } from '../../../dist/registry/scrollspy.js';
+import { stickfit } from '../../../dist/registry/stickfit.js';
+import { track, trackFunction, trackHandler } from '../../../dist/registry/track.js';
+import { app, tick } from '../helpers.mjs';
+
+const registry = [
+  announce,
+  announceFunction,
+  dialog,
+  disclosure,
+  focus,
+  focusFunction,
+  location,
+  scrollspy,
+  stickfit,
+  track,
+  trackFunction,
+  trackHandler,
+];
+const withRegistry = (t) => app(t, { plugins: [...all, ...registry] });
+const click = (el, init = {}) =>
+  el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, ...init }));
+const key = (el, k) => el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+
+// ---------- disclosure ----------
+
+const menu = (id, opts = '') =>
+  `<div data-disclosure="${opts}" id="root-${id}"><button aria-expanded="false" aria-controls="${id}">Open</button><div id="${id}"><button data-disclosure-close>Close</button><input></div></div>`;
+
+test('disclosure: the trigger toggles the panel, its root and aria-expanded', async (t) => {
+  const { render } = withRegistry(t);
+  const root = await render(menu('p1'));
+  const [trigger] = root.querySelectorAll('button');
+  const panel = document.getElementById('p1');
+  click(trigger);
+  assert.equal(root.hasAttribute('data-open'), true);
+  assert.equal(panel.hasAttribute('data-open'), true);
+  assert.equal(trigger.getAttribute('aria-expanded'), 'true');
+  click(trigger);
+  assert.equal(root.hasAttribute('data-open'), false);
+  assert.equal(trigger.getAttribute('aria-expanded'), 'false');
+});
+
+test('disclosure: Escape and [data-disclosure-close] close it and return focus; an outside click closes quietly', async (t) => {
+  const { render, stage } = withRegistry(t);
+  const root = await render(menu('p2'));
+  const [trigger, close] = root.querySelectorAll('button');
+  click(trigger);
+  key(document.getElementById('p2').querySelector('input'), 'Escape');
+  assert.equal(root.hasAttribute('data-open'), false);
+  assert.equal(document.activeElement, trigger);
+
+  click(trigger);
+  click(close);
+  assert.equal(root.hasAttribute('data-open'), false);
+
+  click(trigger);
+  const outside = document.createElement('p');
+  stage.append(outside);
+  outside.focus();
+  click(outside);
+  assert.equal(root.hasAttribute('data-open'), false);
+});
+
+test('disclosure: opening one closes another; close-on-change closes after a choice', async (t) => {
+  const { stage } = withRegistry(t);
+  stage.innerHTML = menu('a') + menu('b', 'close-on-change');
+  await tick();
+  const [ta, tb] = [...stage.querySelectorAll('[aria-controls]')];
+  click(ta);
+  click(tb);
+  assert.equal(document.getElementById('root-a').hasAttribute('data-open'), false);
+  assert.equal(document.getElementById('root-b').hasAttribute('data-open'), true);
+  document
+    .getElementById('b')
+    .querySelector('input')
+    .dispatchEvent(new Event('change', { bubbles: true }));
+  assert.equal(document.getElementById('root-b').hasAttribute('data-open'), false);
+});
+
+test('disclosure: a panel outside the root still hears Escape and its close buttons', async (t) => {
+  const { stage } = withRegistry(t);
+  stage.innerHTML =
+    '<div data-disclosure><button aria-controls="far">Open</button></div><div id="far"><button data-disclosure-close>×</button></div>';
+  await tick();
+  const root = stage.firstElementChild;
+  click(root.querySelector('button'));
+  click(document.querySelector('#far button'));
+  assert.equal(root.hasAttribute('data-open'), false);
+  click(root.querySelector('button'));
+  key(document.querySelector('#far button'), 'Escape');
+  assert.equal(root.hasAttribute('data-open'), false);
+});
+
+// ---------- dialog ----------
+
+test('dialog: an opener shows it as a modal; a modified click on a link is left alone', async (t) => {
+  const { stage } = withRegistry(t);
+  stage.innerHTML =
+    '<a href="/x" data-dialog-open="d1">Open</a><dialog id="d1" data-dialog><button data-dialog-close>×</button><div data-dialog-body><p>Loading…</p></div></dialog>';
+  await tick();
+  const [link, d] = [stage.querySelector('a'), stage.querySelector('dialog')];
+  const meta = new MouseEvent('click', { bubbles: true, cancelable: true, metaKey: true });
+  link.dispatchEvent(meta);
+  assert.equal(d.open, false);
+  assert.equal(meta.defaultPrevented, false);
+  const plain = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+  link.dispatchEvent(plain);
+  assert.equal(d.open, true);
+  assert.equal(plain.defaultPrevented, true, 'the link does not navigate');
+});
+
+test('dialog: close buttons close it and the body goes back to its loading state', async (t) => {
+  const { stage } = withRegistry(t);
+  stage.innerHTML =
+    '<button data-dialog-open="d2">Open</button><dialog id="d2" data-dialog><button data-dialog-close>×</button><div data-dialog-body><p>Loading…</p></div></dialog>';
+  await tick();
+  const d = stage.querySelector('dialog');
+  click(stage.querySelector('[data-dialog-open]'));
+  d.querySelector('[data-dialog-body]').innerHTML = '<p>Castle tour</p>';
+  click(d.querySelector('[data-dialog-close]'));
+  await tick();
+  assert.equal(d.open, false);
+  assert.equal(d.querySelector('[data-dialog-body]').innerHTML, '<p>Loading…</p>');
+});
+
+test('dialog: only openers naming this dialog open it, and it must be a <dialog>', async (t) => {
+  const { stage, errors } = withRegistry(t);
+  stage.innerHTML =
+    '<button data-dialog-open="other">Open</button><dialog id="d3" data-dialog></dialog><div data-dialog></div>';
+  await tick();
+  click(stage.querySelector('button'));
+  assert.equal(stage.querySelector('dialog').open, false);
+  assert.match(errors[0].message, /belongs on a <dialog>/);
+});
+
+// ---------- scrollspy ----------
+
+test('scrollspy: the last section whose top has reached its line is current', async (t) => {
+  const { stage } = withRegistry(t);
+  stage.innerHTML = `<section id="one"></section><section id="two"></section><section id="three"></section>
+    <nav data-scrollspy><a href="#one">1</a><a href="#two">2</a><a href="#three">3</a></nav>`;
+  const tops = { one: -400, two: -20, three: 300 };
+  for (const id of Object.keys(tops))
+    document.getElementById(id).getBoundingClientRect = () => ({ top: tops[id], bottom: tops[id] + 100 });
+  await tick();
+  const current = () => stage.querySelector('[aria-current]')?.getAttribute('href');
+  assert.equal(current(), '#two');
+  assert.equal(stage.querySelector('a[href="#two"]').getAttribute('aria-current'), 'location');
+  tops.three = 0;
+  window.dispatchEvent(new Event('scroll'));
+  await tick(60);
+  assert.equal(current(), '#three');
+  assert.equal(stage.querySelectorAll('[aria-current]').length, 1);
+});
+
+test('scrollspy: links to missing or malformed targets are ignored', async (t) => {
+  const { stage, errors } = withRegistry(t);
+  stage.innerHTML = '<nav data-scrollspy><a href="#nowhere">x</a><a href="#%E0%A4%A">y</a></nav>';
+  await tick();
+  assert.equal(stage.querySelector('[aria-current]'), null);
+  assert.deepEqual(errors, []);
+});
+
+// ---------- stickfit ----------
+
+test('stickfit: a sticky element taller than the window sticks by its foot', async (t) => {
+  const { stage } = withRegistry(t);
+  stage.innerHTML =
+    '<aside style="position: sticky; top: 20px" data-stickfit>tall</aside><aside style="position: sticky; top: 20px" data-stickfit__gap.40>short</aside>';
+  const [tall, short] = stage.querySelectorAll('aside');
+  Object.defineProperty(tall, 'offsetHeight', { value: innerHeight + 500 });
+  Object.defineProperty(short, 'offsetHeight', { value: 100 });
+  await tick();
+  assert.equal(tall.style.top, `${innerHeight - (innerHeight + 500) - 24}px`);
+  assert.equal(short.style.top, '20px', 'one that fits keeps its own offset');
+});
+
+// ---------- announce ----------
+
+test('announce: the handler and @announce write into a live region, created if missing', async (t) => {
+  const { sigmx, render } = withRegistry(t);
+  for (const el of document.querySelectorAll('[data-announce]')) el.remove();
+  sigmx.runtime.handle('sigmx-announce', { message: 'Saved' });
+  await tick(70);
+  const polite = document.querySelector('[data-announce="polite"]');
+  assert.equal(polite.textContent, 'Saved');
+  assert.equal(polite.getAttribute('role'), 'status');
+
+  const button = await render(`<button data-on:click="@announce('Payment failed', 'assertive')">Pay</button>`);
+  click(button);
+  await tick(70);
+  const assertive = document.querySelector('[data-announce="assertive"]');
+  assert.equal(assertive.textContent, 'Payment failed');
+  assert.equal(assertive.getAttribute('role'), 'alert');
+});
+
+test('announce: the same message twice is cleared and written again', async (t) => {
+  const { sigmx } = withRegistry(t);
+  sigmx.runtime.handle('sigmx-announce', { message: 'Again' });
+  await tick(70);
+  sigmx.runtime.handle('sigmx-announce', { message: 'Again' });
+  const region = document.querySelector('[data-announce="polite"]');
+  assert.equal(region.textContent, '', 'emptied first');
+  await tick(70);
+  assert.equal(region.textContent, 'Again');
+});
+
+// ---------- focus ----------
+
+test('focus: opens collapsed <details>, makes a heading focusable and focuses it', async (t) => {
+  const { sigmx, stage } = withRegistry(t);
+  stage.innerHTML = '<details><summary>More</summary><h2 id="errors">Fix 2 errors</h2></details><input id="email">';
+  await tick();
+  sigmx.runtime.handle('sigmx-focus', { selector: '#errors' });
+  const h2 = document.getElementById('errors');
+  assert.equal(stage.querySelector('details').open, true);
+  assert.equal(h2.getAttribute('tabindex'), '-1');
+  assert.equal(document.activeElement, h2);
+});
+
+test('focus: @focus takes a selector; a missing target does nothing', async (t) => {
+  const { render, stage } = withRegistry(t);
+  const button = await render(`<button data-on:click="@focus('#email')">Go</button>`);
+  stage.insertAdjacentHTML('beforeend', '<input id="email">');
+  click(button);
+  assert.equal(document.activeElement.id, 'email');
+  assert.equal(document.getElementById('email').hasAttribute('tabindex'), false);
+});
+
+// ---------- location ----------
+
+test('location: only same-origin destinations are accepted', () => {
+  assert.equal(sameOrigin('/listings/42')?.pathname, '/listings/42');
+  assert.equal(sameOrigin('next')?.pathname, '/next');
+  for (const bad of ['//evil.example/x', '/\\evil.example', 'https://evil.example/', 'javascript:alert(1)', ''])
+    assert.equal(sameOrigin(bad), undefined, bad);
+});
+
+test('location: the handler ignores a cross-origin path without throwing', async (t) => {
+  const { sigmx, errors } = withRegistry(t);
+  const before = window.location.href;
+  sigmx.runtime.handle('sigmx-location', { path: '/\\evil.example' });
+  await tick();
+  assert.equal(window.location.href, before);
+  assert.deepEqual(errors, []);
+});
+
+// ---------- track ----------
+
+test('track: clicks, @track and the server event all reach window.plausible', async (t) => {
+  const calls = [];
+  window.plausible = (name, options) => {
+    calls.push([name, options?.props]);
+    options?.callback?.();
+  };
+  t.after(() => delete window.plausible);
+  const { sigmx, render, $ } = withRegistry(t);
+  $.plan = 'pro';
+  const button = await render(
+    `<div><button data-track:sign-up="{ plan: $plan }">Sign up</button><button data-on:click="@track('Checkout', { total: 3 })">Buy</button></div>`,
+  );
+  const [signup, buy] = button.querySelectorAll('button');
+  click(signup);
+  click(buy);
+  sigmx.runtime.handle('sigmx-track', { name: 'Purchase', props: '{"total":42}' });
+  await tick();
+  assert.deepEqual(calls, [
+    ['SignUp', { plan: 'pro' }],
+    ['Checkout', { total: 3 }],
+    ['Purchase', { total: 42 }],
+  ]);
+});

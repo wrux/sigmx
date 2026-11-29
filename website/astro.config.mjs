@@ -19,20 +19,20 @@ export default defineConfig({
   integrations: [
     sigmx({
       plugins: 'auto',
-      auto: {
-        always: ['jsonSignals'],
-        custom: {
-          track: 'src/plugins/plausible.ts',
-          trackFunction: 'src/plugins/plausible.ts',
-          trackHandler: 'src/plugins/plausible.ts',
-        },
-      },
+      // Registry plugins are synced into src/sigmx (scripts/sync-registry.mjs), where auto mode finds
+      // them the way it would in any project that ran `npx sigmx add`.
+      auto: { always: ['jsonSignals'] },
       eventPrefix: ['sigmx-', 'datastar-'],
       precompile: true,
     }),
     starlight({
       title: 'sigmx',
-      logo: { light: './src/assets/logo-light.svg', dark: './src/assets/logo-dark.svg', alt: 'sigmx', replacesTitle: true },
+      logo: {
+        light: './src/assets/logo-light.svg',
+        dark: './src/assets/logo-dark.svg',
+        alt: 'sigmx',
+        replacesTitle: true,
+      },
       favicon: '/favicon.svg',
       description:
         'A small hypermedia library: declarative attributes, signals, streaming server patches. Zero dependencies.',
@@ -55,7 +55,10 @@ export default defineConfig({
         { tag: 'link', attrs: { rel: 'preconnect', href: 'https://fonts.googleapis.com' } },
         {
           tag: 'link',
-          attrs: { rel: 'stylesheet', href: 'https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&display=swap' },
+          attrs: {
+            rel: 'stylesheet',
+            href: 'https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&display=swap',
+          },
         },
         {
           tag: 'link',
@@ -70,6 +73,7 @@ export default defineConfig({
         { label: 'Guides', items: [{ autogenerate: { directory: 'guides' } }] },
         { label: 'Build tooling', items: [{ autogenerate: { directory: 'tooling' } }] },
         { label: 'Extending', items: [{ autogenerate: { directory: 'extending' } }] },
+        { label: 'Registry', items: [{ autogenerate: { directory: 'registry' } }] },
         { label: 'Examples', items: [{ autogenerate: { directory: 'examples' } }] },
         { label: 'Directives', items: [{ autogenerate: { directory: 'reference/directives' } }] },
         { label: 'Functions', items: [{ autogenerate: { directory: 'reference/functions' } }] },

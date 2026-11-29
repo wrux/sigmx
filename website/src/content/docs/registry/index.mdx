@@ -1,0 +1,52 @@
+---
+title: "Plugin registry"
+description: "Copy ready-made plugins into your project with npx sigmx add, then own them: no package to update, no API to wait for."
+sidebar: { order: 0, label: "Overview" }
+---
+
+import { Code } from '@astrojs/starlight/components'
+import registry from '../../../sigmx/registry.json'
+
+The registry is a set of plugins you copy into your project instead of installing. `npx sigmx add disclosure` writes `src/sigmx/disclosure.ts`, and from then on that file is yours: read it, change the markup it expects, rename its attributes, delete the parts you do not need. There is no package to keep up to date and no option you have to wait for someone else to add.
+
+```bash
+npx sigmx add disclosure dialog announce
+```
+
+```
+  added   src/sigmx/disclosure.ts  data-disclosure
+  added   src/sigmx/dialog.ts  data-dialog
+  added   src/sigmx/announce.ts  event: sigmx-announce, @announce()
+
+Auto mode finds plugins in src/sigmx on its own. Without auto mode, import them and add them to `plugins`.
+```
+
+## Why copy instead of install
+
+The built-in plugins are primitives: `data-show`, `data-on`, `@get`. Most interfaces need a layer above that (a dropdown, a modal, a table of contents that follows the reader) and that layer is where every project differs. The class names differ, the markup differs, the details of when a menu should close differ. A package has to guess; a file in your project does not.
+
+Every item in the registry started as a plugin written for a real site and copied by hand from one project to the next, which is the pattern this formalises. Each has been cleaned of project specifics, tested, and written to be read: the comment at the top of every file is its documentation.
+
+## How it fits together
+
+- **`sigmx add`** copies `.ts` when your project has a `tsconfig.json` and `.js` otherwise (`--ts` and `--js` override). It never overwrites a file that exists; `--force` does. `--dir` puts the files somewhere other than `src/sigmx`. Run it with no names for the list.
+- **Auto mode finds them.** Every plugin defined in `src/sigmx` is picked up without listing it under `custom`, and ships only when your markup uses it: a directive when `data-disclosure` appears, a function when `@announce(` does, a server-event handler when its name is sent from your server code. A plugin's own file does not count as a use. Set `dir` in the [auto mode](/tooling/auto-mode/) options (or `--dir` for `sigmx scan`) if you keep them elsewhere, or `dir: false` to turn discovery off.
+- **Without auto mode**, import what you added and register it with the rest: `createSigmx({ plugins: [...essentials, disclosure] })`.
+- **The registry is versioned with sigmx.** It ships inside the package, so `add` works offline and always matches the version you have installed.
+
+## Plugins
+
+<table>
+  <thead><tr><th>Plugin</th><th>Category</th><th>What it does</th></tr></thead>
+  <tbody>
+    {registry.items.map((item) => (
+      <tr>
+        <td><a href={`/registry/${item.name}/`}><code>{item.name}</code></a></td>
+        <td>{item.category}</td>
+        <td>{item.description}</td>
+      </tr>
+    ))}
+  </tbody>
+</table>
+
+The [Extending](/extending/) guides explain how plugins are written, which is everything you need to change one you have added.

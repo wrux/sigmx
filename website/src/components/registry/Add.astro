@@ -1,0 +1,24 @@
+---
+// The `npx sigmx add` line for one registry item, and what it puts in the project.
+import { Code } from '@astrojs/starlight/components';
+import registry from '../../sigmx/registry.json';
+
+interface Props {
+  name: string;
+}
+const item = registry.items.find((i) => i.name === Astro.props.name);
+if (!item) throw new Error(`no registry item named ${Astro.props.name}`);
+---
+<Code code={`npx sigmx add ${item.name}`} lang="bash" />
+<table>
+  <thead><tr><th>Adds</th><th>Export</th><th>Written as</th></tr></thead>
+  <tbody>
+    {Object.entries(item.exports).map(([exp, written], i) => (
+      <tr>
+        {i === 0 && <td rowspan={Object.keys(item.exports).length}><code>src/sigmx/{item.file}</code></td>}
+        <td><code>{exp}</code></td>
+        <td><code>{written}</code></td>
+      </tr>
+    ))}
+  </tbody>
+</table>

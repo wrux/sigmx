@@ -98,7 +98,7 @@
     "access": "public"
   },
   "scripts": {
-    "check": "tsc --noEmit",
+    "check": "tsc --noEmit && tsc -p registry/tsconfig.json",
     "lint": "biome check .",
     "format": "biome format --write .",
     "build": "node scripts/build.mjs",

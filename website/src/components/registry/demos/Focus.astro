@@ -1,0 +1,11 @@
+<div class="row">
+  <button type="button" data-on:click="@focus('#reg-postcode')">Fix the postcode</button>
+</div>
+<details class="reg-focus">
+  <summary>Delivery address</summary>
+  <label>Postcode <input id="reg-postcode" value="OX15 ?"></label>
+</details>
+<style is:global>
+  .reg-focus { margin-top: .75rem; }
+  .reg-focus label { display: grid; gap: .3rem; margin-top: .5rem; max-width: 14rem; }
+</style>

@@ -4,10 +4,12 @@
   "type": "module",
   "packageManager": "pnpm@10.14.0",
   "scripts": {
+    "predev": "node scripts/sync-registry.mjs",
     "dev": "astro dev",
+    "prebuild": "node scripts/sync-registry.mjs",
     "build": "astro build",
     "preview": "astro preview",
-    "build:workers": "npm --prefix .. ci && npm --prefix .. run build && npm --prefix ../sdks/astro ci && npm --prefix ../sdks/astro run build && astro build",
+    "build:workers": "npm --prefix .. ci && npm --prefix .. run build && npm --prefix ../sdks/astro ci && npm --prefix ../sdks/astro run build && node scripts/sync-registry.mjs && astro build",
     "deploy": "pnpm run build:workers && wrangler deploy",
     "sizes": "node ../scripts/size.mjs --json src/data/sizes.json"
   },

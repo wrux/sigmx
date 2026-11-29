@@ -1,0 +1,16 @@
+<div class="reg-openers" data-signals="{ tour: '' }">
+  <a href="#reg-castle" data-dialog-open="reg-tour" data-on:click="$tour = 'Castle walk, 2 hours, from £18'">Castle walk</a>
+  <a href="#reg-river" data-dialog-open="reg-tour" data-on:click="$tour = 'River cruise, 90 minutes, from £24'">River cruise</a>
+  <dialog id="reg-tour" class="reg-dialog" data-dialog aria-labelledby="reg-tour-title">
+    <h3 id="reg-tour-title">Tour</h3>
+    <div data-dialog-body><p data-text="$tour">Loading…</p></div>
+    <button type="button" data-dialog-close>Close</button>
+  </dialog>
+</div>
+<style is:global>
+  .reg-openers { display: flex; gap: 1.25rem; }
+  /* A native modal centres itself with margin: auto, which a CSS reset may have taken away. */
+  .reg-dialog { margin: auto; max-width: 26rem; padding: 1.25rem 1.4rem; border: 1px solid var(--sl-color-hairline); border-radius: .7rem; background: var(--sl-color-bg); color: var(--sl-color-text); }
+  .reg-dialog::backdrop { background: rgb(0 0 0 / .55); }
+  .reg-dialog h3 { margin: 0 0 .5rem; }
+</style>
