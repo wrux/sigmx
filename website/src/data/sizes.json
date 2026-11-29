@@ -45,15 +45,15 @@
     },
     {
       "name": "everything (standalone build)",
-      "raw": 28698,
-      "gzip": 12312,
-      "brotli": 11244
+      "raw": 28567,
+      "gzip": 12249,
+      "brotli": 11206
     },
     {
       "name": "everything, shipped dist/sigmx.standalone.js (esbuild + terser)",
-      "raw": 28132,
-      "gzip": 11645,
-      "brotli": 10608
+      "raw": 28001,
+      "gzip": 11582,
+      "brotli": 10558
     }
   ],
   "perPlugin": [
@@ -151,9 +151,9 @@
     {
       "export": "onIntersect",
       "name": "on-intersect",
-      "raw": 1136,
-      "gzip": 505,
-      "brotli": 481
+      "raw": 1089,
+      "gzip": 472,
+      "brotli": 423
     },
     {
       "export": "onSignalPatch",
@@ -242,9 +242,9 @@
     {
       "export": "peek",
       "name": "@peek",
-      "raw": 128,
-      "gzip": 54,
-      "brotli": 76
+      "raw": 105,
+      "gzip": 46,
+      "brotli": 75
     },
     {
       "export": "setAll",
@@ -368,9 +368,9 @@
     {
       "export": "removeMe",
       "name": "remove-me",
-      "raw": 509,
-      "gzip": 250,
-      "brotli": 258
+      "raw": 448,
+      "gzip": 217,
+      "brotli": 214
     },
     {
       "export": "teleport",

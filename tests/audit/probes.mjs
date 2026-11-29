@@ -1085,6 +1085,13 @@ gone('directives', 'on-intersect __half and __full thresholds', async (h) => {
   assert.equal(obs[0].options.threshold, 0.5);
   assert.equal(obs[1].options.threshold, 1);
 });
+gone('directives', 'on-intersect clamps an out-of-range or unparsable threshold', async (h) => {
+  const obs = fakeObserver(h, 'IntersectionObserver');
+  h.app();
+  await h.render('<div><p data-on-intersect__threshold.150="1"></p><p data-on-intersect__threshold.abc="1"></p></div>');
+  assert.equal(obs[0].options.threshold, 1);
+  assert.equal(obs[1].options.threshold, 0);
+});
 probe('directives', 'on-signal-patch receives every patch', async (h) => {
   const { $ } = h.app();
   $.all = [];
@@ -1216,6 +1223,13 @@ probe('directives', 'remove-me removes after its delay', async (h) => {
   h.app();
   const el = await h.render('<p data-remove-me="10ms"></p>');
   await until(() => !el.isConnected);
+});
+gone('directives', 'remove-me reports a delay it cannot parse and keeps the element', async (h) => {
+  h.app();
+  const el = await h.render('<p data-remove-me="soon"></p>');
+  await tick(20);
+  assert.equal(el.isConnected, true);
+  assert.ok(h.errors.length);
 });
 probe('directives', 'custom-validity sets the validation message', async (h) => {
   const { $ } = h.app();
@@ -1395,6 +1409,11 @@ probe('functions', '@peek reads without subscribing', async (h) => {
   assert.equal($.sum, 11, 'x is not a dependency');
   $.y = 20;
   assert.equal($.sum, 25);
+});
+gone('functions', '@peek returns a value that is not a function', async (h) => {
+  const { $ } = h.app();
+  await h.render('<div data-signals="{ p: @peek(7) }"></div>');
+  assert.equal($.p, 7);
 });
 probe('functions', '@dispatch fires a bubbling composed CustomEvent', async (h) => {
   h.app();

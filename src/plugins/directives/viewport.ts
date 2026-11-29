@@ -13,7 +13,7 @@ export const onIntersect = dir('on-intersect', 22, ({ el, mods, evaluate, cleanu
         if (mods.has('once')) io.disconnect();
       }
     },
-    { threshold: Number.isFinite(t) ? Math.min(100, Math.max(0, t)) / 100 : 0 },
+    { threshold: t / 100 }, // a percentage; outside 0–100 the observer rejects it and the error is reported
   );
   io.observe(el);
   return () => io.disconnect();

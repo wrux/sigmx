@@ -36,7 +36,7 @@ The default handler is `console.error`. Errors thrown by an expression are the J
 | `12` | `contentType: 'form'` found no form: the element is outside one and no `selector` was given (the selector, if any, is in `info`) |
 | `13` | `patch-elements` got an insertion mode other than `outer` or `replace` without a `selector` |
 | `14` | `data-teleport` found no element matching its selector |
-| `15` | `data-remove-me` could not parse its delay; use `500`, `500ms` or `2s` |
+| `15` | retired: `data-remove-me` no longer rejects a value that is not a delay (it removes the element at once) |
 | `16` | `data-custom-validity` is on an element that is not a form field |
 | `17` | `@intl` got a name that is not an `Intl` constructor, such as `NumberFormat` or `DateTimeFormat` |
 
