@@ -1,5 +1,5 @@
 import { execSync } from 'node:child_process';
-import { readdirSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as esbuild from 'esbuild';
 
@@ -21,6 +21,19 @@ await esbuild.build({
   mangleProps: /^_/,
 });
 execSync('npx tsc', { stdio: 'inherit' });
+// The registry is source you copy, not code the package runs: ship each item as written (.ts) and
+// with its types stripped (.js), plus the index `sigmx add` reads. `sigmx` stays a bare import.
+const registry = readdirSync('registry').filter((f) => f.endsWith('.ts'));
+// TypeScript's transpiler keeps comments, which are half the value of a file you will own.
+const ts = (await import('typescript')).default;
+mkdirSync('dist/registry', { recursive: true });
+for (const f of registry) {
+  const { outputText } = ts.transpileModule(readFileSync(join('registry', f), 'utf8'), {
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, verbatimModuleSyntax: false },
+  });
+  writeFileSync(join('dist/registry', f.replace(/\.ts$/, '.js')), outputText);
+}
+for (const f of [...registry, 'registry.json']) copyFileSync(join('registry', f), join('dist/registry', f));
 // Convenience script-tag bundle: esbuild bundles and minifies, then terser squeezes a further ~5% gzipped.
 // Only safe options: property reads have tracking side effects, so no `pure_getters`.
 const bundled = await esbuild.build({
@@ -37,7 +50,7 @@ const { brotliCompressSync, constants } = await import('node:zlib');
 // Terser names variables by how often each letter appears, which suits gzip. The alphabet below was
 // found by searching for the order brotli compresses best on this bundle; the build tries both and
 // ships the smaller, so a later change to the code can never make the tuned order a loss.
-const ALPHABET = 'etilsnrovmbdfkVpgUawcxzqhyKHTNOPLRCAMIBDFGjJSQEuWXYZ_$0123456789';
+const ALPHABET = 'etlisnrovmbhxjVpdkcwafUXgyKHTzOPLRCAMIBDFGqJSQEuNWYZ_$0123456789';
 const names = () => {
   const first = ALPHABET.replace(/\d/g, '');
   const list = [];
@@ -55,7 +68,6 @@ const squeeze = async (mangle) =>
 const brotli = (code) =>
   brotliCompressSync(Buffer.from(code), { params: { [constants.BROTLI_PARAM_QUALITY]: 11 } }).length;
 const [plain, tuned] = await Promise.all([squeeze(true), squeeze({ nth_identifier: names() })]);
-const { writeFileSync } = await import('node:fs');
 writeFileSync('dist/sigmx.standalone.js', brotli(tuned) < brotli(plain) ? tuned : plain);
 // The Rust SDK embeds the client; keep its copy in step with dist/.
 execSync('node scripts/rust-client.mjs', { stdio: 'inherit' });

@@ -573,8 +573,11 @@ probe('server events', 'patch-signals merges JSON, honours onlyIfMissing', async
   sigmx.runtime.handle('patch-signals', { signals: '{"a": 2, "b": 3}', onlyIfMissing: 'true' });
   assert.equal($.a, 1);
   assert.equal($.b, 3);
+});
+gone('server events', 'patch-signals evaluates a payload that is not JSON as an object literal', async (h) => {
+  const { sigmx, $ } = h.app();
   sigmx.runtime.handle('patch-signals', { signals: '{a: 5}' });
-  assert.equal($.a, 5, 'JS object literals are accepted');
+  assert.equal($.a, 5);
 });
 // ---------------------------------------------------------------- requests
 probe('requests', '@get sends signals in the query with the request headers; JSON replies merge', async (h) => {
@@ -1362,12 +1365,17 @@ probe('functions', '@intl rejects unknown kinds', async (h) => {
   await h.render('<div data-init="@intl(\'nope\', 1)"></div>');
   assert.match(h.errors.at(-1)?.message ?? '', /: 17$/);
 });
-probe('functions', '@fit maps ranges with clamp and round', async (h) => {
+probe('functions', '@fit maps ranges', async (h) => {
+  const { $ } = h.app();
+  await h.render('<div data-signals="{ a: @fit(5, 0, 10, 0, 100), b: @fit(20, 0, 10, 0, 100) }"></div>');
+  assert.deepEqual([$.a, $.b], [50, 200]);
+});
+gone('functions', '@fit clamps and rounds when asked', async (h) => {
   const { $ } = h.app();
   await h.render(
-    '<div data-signals="{ a: @fit(5, 0, 10, 0, 100), b: @fit(20, 0, 10, 0, 100, true), c: @fit(1, 0, 3, 0, 10, false, true) }"></div>',
+    '<div data-signals="{ b: @fit(20, 0, 10, 0, 100, true), c: @fit(1, 0, 3, 0, 10, false, true) }"></div>',
   );
-  assert.deepEqual([$.a, $.b, $.c], [50, 100, 3]);
+  assert.deepEqual([$.b, $.c], [100, 3]);
 });
 probe('functions', '@setAll and @toggleAll act on matching paths', async (h) => {
   const { $ } = h.app();
@@ -1402,13 +1410,21 @@ probe('functions', '@confirm asks window.confirm', async (h) => {
   await h.render('<div data-init="$ok = @confirm(\'sure?\')"></div>');
   assert.equal($.ok, true);
 });
-probe('functions', '@clipboard writes text, decoding base64 when asked', async (h) => {
+probe('functions', '@clipboard writes text', async (h) => {
   const written = [];
   h.stub(navigator, 'clipboard', { writeText: async (t) => written.push(t) });
   h.app();
-  await h.render("<div data-init=\"@clipboard('hi'); @clipboard('aGk=', true)\"></div>");
+  await h.render('<div data-init="@clipboard(\'hi\')"></div>');
   await tick();
-  assert.deepEqual(written, ['hi', 'hi']);
+  assert.deepEqual(written, ['hi']);
+});
+gone('functions', '@clipboard decodes base64 when asked', async (h) => {
+  const written = [];
+  h.stub(navigator, 'clipboard', { writeText: async (t) => written.push(t) });
+  h.app();
+  await h.render('<div data-init="@clipboard(\'aGk=\', true)"></div>');
+  await tick();
+  assert.deepEqual(written, ['hi']);
 });
 const fakeSocket = (h) => {
   const sockets = [];

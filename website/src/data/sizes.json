@@ -1,5 +1,5 @@
 {
-  "measuredAt": "2026-11-28",
+  "measuredAt": "2026-11-29",
   "bundles": [
     {
       "name": "core only",
@@ -27,9 +27,9 @@
     },
     {
       "name": "essentials preset (state, rendering, forms, requests, morph)",
-      "raw": 20652,
-      "gzip": 9185,
-      "brotli": 8455
+      "raw": 20587,
+      "gzip": 9156,
+      "brotli": 8447
     },
     {
       "name": "minimal + CSP compiler",
@@ -39,21 +39,21 @@
     },
     {
       "name": "minimal + fetch + server handlers (morph)",
-      "raw": 18374,
-      "gzip": 8309,
-      "brotli": 7664
+      "raw": 18309,
+      "gzip": 8281,
+      "brotli": 7613
     },
     {
       "name": "everything (standalone build)",
-      "raw": 28976,
-      "gzip": 12447,
-      "brotli": 11391
+      "raw": 28752,
+      "gzip": 12337,
+      "brotli": 11264
     },
     {
       "name": "everything, shipped dist/sigmx.standalone.js (esbuild + terser)",
-      "raw": 28410,
-      "gzip": 11776,
-      "brotli": 10718
+      "raw": 28186,
+      "gzip": 11665,
+      "brotli": 10618
     }
   ],
   "perPlugin": [
@@ -263,16 +263,16 @@
     {
       "export": "fit",
       "name": "@fit",
-      "raw": 204,
-      "gzip": 111,
-      "brotli": 115
+      "raw": 122,
+      "gzip": 63,
+      "brotli": 54
     },
     {
       "export": "clipboard",
       "name": "@clipboard",
-      "raw": 200,
-      "gzip": 112,
-      "brotli": 112
+      "raw": 123,
+      "gzip": 62,
+      "brotli": 57
     },
     {
       "export": "intl",
@@ -326,9 +326,9 @@
     {
       "export": "applyState",
       "name": "patch-signals",
-      "raw": 245,
-      "gzip": 110,
-      "brotli": 119
+      "raw": 180,
+      "gzip": 82,
+      "brotli": 88
     },
     {
       "export": "boost",

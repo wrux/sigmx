@@ -454,15 +454,19 @@ test('an application/json reply that is not JSON is an error, never evaluated as
   assert.match(errors[0].message, /: 10$/);
 });
 
-test('an event stream may still send patch-signals as an object literal', async (t) => {
+test('an event stream patch-signals that is not JSON is an error, never run as code', async (t) => {
+  globalThis.__ranFromStream = 0;
+  t.after(() => delete globalThis.__ranFromStream);
   mockFetch(
     t,
     () =>
-      new native.Response('event: sigmx-patch-signals\ndata: signals { lit: 2 }\n\n', {
+      new native.Response('event: sigmx-patch-signals\ndata: signals { lit: (globalThis.__ranFromStream = 2) }\n\n', {
         headers: { 'content-type': 'text/event-stream' },
       }),
   );
-  const { $, render } = app(t);
+  const { $, render, errors } = app(t);
   await click(await render(`<button data-on:click="@get('/s')">go</button>`));
-  await until(() => $.lit === 2);
+  await until(() => errors.length);
+  assert.equal(globalThis.__ranFromStream, 0);
+  assert.equal($.lit, undefined);
 });

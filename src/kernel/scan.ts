@@ -62,6 +62,12 @@ export const customPluginMeta = (exportName: string, source: string, from: strin
   };
 };
 
+/** Every plugin a file defines: one `PluginMeta` per `export const x = attribute|action|handler({...})`. */
+export const discoverPluginMeta = (source: string, from: string): PluginMeta[] =>
+  [...source.matchAll(/export\s+const\s+([A-Za-z_$][\w$]*)\s*(?::[^=]+)?=\s*(?:attribute|action|handler)\s*\(/g)]
+    .map((m) => customPluginMeta(m[1], source, from))
+    .filter((p): p is PluginMeta => !!p);
+
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** True if `source` refers to the plugin: `data-<name>` for directives, `@name(` for functions, the name as a string for handlers. */
