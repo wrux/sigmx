@@ -1,8 +1,10 @@
 ---
 // Tabs: one panel at a time, chosen from a tab list. Follows the WAI-ARIA tabs pattern: only the
 // selected tab is in the tab order, the arrow keys move between tabs (wrapping) and select as they
-// go, Home and End jump to the ends. Panels are hidden with data-show rather than removed, so what
-// is typed or scrolled inside one is still there when you come back.
+// go, Home and End jump to the ends. The panels share one grid cell, so the tallest sets the height
+// and switching tabs never moves what is below. Hidden panels get visibility:hidden (data-style),
+// which takes them out of the tab order and the accessibility tree but keeps what is typed or
+// scrolled inside them for when you come back.
 interface Tab {
   label: string;
   /** The panel's markup. */
@@ -46,18 +48,20 @@ const signal = `$_tabs_${id.replace(/-/g, '_')}`;
       ))
     }
   </div>
-  {
-    tabs.map((tab, i) => (
-      <div
-        role="tabpanel"
-        id={`${id}-panel-${i}`}
-        aria-labelledby={`${id}-tab-${i}`}
-        tabindex="0"
-        data-show={`${signal} === ${i}`}
-        style={i === selected ? undefined : 'display:none'}
-        class="rounded-b-lg px-1 pt-5 pb-1 text-sm leading-relaxed text-muted focus-visible:outline-offset-4"
-        set:html={tab.content}
-      />
-    ))
-  }
+  <div class="grid">
+    {
+      tabs.map((tab, i) => (
+        <div
+          role="tabpanel"
+          id={`${id}-panel-${i}`}
+          aria-labelledby={`${id}-tab-${i}`}
+          tabindex="0"
+          data-style:visibility={`${signal} === ${i} ? 'visible' : 'hidden'`}
+          style={i === selected ? undefined : 'visibility:hidden'}
+          class="col-start-1 row-start-1 rounded-b-lg px-1 pt-5 pb-1 text-sm leading-relaxed text-muted focus-visible:outline-offset-4"
+          set:html={tab.content}
+        />
+      ))
+    }
+  </div>
 </div>

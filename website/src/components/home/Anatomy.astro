@@ -62,17 +62,14 @@ const seg = (i: number) =>
           tabindex="0"
           class:list={[
             tone[i],
-            'grid cursor-default grid-rows-[auto_3.25rem_auto_auto] content-start pt-6 outline-none transition-opacity duration-160 ease-[ease] in-data-hot:opacity-40 motion-reduce:transition-none max-[40rem]:grid-rows-[auto] max-[40rem]:border-l-2 max-[40rem]:border-(--c) max-[40rem]:py-[0.9rem] max-[40rem]:pr-0 max-[40rem]:pl-4',
+            'relative grid cursor-default content-start pt-6 outline-none before:absolute before:inset-x-0 before:-top-px before:h-0.5 before:rounded-full before:bg-(--c) max-[40rem]:before:hidden transition-opacity duration-160 ease-[ease] in-data-hot:opacity-40 motion-reduce:transition-none max-[40rem]:border-l-2 max-[40rem]:border-(--c) max-[40rem]:py-[0.9rem] max-[40rem]:pr-0 max-[40rem]:pl-4',
           ]}
         >
           <code
             class="max-w-full justify-self-start overflow-hidden bg-transparent p-0 font-mono text-[0.98rem] font-semibold text-ellipsis whitespace-nowrap text-(--c)"
             >{p.code}</code
           >
-          <span
-            class="relative mt-2 mb-[0.6rem] ml-[0.2rem] w-[2px] bg-[linear-gradient(var(--c),color-mix(in_srgb,var(--c)_10%,transparent))] after:absolute after:-bottom-[0.2rem] after:-left-[0.2rem] after:size-[0.4rem] after:rounded-full after:bg-(--c) max-[40rem]:hidden"
-            aria-hidden="true"></span>
-          <b class="text-[0.95rem] font-bold text-bright capitalize max-[40rem]:mt-[0.3rem]">{p.k}</b>
+          <b class="mt-3 text-[0.95rem] font-bold text-bright capitalize max-[40rem]:mt-[0.3rem]">{p.k}</b>
           <span class="mt-[0.35rem] text-[0.85rem] leading-[1.55] text-soft">{p.text}</span>
         </li>
       ))}

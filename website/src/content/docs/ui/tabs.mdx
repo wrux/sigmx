@@ -56,7 +56,7 @@ A tab list and its panels, marked up as the [WAI-ARIA tabs pattern](https://www.
 
 ## Panels keep their state
 
-Hidden panels are hidden with `data-show`, not removed, so a half-written note, a scroll position or a form field keeps its value when you switch away and back. Try it in the **Notes** tab above. Panels after the first are rendered with `style="display:none"` so they do not flash before sigmx starts.
+All the panels sit in one grid cell, so the tallest one sets the height and switching tabs never moves the content below. The hidden ones get `visibility: hidden` through `data-style`, which takes them out of the tab order and away from screen readers but does not remove them, so a half-written note, a scroll position or a form field keeps its value when you switch away and back. Try it in the **Notes** tab above. Panels after the first are rendered with `style="visibility:hidden"` so they do not flash before sigmx starts. The expression returns `'visible'` rather than an empty string for the shown panel, because a falsy value would put back that initial `hidden`.
 
 ## The selected tab from the server
 

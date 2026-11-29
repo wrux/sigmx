@@ -30,7 +30,6 @@ const initial =
   draft.status === 'active'
     ? `€${((price[draft.plan] ?? 0) * seats).toLocaleString('en-IE')} / month`
     : `No revenue while ${draft.status === 'trial' ? 'on trial' : 'churned'}`;
-const preview = `const p = ${JSON.stringify(PRICE)}[$draft.plan] ?? 0, n = Math.max(0, Math.floor(Number($draft.seats) || 0)); $draft.status === 'active' ? '€' + (p * n).toLocaleString('en-IE') + ' / month' : 'No revenue while ' + ($draft.status === 'trial' ? 'on trial' : 'churned')`;
 ---
 <form id="crm-editor-form" novalidate data-on:submit__prevent="@post('/api/customers/save')" data-indicator:_saving class="flex flex-col">
   <header class="flex items-start gap-4 border-b border-line px-6 py-5">
@@ -96,7 +95,8 @@ const preview = `const p = ${JSON.stringify(PRICE)}[$draft.plan] ?? 0, n = Math.
   </div>
 
   <footer class="flex items-center gap-2 border-t border-line bg-bg/40 px-6 py-4">
-    <p class="num mr-auto text-[.82rem] text-muted" data-text={preview}>{initial}</p>
+    <p class="num mr-auto text-[.82rem] text-muted" data-prices={JSON.stringify(PRICE)}
+      data-text="const p = JSON.parse(el.dataset.prices)[$draft.plan] ?? 0, n = Math.max(0, Math.floor(Number($draft.seats) || 0)); $draft.status === 'active' ? '€' + (p * n).toLocaleString('en-IE') + ' / month' : 'No revenue while ' + ($draft.status === 'trial' ? 'on trial' : 'churned')">{initial}</p>
     <button type="button" data-dialog-close class="cursor-pointer rounded-lg border border-line px-4 py-2 text-[.875rem] font-medium text-soft transition-colors hover:bg-raised">Cancel</button>
     <button type="submit" class="btn min-w-28 py-2 text-[.875rem]" data-attr:disabled="$_saving">
       <span data-show="!$_saving">{isNew ? 'Add customer' : 'Save changes'}</span>

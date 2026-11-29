@@ -41,16 +41,19 @@
       </button>
     {% endfor %}
   </div>
-  {% for tab in tabs %}
-    {% set i = loop.index0 %}
-    <div
-      role="tabpanel"
-      id="{{ id }}-panel-{{ i }}"
-      aria-labelledby="{{ id }}-tab-{{ i }}"
-      tabindex="0"
-      data-show="{{ signal }} === {{ i }}"
-      {% if i != selected %}style="display:none"{% endif %}
-      class="rounded-b-lg px-1 pt-5 pb-1 text-sm leading-relaxed text-muted focus-visible:outline-offset-4"
-    >{{ tab.content|raw }}</div>
-  {% endfor %}
+  {# The panels share one grid cell, so the tallest sets the height and switching never shifts the page. #}
+  <div class="grid">
+    {% for tab in tabs %}
+      {% set i = loop.index0 %}
+      <div
+        role="tabpanel"
+        id="{{ id }}-panel-{{ i }}"
+        aria-labelledby="{{ id }}-tab-{{ i }}"
+        tabindex="0"
+        data-style:visibility="{{ signal }} === {{ i }} ? 'visible' : 'hidden'"
+        {% if i != selected %}style="visibility:hidden"{% endif %}
+        class="col-start-1 row-start-1 rounded-b-lg px-1 pt-5 pb-1 text-sm leading-relaxed text-muted focus-visible:outline-offset-4"
+      >{{ tab.content|raw }}</div>
+    {% endfor %}
+  </div>
 </div>
