@@ -2,6 +2,7 @@
 import Anatomy from '../components/home/Anatomy.astro';
 import Auto from '../components/home/Auto.astro';
 import Extend from '../components/home/Extend.astro';
+import HeroTeam from '../components/home/HeroTeam.astro';
 import HomeHero from '../components/home/HomeHero.astro';
 import Origins from '../components/home/Origins.astro';
 import Registry from '../components/home/Registry.astro';
@@ -24,7 +25,9 @@ export const prerender = true;
         { text: 'Get started', link: '/docs/start/installation/' },
         { text: 'See the examples', link: '/examples/', variant: 'minimal' },
       ]}
-    />
+    >
+      <HeroTeam />
+    </HomeHero>
     <SizeHero />
     <Anatomy />
     <Auto />
