@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (2026-11-29)
+
+Released together: `sigmx` 0.3.0, `@sigmx/astro` 0.3.0 and `@sigmx/hono` 0.3.0 (both SDKs now need `sigmx` ^0.3.0), and the first release of the Rust crate, `sigmx` 0.3.0 on crates.io. Upgrading from 0.2: read the **Removed** and **Changed** entries below; the rest are fixes and additions.
 
 **A measured size and correctness pass.** Every change below was made against a recorded baseline (`scripts/size.mjs --compare`, and the new `scripts/bench.mjs` for speed). The script-tag build with all 50 plugins is 10,536 bytes brotli (was 11,801) and 28,001 raw (was 32,257); the core is 4,375 (was 4,659) and 9,933 raw (was 10,891), 3,713 with precompiled expressions (was 3,910); the essentials preset is 8,429 (was 9,226) and the minimal preset 5,007 (was 5,255). That includes about 70 bytes paid for the fixes below. Terser, swc and oxc were compared on the script-tag build and land within 40 bytes of each other, and the terser options that looked like savings were tested against the whole suite with every module put through them: `booleans_as_integers` turns `false` into `0` in values pages see (`data-indicator`, `@dispatch`), and `unsafe_comps` only flips four comparisons and ends up 4 bytes larger, so the build pipeline is unchanged.
 
