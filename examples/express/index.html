@@ -4,64 +4,179 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>sigmx + Express</title>
-  <!-- Tailwind's browser build keeps this example free of any build step; use the CLI or a bundler plugin in production. -->
+  <link rel="preconnect" href="https://api.fontshare.com">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap">
+  <!-- Tailwind's browser build keeps the styling free of a build step; use the CLI or a bundler plugin in production. -->
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-  <style>[data-cloak] { display: none !important }</style>
+  <style type="text/tailwindcss">
+    /* The sigmx brand, as on sigmx.dev: dark only, one lime accent, Satoshi and IBM Plex Mono. */
+    @theme {
+      --font-sans: "Satoshi", system-ui, sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+      --color-bg: #0b0d0d;
+      --color-panel: #101311;
+      --color-raised: #181c1a;
+      --color-line: #2a2e2a;
+      --color-line-strong: #363b37;
+      --color-faint: #5a605a;
+      --color-muted: #8e938a;
+      --color-soft: #c4c7bd;
+      --color-ink: #e8e9df;
+      --color-bright: #f6f5eb;
+      --color-accent: #d7ff00;
+      --color-accent-high: #e6ff70;
+      --color-accent-low: #292f0b;
+      --color-on-accent: #11140b;
+      --color-bad: #e5484d;
+      --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -12px rgb(0 0 0 / 0.6);
+    }
+
+    @layer base {
+      :root {
+        color-scheme: dark;
+      }
+      body {
+        @apply min-h-screen bg-bg font-sans text-ink antialiased;
+        background-image:
+          linear-gradient(rgb(246 245 235 / 0.025) 1px, transparent 1px),
+          linear-gradient(90deg, rgb(246 245 235 / 0.025) 1px, transparent 1px);
+        background-size: 64px 64px;
+      }
+      ::selection {
+        @apply bg-accent text-on-accent;
+      }
+      :focus-visible {
+        @apply outline-2 outline-offset-2 outline-accent;
+      }
+      code {
+        @apply rounded-[5px] bg-raised px-1.5 py-0.5 font-mono text-[0.85em] text-soft;
+      }
+      [data-cloak] {
+        display: none !important;
+      }
+    }
+
+    /* A few short class names keep the markup about the data-* attributes rather than the styling. */
+    @layer components {
+      .card {
+        @apply grid gap-4 rounded-[14px] border border-line bg-panel p-6 shadow-card;
+      }
+      .card-head {
+        @apply flex flex-wrap items-center justify-between gap-x-3 gap-y-1;
+      }
+      .card-head h2 {
+        @apply text-base font-bold text-bright;
+      }
+      .tag {
+        @apply rounded-md border border-line px-1.5 py-0.5 font-mono text-[0.7rem] text-muted;
+      }
+      .row {
+        @apply flex items-center gap-3;
+      }
+      .btn {
+        @apply inline-flex shrink-0 cursor-pointer items-center justify-center rounded-lg bg-accent px-4 py-2 font-bold text-on-accent transition hover:enabled:-translate-y-px hover:enabled:shadow-[0_6px_16px_-8px_var(--color-accent)] disabled:cursor-not-allowed disabled:opacity-45;
+      }
+      .btn-round {
+        @apply inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line text-lg text-bright transition hover:border-line-strong hover:bg-raised;
+      }
+      .field {
+        @apply w-full rounded-[10px] border border-line bg-bg px-3 py-2.5 text-ink transition placeholder:text-faint focus:border-accent focus:shadow-[0_0_0_3px_var(--color-accent-low)] focus:outline-none;
+      }
+      .hint {
+        @apply text-sm text-muted;
+      }
+      .ok {
+        @apply text-sm text-accent-high;
+      }
+      .bad {
+        @apply text-sm text-bad;
+      }
+      .busy {
+        @apply shrink-0 font-mono text-xs text-muted;
+      }
+      .chip {
+        @apply rounded-full bg-accent-low px-2.5 py-0.5 text-[0.72rem] font-semibold tracking-wide text-accent uppercase;
+      }
+      .list {
+        @apply divide-y divide-line overflow-hidden rounded-[10px] border border-line bg-bg transition-opacity duration-200;
+      }
+      .list li {
+        @apply px-3 py-2;
+      }
+      .track {
+        @apply h-2 overflow-hidden rounded-full bg-raised;
+      }
+      .fill {
+        @apply h-full bg-accent transition-[width];
+      }
+    }
+  </style>
 </head>
-<body class="min-h-screen bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100">
-  <main class="mx-auto max-w-2xl space-y-6 px-4 py-12">
-    <header class="space-y-1">
-      <h1 class="text-3xl font-bold tracking-tight">sigmx + Express</h1>
-      <p class="text-zinc-500 dark:text-zinc-400">Installed from npm, served as a script tag from <code>node_modules</code>, no bundler. Express answers with HTML, JSON and event streams.</p>
+<body>
+  <main class="mx-auto grid max-w-2xl gap-6 px-4 py-10">
+    <header class="grid gap-8 pb-2">
+      <nav class="flex items-center justify-between">
+        <a href="https://sigmx.dev" class="inline-flex items-center gap-2.5 text-lg font-bold tracking-tight text-bright">
+          <svg class="h-6 w-auto" viewBox="0 0 159.2 152.44" aria-hidden="true"><path fill="#d7ff00" d="M77.77 0L77.77 35.87L20.12 72.96L62 94.31L62 125.89L7.1 97.9A13 13 0 0 1 0 86.32L0 57.14A13 13 0 0 1 5.97 46.2ZM81.44 152.44L81.44 116.58L139.09 79.48L97.21 58.13L97.21 26.55L152.11 54.54A13 13 0 0 1 159.2 66.12L159.2 95.31A13 13 0 0 1 153.24 106.24Z"/></svg>
+          sigmx
+        </a>
+        <a href="https://sigmx.dev" class="text-sm font-medium text-muted transition-colors hover:text-bright">Docs ↗</a>
+      </nav>
+      <div class="grid gap-2">
+        <h1 class="text-4xl font-black tracking-tight text-bright">sigmx <span class="text-accent">+</span> Express</h1>
+        <p class="max-w-xl text-muted">Installed from npm. Vite bundles only the plugins this page and <code>server.js</code> use into <code>public/sigmx.js</code>; Express answers with HTML and event streams.</p>
+      </div>
     </header>
 
-    <section class="space-y-3 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900" data-signals="{ count: 0 }">
-      <h2 class="text-lg font-semibold">Signals</h2>
-      <div class="flex items-center gap-3">
-        <button type="button" class="rounded-lg bg-teal-600 px-3 py-1.5 font-semibold text-white hover:bg-teal-500" data-on:click="$count--">−</button>
-        <b class="inline-block min-w-[3ch] text-center text-xl tabular-nums" data-text="$count">0</b>
-        <button type="button" class="rounded-lg bg-teal-600 px-3 py-1.5 font-semibold text-white hover:bg-teal-500" data-on:click="$count++">+</button>
-        <span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-sm text-amber-800 dark:bg-amber-900/40 dark:text-amber-200" data-cloak data-show="$count > 4">that is a lot of clicks</span>
+    <section class="card" data-signals="{ count: 0 }">
+      <div class="card-head"><h2>Signals</h2><span class="tag">data-signals</span></div>
+      <div class="row">
+        <button type="button" class="btn-round" data-on:click="$count--" aria-label="Decrease">−</button>
+        <b class="min-w-[3ch] text-center font-mono text-3xl font-medium text-bright tabular-nums" data-text="$count">0</b>
+        <button type="button" class="btn-round" data-on:click="$count++" aria-label="Increase">+</button>
+        <span class="chip" data-cloak data-show="$count > 4">that is a lot of clicks</span>
       </div>
     </section>
 
-    <section class="space-y-3 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900" data-signals="{ name: '' }">
-      <h2 class="text-lg font-semibold">HTML from a POST</h2>
-      <input class="w-full rounded-lg border border-zinc-300 bg-transparent px-3 py-2 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/30 dark:border-zinc-700" data-bind:name placeholder="Your name">
-      <div class="flex items-center gap-3">
-        <button type="button" class="rounded-lg bg-zinc-900 px-3 py-1.5 font-semibold text-white hover:bg-zinc-700 disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900" data-on:click="@post('/api/greet')" data-indicator:loading data-attr:disabled="$loading">Ask the server</button>
-        <span class="text-sm text-zinc-500" data-cloak data-show="$loading">asking…</span>
+    <section class="card" data-signals="{ name: '' }">
+      <div class="card-head"><h2>HTML from a POST</h2><span class="tag">POST /api/greet</span></div>
+      <input class="field" data-bind:name placeholder="Your name">
+      <div class="row">
+        <button type="button" class="btn" data-on:click="@post('/api/greet')" data-indicator:loading data-attr:disabled="$loading">Ask the server</button>
+        <span class="busy" data-cloak data-show="$loading">asking…</span>
       </div>
-      <p id="greeting" class="text-sm text-zinc-600 dark:text-zinc-300">The signals travel in the JSON body; Express parses them with <code>express.json()</code>.</p>
+      <p id="greeting" class="hint">The signals travel in the JSON body; Express parses them with <code>express.json()</code>.</p>
     </section>
 
-    <section class="space-y-3 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900" data-signals="{ q: '', stale: false }">
-      <h2 class="text-lg font-semibold">Server-rendered search</h2>
-      <div class="flex items-center gap-3">
-        <input class="w-full rounded-lg border border-zinc-300 bg-transparent px-3 py-2 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/30 dark:border-zinc-700" type="search" placeholder="Filter towns…" data-bind:q data-on:input="$stale = true" data-on:input__debounce.200ms="@get('/api/towns')" data-indicator:searching>
-        <span class="text-sm text-zinc-500" data-cloak data-show="$searching">searching…</span>
+    <section class="card" data-signals="{ q: '', stale: false }">
+      <div class="card-head"><h2>Server-rendered search</h2><span class="tag">GET /api/towns</span></div>
+      <div class="row">
+        <input class="field" type="search" placeholder="Filter towns…" data-bind:q data-on:input="$stale = true" data-on:input__debounce.200ms="@get('/api/towns')" data-indicator:searching>
+        <span class="busy" data-cloak data-show="$searching">searching…</span>
       </div>
-      <ul id="towns" class="divide-y divide-zinc-200 transition-opacity duration-200 dark:divide-zinc-800" data-class="{ 'opacity-40': $stale }">
-        <li class="py-1.5">Bath</li><li class="py-1.5">Bristol</li><li class="py-1.5">Cardiff</li><li class="py-1.5">Exeter</li><li class="py-1.5">Oxford</li>
+      <ul id="towns" class="list" data-class="{ 'opacity-40': $stale }">
+        <li>Bath</li><li>Bristol</li><li>Cardiff</li><li>Exeter</li><li>Oxford</li>
       </ul>
     </section>
 
-    <section class="space-y-3 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-      <h2 class="text-lg font-semibold">A real form</h2>
-      <form class="flex items-center gap-3" data-on:submit__prevent="@post('/api/subscribe', { contentType: 'form' })" data-indicator:sending>
-        <input class="w-full rounded-lg border border-zinc-300 bg-transparent px-3 py-2 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/30 dark:border-zinc-700" type="email" name="email" placeholder="you@example.com" required>
-        <button type="submit" class="rounded-lg bg-teal-600 px-3 py-1.5 font-semibold text-white hover:bg-teal-500 disabled:opacity-50" data-attr:disabled="$sending">Subscribe</button>
+    <section class="card">
+      <div class="card-head"><h2>A real form</h2><span class="tag">POST /api/subscribe</span></div>
+      <form class="row" data-on:submit__prevent="@post('/api/subscribe', { contentType: 'form' })" data-indicator:sending>
+        <input class="field" type="email" name="email" placeholder="you@example.com" required>
+        <button type="submit" class="btn" data-attr:disabled="$sending">Subscribe</button>
       </form>
-      <div id="subscribe" class="text-sm text-zinc-600 dark:text-zinc-300">Posted as a normal form body; Express parses it with <code>express.urlencoded()</code>.</div>
+      <div id="subscribe" class="hint">Posted as a normal form body; Express parses it with <code>express.urlencoded()</code>.</div>
     </section>
 
-    <section class="space-y-3 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900" data-signals="{ progress: 0, running: false }">
-      <h2 class="text-lg font-semibold">Streamed progress</h2>
-      <div class="flex items-center gap-3">
-        <button type="button" class="rounded-lg bg-teal-600 px-3 py-1.5 font-semibold text-white hover:bg-teal-500 disabled:opacity-50" data-on:click="@get('/api/progress', { openWhenHidden: true })" data-attr:disabled="$running">Start</button>
-        <span class="tabular-nums" data-text="$progress + '%'">0%</span>
+    <section class="card" data-signals="{ progress: 0, running: false }">
+      <div class="card-head"><h2>Streamed progress</h2><span class="tag">GET /api/progress · event stream</span></div>
+      <div class="row">
+        <button type="button" class="btn" data-on:click="@get('/api/progress')" data-attr:disabled="$running">Start</button>
+        <span class="font-mono text-sm text-soft tabular-nums" data-text="$progress + '%'">0%</span>
       </div>
-      <div class="h-2 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800"><div class="h-full bg-teal-500 transition-[width]" data-style:width="$progress + '%'"></div></div>
+      <div class="track"><div class="fill" data-style:width="$progress + '%'"></div></div>
     </section>
   </main>
   <script type="module" src="/sigmx.js"></script>

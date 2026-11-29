@@ -22,14 +22,14 @@ const gauges = [
   {
     label: 'Requests / s',
     text: "@intl('NumberFormat', $metrics.rps)",
-    bar: '@fit($metrics.rps, 0, 900, 0, 100, true)',
+    bar: 'Math.min(100, Math.max(0, @fit($metrics.rps, 0, 900, 0, 100)))',
     note: 'capacity 900 / s',
   },
   {
     label: 'Error rate',
     value: '$metrics.errors',
     text: "@intl('NumberFormat', $metrics.errors / 100, { style: 'percent', maximumFractionDigits: 1 })",
-    bar: '@fit($metrics.errors, 0, 8, 0, 100, true)',
+    bar: 'Math.min(100, Math.max(0, @fit($metrics.errors, 0, 8, 0, 100)))',
     warn: 2,
     crit: 5,
     scale: 100 / 8,
