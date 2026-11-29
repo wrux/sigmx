@@ -118,16 +118,6 @@
   }
 }
 
-/* The brand's diagonal accent stripes, used behind homepage figures. */
-@utility bg-stripes {
-  background-image: repeating-linear-gradient(
-    135deg,
-    transparent 0 1.9rem,
-    var(--color-accent) 1.9rem 2.85rem,
-    transparent 2.85rem 4.2rem
-  );
-}
-
 @layer base {
   :root {
     color-scheme: dark;
@@ -199,9 +189,6 @@
   .live-body:not(.app) :where(pre) {
     @apply overflow-auto rounded-md bg-raised p-2.5 text-[0.8rem];
   }
-  .live-body :where(progress) {
-    @apply w-full;
-  }
   .live-body .row {
     @apply flex flex-wrap items-center gap-2.5;
   }
@@ -210,9 +197,6 @@
   }
   .live-body .muted {
     @apply text-muted;
-  }
-  .live-body .error {
-    @apply text-bad;
   }
   .live-body .box {
     @apply size-12 rounded-md bg-accent;
