@@ -82,9 +82,13 @@ const specCls = (i: number) => [
       viewBox={MARK_VIEWBOX}
       aria-hidden="true"><path d={MARK_PATH} /></svg
     >
-    <i
-      class="pointer-events-none absolute -top-6 -right-10 -z-1 h-40 w-60 bg-[linear-gradient(125deg,transparent_0_34%,var(--color-accent)_34%_50%,transparent_50%_66%,var(--color-accent)_66%_82%,transparent_82%)] max-[58rem]:-right-4"
-      aria-hidden="true"></i>
+    <!-- Two whole slashes, flat top and bottom, so neither is cut off by the edge of their box. -->
+    <svg
+      class="pointer-events-none absolute -top-6 -right-10 -z-1 h-40 w-64 fill-accent max-[58rem]:-right-4"
+      viewBox="0 0 256 160"
+      aria-hidden="true"
+      ><path d="M30 160 120 0h46L76 160Z"></path><path d="M120 160 210 0h46l-90 160Z"></path></svg
+    >
     <slot />
   </div>
 </section>
