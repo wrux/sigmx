@@ -1,6 +1,7 @@
 ---
 title: "data-show"
 description: "Show or hide the element with `display: none`."
+category: "Rendering"
 sidebar: {"order": 6, "label": "show"}
 ---
 import Live from '../../../../components/Live.astro'
@@ -36,7 +37,7 @@ A `style="display:flex"` element comes back as flex, not block.
 <Live title="flex survives a hide" html={`
 <div data-signals="{ on: true }">
   <button data-on:click="$on = !$on">toggle</button>
-  <div data-show="$on" style="display:flex;gap:.5rem;margin-top:.5rem"><div class="box" style="flex:1;height:1rem"></div><div class="box" style="flex:1;height:1rem"></div></div>
+  <div data-show="$on" class="mt-2 gap-2" style="display:flex"><div class="box h-4 flex-1"></div><div class="box h-4 flex-1"></div></div>
   <p class="muted">display after showing again: <code data-text="$on ? el.parentElement.previousElementSibling.style.display : 'none'"></code></p>
 </div>
 `} />

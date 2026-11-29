@@ -6,8 +6,8 @@
     name: 'tool',
     handle(_runtime, { name, result, after }) {
       const card = document.createElement('li')
-      card.className = 'msg tool'
-      card.innerHTML = `<span class="tool-icon">${icons[name] ?? '🔧'}</span><div class="bubble"><span class="who">tool call · ${name}</span><p>${result}</p></div>`
+      card.className = 'flex max-w-[90%] animate-msg-in items-end gap-2'
+      card.innerHTML = `<span class="text-[1.2rem]">${icons[name] ?? '🔧'}</span><div class="relative rounded-2xl border border-dashed border-accent bg-transparent px-[.8rem] pt-[.55rem] pb-[.35rem] font-mono text-[.82rem] [&_p]:m-0 [&_p]:leading-[1.45]"><span class="block text-[.65rem] tracking-[.08em] text-muted uppercase">tool call · ${name}</span><p>${result}</p></div>`
       card.setAttribute('data-scroll-into-view__smooth__vnearest', '')
       const anchor = after && document.getElementById(after)
       anchor ? anchor.after(card) : document.getElementById('chat-log')?.append(card)

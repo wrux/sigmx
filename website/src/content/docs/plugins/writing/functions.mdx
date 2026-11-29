@@ -4,9 +4,9 @@ description: "The anatomy of an @name() plugin: arguments, return values, promis
 sidebar: { order: 2 }
 ---
 
-import Demo from '../../../components/Demo.astro'
-import Functions from '../../../components/demos/Functions.astro'
-import functionsSrc from '../../../components/demos/Functions.astro?raw'
+import Demo from '../../../../components/Demo.astro'
+import Functions from '../../../../components/demos/Functions.astro'
+import functionsSrc from '../../../../components/demos/Functions.astro?raw'
 
 A function is something an expression can call as `@name(...)`. The built-in requests, `@dispatch`, `@confirm` and `@clipboard` are all functions; so is anything you define with `action()`.
 
@@ -89,4 +89,4 @@ call: ({ report }, name: string) => {
 createSigmx({ plugins: [...essentials, shout, share] })
 ```
 
-Under [auto mode](/tooling/auto-mode/) a function ships when `@share(` appears in any scanned file. The demo registers its functions at runtime with `window.sigmx.use()`, which works the same but is invisible to the scanner.
+Under [auto mode](/docs/tooling/auto-mode/) a function ships when `@share(` appears in any scanned file. The demo registers its functions at runtime with `window.sigmx.use()`, which works the same but is invisible to the scanner.

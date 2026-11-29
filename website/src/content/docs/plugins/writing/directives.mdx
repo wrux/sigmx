@@ -4,11 +4,11 @@ description: "The anatomy of a data-* attribute plugin: keys, modifiers, the mou
 sidebar: { order: 1 }
 ---
 
-import Demo from '../../../components/Demo.astro'
-import CustomPlugin from '../../../components/demos/CustomPlugin.astro'
-import customSrc from '../../../components/demos/CustomPlugin.astro?raw'
-import Clock from '../../../components/demos/Clock.astro'
-import clockSrc from '../../../components/demos/Clock.astro?raw'
+import Demo from '../../../../components/Demo.astro'
+import CustomPlugin from '../../../../components/demos/CustomPlugin.astro'
+import customSrc from '../../../../components/demos/CustomPlugin.astro?raw'
+import Clock from '../../../../components/demos/Clock.astro'
+import clockSrc from '../../../../components/demos/Clock.astro?raw'
 
 A directive is an attribute the runtime mounts when it sees the element and unmounts when the attribute or element goes away. You write the mount; the runtime handles parsing, evaluation, teardown and error reporting.
 
@@ -46,7 +46,7 @@ The definition says what the directive accepts:
 | `literal` | `true` when the value is plain text (a selector, a mask, a duration) rather than an expression; `__dynamic` then opts an attribute back into evaluation |
 | `args` | extra names the expression may reference, in the order you pass them to `evaluate` |
 
-The runtime checks `key` and `value` before calling `mount` and reports `data-x: 5` through `onError` (see [error codes](/guides/errors/#error-codes)), so `mount` can assume the contract holds.
+The runtime checks `key` and `value` before calling `mount` and reports `data-x: 5` through `onError` (see [error codes](/docs/guides/errors/#error-codes)), so `mount` can assume the contract holds.
 
 ## The context
 
@@ -148,4 +148,4 @@ createSigmx({ plugins: [...essentials, upper, clock] })
 app.use(typed)   // later; applied to observed roots immediately
 ```
 
-The demos on this page register their directives with `window.sigmx.use()` from a script in the component, which is why the markup has to render before the effect runs. In an application, put the plugin in a file of its own, register it at creation, and let [auto mode](/tooling/auto-mode/) include it only when a template uses it. [Packaging a plugin](/extending/packaging/) covers the shape that makes that possible.
+The demos on this page register their directives with `window.sigmx.use()` from a script in the component, which is why the markup has to render before the effect runs. In an application, put the plugin in a file of its own, register it at creation, and let [auto mode](/docs/tooling/auto-mode/) include it only when a template uses it. [Packaging a plugin](/plugins/writing/packaging/) covers the shape that makes that possible.

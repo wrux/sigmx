@@ -1,0 +1,250 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+/* The site is dark only. Every colour is a token here, so components use utilities such as
+   bg-panel, border-line, text-muted and text-accent rather than raw values. */
+@theme {
+  --font-sans: "Satoshi", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --color-bg: #0b0d0d;
+  --color-panel: #101311;
+  --color-raised: #181c1a;
+  --color-line: #2a2e2a;
+  --color-line-strong: #363b37;
+  --color-faint: #5a605a;
+  --color-muted: #8e938a;
+  --color-soft: #c4c7bd;
+  --color-ink: #e8e9df;
+  --color-bright: #f6f5eb;
+
+  --color-accent: #d7ff00;
+  --color-accent-high: #e6ff70;
+  --color-accent-low: #292f0b;
+  --color-on-accent: #11140b;
+
+  --color-bad: #e5484d;
+  --color-good: #30a46c;
+  --color-warm: #d9a400;
+
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -12px rgb(0 0 0 / 0.6);
+
+  --color-panel-bar: #151916;
+
+  --spacing-header: 4rem;
+  --container-prose: 45rem;
+
+  /* Animations used by the homepage and the example apps. Delays come from utilities such as
+     [animation-delay:var(--t)] on the element. */
+  --animate-glow: glow 2.4s ease-in-out infinite;
+  --animate-find: find 0.7s ease-out both;
+  --animate-print: print 0.18s steps(1, end) both;
+  --animate-msg-in: msg-in 0.25s ease-out;
+  --animate-post-in: post-in 0.3s ease-out;
+  --animate-dot: dot 1s infinite;
+  --animate-shimmer: shimmer 1.2s linear infinite;
+  --animate-progress: progress 0.9s ease-in-out infinite;
+
+  @keyframes glow {
+    50% {
+      opacity: 0.35;
+    }
+  }
+  @keyframes find {
+    from {
+      color: #e4e7da;
+    }
+    30% {
+      background: var(--color-accent);
+      color: #13160a;
+    }
+    to {
+      background: transparent;
+      color: var(--color-accent);
+    }
+  }
+  @keyframes print {
+    from {
+      visibility: hidden;
+    }
+    to {
+      visibility: visible;
+    }
+  }
+  @keyframes msg-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  @keyframes post-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  @keyframes dot {
+    0%,
+    60%,
+    100% {
+      transform: translateY(0);
+      opacity: 0.5;
+    }
+    30% {
+      transform: translateY(-0.35rem);
+      opacity: 1;
+    }
+  }
+  @keyframes progress {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(300%);
+    }
+  }
+  @keyframes shimmer {
+    to {
+      background-position: -200% 0;
+    }
+  }
+}
+
+/* The brand's diagonal accent stripes, used behind homepage figures. */
+@utility bg-stripes {
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 1.9rem,
+    var(--color-accent) 1.9rem 2.85rem,
+    transparent 2.85rem 4.2rem
+  );
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    scroll-padding-top: calc(var(--spacing-header) + 1.5rem);
+  }
+  body {
+    @apply bg-bg font-sans text-ink antialiased;
+    background-image:
+      linear-gradient(rgb(246 245 235 / 0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(246 245 235 / 0.025) 1px, transparent 1px);
+    background-size: 64px 64px;
+  }
+  ::selection {
+    @apply bg-accent text-on-accent;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent;
+  }
+}
+
+/* Prose: the typography plugin, retuned to the tokens. */
+@utility prose-sigmx {
+  --tw-prose-body: var(--color-ink);
+  --tw-prose-headings: var(--color-bright);
+  --tw-prose-lead: var(--color-soft);
+  --tw-prose-links: var(--color-accent-high);
+  --tw-prose-bold: var(--color-bright);
+  --tw-prose-counters: var(--color-muted);
+  --tw-prose-bullets: var(--color-faint);
+  --tw-prose-hr: var(--color-line);
+  --tw-prose-quotes: var(--color-soft);
+  --tw-prose-quote-borders: var(--color-accent);
+  --tw-prose-captions: var(--color-muted);
+  --tw-prose-code: var(--color-bright);
+  --tw-prose-pre-code: var(--color-ink);
+  --tw-prose-pre-bg: var(--color-panel);
+  --tw-prose-th-borders: var(--color-line-strong);
+  --tw-prose-td-borders: var(--color-line);
+}
+
+/* Demo surfaces. Live examples in the docs show their markup to the reader, so they use a few short
+   class names (row, muted, hot, box, card, chip, btn, field) rather than strings of utilities.
+   These are the only component classes on the site. */
+@layer components {
+  .live-body {
+    @apply bg-bg px-5 py-4.5 [&>*+*]:mt-2.5;
+  }
+  .live-body:not(.app) :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea) {
+    @apply rounded-lg border border-line-strong bg-bg px-3 py-1.5 text-inherit transition focus:border-accent focus:shadow-[0_0_0_3px_var(--color-accent-low)] focus:outline-none;
+  }
+  .live-body:not(.app) :where(button) {
+    @apply cursor-pointer rounded-lg border border-transparent bg-accent px-3.5 py-2 font-bold text-on-accent transition hover:enabled:-translate-y-px disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .live-body:not(.app) :where(label) {
+    @apply inline-flex items-center gap-1.5;
+  }
+  .live-body:not(.app) :where(b, code) {
+    @apply tabular-nums;
+  }
+  .live-body:not(.app) :where(code) {
+    @apply rounded-[5px] bg-raised px-1.5 py-0.5;
+  }
+  .live-body:not(.app) :where(ul) {
+    @apply list-disc pl-5;
+  }
+  .live-body:not(.app) :where(pre) {
+    @apply overflow-auto rounded-md bg-raised p-2.5 text-[0.8rem];
+  }
+  .live-body :where(progress) {
+    @apply w-full;
+  }
+  .live-body .row {
+    @apply flex flex-wrap items-center gap-2.5;
+  }
+  .live-body .hot {
+    @apply rounded-lg bg-accent-low px-2.5 py-1.5 text-accent-high;
+  }
+  .live-body .muted {
+    @apply text-muted;
+  }
+  .live-body .error {
+    @apply text-bad;
+  }
+  .live-body .box {
+    @apply size-12 rounded-md bg-accent;
+  }
+  .live-body.app {
+    @apply bg-raised p-0;
+  }
+
+  /* The example apps (chat, checkout, dashboard, feed, table). */
+  .ex {
+    @apply font-sans text-bright;
+  }
+  .ex .card {
+    @apply rounded-[14px] border border-line bg-bg shadow-card;
+  }
+  .ex .num {
+    @apply tabular-nums;
+  }
+  .ex .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full bg-accent-low px-2 py-0.5 text-[0.72rem] font-semibold tracking-wide text-accent uppercase;
+  }
+  .ex .chip.warn {
+    @apply bg-warm/18 text-warm;
+  }
+  .ex .chip.bad {
+    @apply bg-bad/16 text-bad;
+  }
+  .ex .chip.good {
+    @apply bg-good/16 text-good;
+  }
+  .ex .btn {
+    @apply inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-transparent bg-accent px-4 py-2 font-bold text-on-accent transition hover:enabled:-translate-y-px hover:enabled:shadow-[0_6px_16px_-8px_var(--color-accent)] disabled:cursor-not-allowed disabled:opacity-45;
+  }
+  .ex .btn.ghost {
+    @apply border-line bg-transparent text-bright hover:enabled:bg-raised hover:enabled:shadow-none;
+  }
+  .ex .btn.round {
+    @apply size-10 rounded-full p-0;
+  }
+  .ex .field {
+    @apply w-full rounded-[10px] border border-line bg-bg px-3 py-2.5 text-inherit transition focus:border-accent focus:shadow-[0_0_0_3px_var(--color-accent-low)] focus:outline-none;
+  }
+  .ex .field.invalid {
+    @apply border-bad;
+  }
+}

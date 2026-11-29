@@ -1,6 +1,7 @@
 ---
 title: "data-effect"
 description: "Run an expression now and whenever a signal it read changes."
+category: "State"
 sidebar: {"order": 3, "label": "effect"}
 ---
 import Live from '../../../../components/Live.astro'
@@ -23,7 +24,7 @@ data-effect="el.scrollTop = el.scrollHeight"
 ## Drive an imperative API
 
 <Live title="element style from a colour picker" html={`
-<div data-signals="{ colour: '#0e7c86' }" data-effect="el.style.borderLeft = '8px solid ' + $colour" style="padding-left:.6rem">
+<div data-signals="{ colour: '#0e7c86' }" data-effect="el.style.borderLeft = '8px solid ' + $colour" class="pl-2.5">
   <input type="color" data-bind:colour> pick a colour
 </div>
 `} />

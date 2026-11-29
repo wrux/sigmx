@@ -4,7 +4,7 @@ description: "What you can write inside an attribute, how signals resolve, and w
 sidebar: { order: 2 }
 ---
 
-import Live from '../../../components/Live.astro'
+import Live from '../../../../components/Live.astro'
 
 Attribute values are JavaScript. Before compiling, sigmx rewrites every `$name` into `$.name`, a property of the root store proxy, and every `@name(` into a call on the functions object; strings, template text, comments and regular expressions are left exactly as written. The result is compiled as a strict-mode function, so all of the following are ordinary JavaScript:
 
@@ -69,4 +69,4 @@ Compiled expressions are cached by source text, so a table with a thousand `data
 
 ## Strict Content-Security-Policy
 
-By default expressions compile with `new Function`. On pages that forbid it, pass the nonce-based compiler; see [CSP](/tooling/csp/).
+By default expressions compile with `new Function`. On pages that forbid it, pass the nonce-based compiler; see [CSP](/docs/tooling/csp/).

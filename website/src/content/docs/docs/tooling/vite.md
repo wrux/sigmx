@@ -28,11 +28,11 @@ Serves `virtual:sigmx-plugins`, a module exporting the `plugins` array your sour
 | `custom` | `{}` | your own plugins, export name to file; the definition is read from the file, never executed |
 | `log` | `true` | print the selection |
 
-The rules for what counts as usage are on the [auto mode](/tooling/auto-mode/) page.
+The rules for what counts as usage are on the [auto mode](/docs/tooling/auto-mode/) page.
 
 ## `sigmxPrecompile(options)`
 
-Serves `virtual:sigmx-expressions`, a module exporting `table`: every literal attribute expression in the scanned files, compiled at build time (see [precompiled expressions](/tooling/precompiled-expressions/)). It takes `root`, `include`, `extensions`, `prefixes` and `custom` with the same meanings; `custom` here means directives of your own whose expressions should be precompiled too. The scan is separate from `sigmxAuto`'s, so pass the same `include` to both.
+Serves `virtual:sigmx-expressions`, a module exporting `table`: every literal attribute expression in the scanned files, compiled at build time (see [precompiled expressions](/docs/tooling/precompiled-expressions/)). It takes `root`, `include`, `extensions`, `prefixes` and `custom` with the same meanings; `custom` here means directives of your own whose expressions should be precompiled too. The scan is separate from `sigmxAuto`'s, so pass the same `include` to both.
 
 ## `scanProject(options)`
 
@@ -123,7 +123,7 @@ export const app = createRuntime({
 })
 ```
 
-The fallback stays because a Svelte template can build an attribute value from an expression (``data-on:click={`@delete('/items/${id}')`}``), which the scan cannot see. Drop it once every expression is a literal. For Astro, the [integration](/sdks/astro/) wires the same two plugins from `plugins: 'auto'` and `precompile`.
+The fallback stays because a Svelte template can build an attribute value from an expression (``data-on:click={`@delete('/items/${id}')`}``), which the scan cannot see. Drop it once every expression is a literal. For Astro, the [integration](/docs/sdks/astro/) wires the same two plugins from `plugins: 'auto'` and `precompile`.
 
 ## The uppercase-key lint
 

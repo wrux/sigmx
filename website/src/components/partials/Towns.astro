@@ -5,7 +5,7 @@ interface Props {
 }
 const { q, towns } = Astro.props;
 ---
-<ul id="towns">
-  {towns.length === 0 && <li class="empty">No towns match “{q}”.</li>}
-  {towns.map((t) => <li>{t}</li>)}
+<ul id="towns" class="m-0 flex max-h-36 list-none flex-wrap gap-[.4rem] overflow-auto px-4 py-[.6rem]">
+  {towns.length === 0 && <li class="empty animate-[msg-in_.2s_ease-out] px-[.7rem] py-1 text-[.85rem] text-muted">No towns match “{q}”.</li>}
+  {towns.map((t) => <li class="animate-[msg-in_.2s_ease-out] rounded-full border border-line bg-raised px-[.7rem] py-1 text-[.85rem]">{t}</li>)}
 </ul>

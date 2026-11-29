@@ -4,7 +4,7 @@ description: "sigmx is small because the build decides what ships: a scanner pic
 sidebar: { order: 0, label: "Overview" }
 ---
 
-import sizes from '../../../data/sizes.json'
+import sizes from '../../../../data/sizes.json'
 
 export const kb = (n) => (n / 1024).toFixed(1)
 export const bundle = (prefix) => sizes.bundles.find((b) => b.name.startsWith(prefix))
@@ -17,13 +17,13 @@ This page walks through what happens to a project. The pages after it are the re
 
 **1. You write attributes.** Templates carry `data-text="$count"`, `data-on:click="@post('/save')"` and the rest; nothing on the page says which plugins those need.
 
-**2. The scanner selects plugins.** [Auto mode](/tooling/auto-mode/) reads every source file (templates, server code, Markdown) and keeps a plugin when it finds `data-<name>` for a directive or `@name(` for a function. Two rules fill in what the text cannot show: every network function (`@get` to `@delete`, `@ws`) brings the `patch-elements` and `patch-signals` handlers that apply its responses, and `boost` brings `@get`, `@post` and both handlers. Your own plugins follow the same rules once you name their files. The result is a module exporting a `plugins` array and a `report` saying why each one is there.
+**2. The scanner selects plugins.** [Auto mode](/docs/tooling/auto-mode/) reads every source file (templates, server code, Markdown) and keeps a plugin when it finds `data-<name>` for a directive or `@name(` for a function. Two rules fill in what the text cannot show: every network function (`@get` to `@delete`, `@ws`) brings the `patch-elements` and `patch-signals` handlers that apply its responses, and `boost` brings `@get`, `@post` and both handlers. Your own plugins follow the same rules once you name their files. The result is a module exporting a `plugins` array and a `report` saying why each one is there.
 
-**3. The precompiler removes the expression compiler.** With [precompiled expressions](/tooling/precompiled-expressions/) the same scan collects every literal attribute expression, compiles each one with the runtime's own pipeline and writes them into a table keyed by source text. The browser looks expressions up instead of compiling them, so the tokenizer, the rewriter and `new Function` leave the bundle: the core goes from {kb(bundle('core only').brotli)} KB to {kb(bundle('core, precompiled').brotli)} KB brotli, and a strict Content-Security-Policy needs neither `'unsafe-eval'` nor a nonce.
+**3. The precompiler removes the expression compiler.** With [precompiled expressions](/docs/tooling/precompiled-expressions/) the same scan collects every literal attribute expression, compiles each one with the runtime's own pipeline and writes them into a table keyed by source text. The browser looks expressions up instead of compiling them, so the tokenizer, the rewriter and `new Function` leave the bundle: the core goes from {kb(bundle('core only').brotli)} KB to {kb(bundle('core, precompiled').brotli)} KB brotli, and a strict Content-Security-Policy needs neither `'unsafe-eval'` nor a nonce.
 
 **4. Your bundler drops the rest.** Plugins are exported constants, `sigmx/plugins` is a barrel with no side effects, and the package marks every module side-effect free apart from the script-tag build and the CLI. Whatever the generated module does not import is never in the graph, so esbuild, Rollup and Vite tree-shake it without configuration.
 
-**5. The result is measured.** `npm run size` builds every configuration and every plugin from source and records raw, gzip and brotli bytes in `sizes.json`; the [bundle sizes](/tooling/bundle-sizes/) page and the per-plugin line on each reference page render that file, so a number in the docs is never typed by hand.
+**5. The result is measured.** `npm run size` builds every configuration and every plugin from source and records raw, gzip and brotli bytes in `sizes.json`; the [bundle sizes](/docs/tooling/bundle-sizes/) page and the per-plugin line on each reference page render that file, so a number in the docs is never typed by hand.
 
 ## An example, end to end
 
@@ -58,18 +58,18 @@ The Express build has three fewer plugins than the essentials preset and weighs 
 
 | your setup | use | what you write |
 |---|---|---|
-| Vite, with any framework or plain HTML | [`sigmx/vite`](/tooling/vite/) | `sigmxAuto()` and `sigmxPrecompile()` in `vite.config`, then `import { plugins } from 'virtual:sigmx-plugins'` |
-| any other bundler, no bundler, or a step in CI | [`npx sigmx scan`](/tooling/cli/) | a generated `sigmx-plugins.js` you check in or build |
-| a Rust project with no Node | [the `sigmx` crate](/sdks/rust/) | `sigmx entry src --out public/sigmx.js`, or `sigmx::scan` from your own build step |
-| Astro | [`@sigmx/astro`](/sdks/astro/) | `sigmx({ plugins: 'auto', precompile: true })`; the client is injected for you |
+| Vite, with any framework or plain HTML | [`sigmx/vite`](/docs/tooling/vite/) | `sigmxAuto()` and `sigmxPrecompile()` in `vite.config`, then `import { plugins } from 'virtual:sigmx-plugins'` |
+| any other bundler, no bundler, or a step in CI | [`npx sigmx scan`](/docs/tooling/cli/) | a generated `sigmx-plugins.js` you check in or build |
+| a Rust project with no Node | [the `sigmx` crate](/docs/sdks/rust/) | `sigmx entry src --out public/sigmx.js`, or `sigmx::scan` from your own build step |
+| Astro | [`@sigmx/astro`](/docs/sdks/astro/) | `sigmx({ plugins: 'auto', precompile: true })`; the client is injected for you |
 
 All four run the same selection rules. The Vite plugin, the CLI and the Astro integration share one implementation (`scanProject` in `sigmx/vite`); the Rust crate carries a port of the same rules, plus `.rs` and template extensions.
 
 ## The pages in this group
 
-- [Auto mode](/tooling/auto-mode/): what counts as usage, implied dependencies, custom plugins, limits.
-- [Precompiled expressions](/tooling/precompiled-expressions/): the table, the fallback, what changes and what does not.
-- [CLI](/tooling/cli/): every flag of `npx sigmx scan`, the generated module, the Rust binary's equivalents.
-- [Vite plugin](/tooling/vite/): `sigmxAuto`, `sigmxPrecompile`, `scanProject` and the virtual modules.
-- [Bundle sizes](/tooling/bundle-sizes/): every configuration and every plugin, brotli first.
-- [Content Security Policy](/tooling/csp/): the nonce compiler for pages that forbid eval, and why precompiling makes it unnecessary.
+- [Auto mode](/docs/tooling/auto-mode/): what counts as usage, implied dependencies, custom plugins, limits.
+- [Precompiled expressions](/docs/tooling/precompiled-expressions/): the table, the fallback, what changes and what does not.
+- [CLI](/docs/tooling/cli/): every flag of `npx sigmx scan`, the generated module, the Rust binary's equivalents.
+- [Vite plugin](/docs/tooling/vite/): `sigmxAuto`, `sigmxPrecompile`, `scanProject` and the virtual modules.
+- [Bundle sizes](/docs/tooling/bundle-sizes/): every configuration and every plugin, brotli first.
+- [Content Security Policy](/docs/tooling/csp/): the nonce compiler for pages that forbid eval, and why precompiling makes it unnecessary.

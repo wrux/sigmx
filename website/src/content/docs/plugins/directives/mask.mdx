@@ -1,6 +1,7 @@
 ---
 title: "data-mask"
 description: "Format an input as the user types (Alpine's x-mask)."
+category: "Forms"
 sidebar: {"order": 31, "label": "mask"}
 ---
 import Live from '../../../../components/Live.astro'
@@ -31,7 +32,7 @@ data-mask__dynamic="$country === 'US' ? '99999' : 'aa9 9aa'"
 
 <Live title="phone, card, date" html={`
 <div data-signals="{ phone: '', card: '', date: '' }">
-  <div class="row"><input placeholder="(555) 123-4567" data-bind:phone data-mask="(999) 999-9999"> <input placeholder="card" data-bind:card data-mask="9999 9999 9999 9999"> <input placeholder="dd/mm/yyyy" data-bind:date data-mask="99/99/9999" style="width:7rem"></div>
+  <div class="row"><input placeholder="(555) 123-4567" data-bind:phone data-mask="(999) 999-9999"> <input placeholder="card" data-bind:card data-mask="9999 9999 9999 9999"> <input placeholder="dd/mm/yyyy" data-bind:date data-mask="99/99/9999" class="w-28"></div>
   <pre data-text="JSON.stringify({ phone: $phone, card: $card, date: $date })"></pre>
 </div>
 `} />
@@ -40,7 +41,7 @@ data-mask__dynamic="$country === 'US' ? '99999' : 'aa9 9aa'"
 
 <Live title="a and *" html={`
 <div data-signals="{ plate: '', code: '' }">
-  <div class="row"><input placeholder="AB12 CDE" data-bind:plate data-mask="aa99 aaa" style="width:7rem"> <input placeholder="X7-Q2" data-bind:code data-mask="**-**" style="width:5rem"></div>
+  <div class="row"><input placeholder="AB12 CDE" data-bind:plate data-mask="aa99 aaa" class="w-28"> <input placeholder="X7-Q2" data-bind:code data-mask="**-**" class="w-20"></div>
   <p>plate = <code data-text="$plate"></code>, code = <code data-text="$code"></code></p>
 </div>
 `} />

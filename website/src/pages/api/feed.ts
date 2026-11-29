@@ -14,7 +14,7 @@ export const GET: APIRoute = async ({ url }) => {
   const items = await container.renderToString(FeedPage, { props: { posts: page(p) } });
   const last = (p + 1) * PAGE_SIZE >= TOTAL;
   const sentinel = last
-    ? '<p id="feed-sentinel" class="sentinel">That is everything. ✨</p>'
-    : `<div id="feed-sentinel" class="sentinel" data-on-intersect__once="@get('/api/feed?page=${p + 1}')" data-indicator:loading><div class="skeleton" data-show="$loading"><i></i><i></i><i></i></div></div>`;
+    ? '<p id="feed-sentinel" class="py-[.6rem] min-h-6 text-center text-[.85rem] text-muted">That is everything. ✨</p>'
+    : `<div id="feed-sentinel" class="py-[.6rem] min-h-6 text-center text-[.85rem] text-muted" data-on-intersect__once="@get('/api/feed?page=${p + 1}')" data-indicator:loading><div class="grid gap-2 *:block *:h-[3.2rem] *:animate-shimmer *:rounded-xl *:bg-[linear-gradient(90deg,var(--color-line),var(--color-bg),var(--color-line))] *:bg-size-[200%_100%]" data-show="$loading"><i></i><i></i><i></i></div></div>`;
   return sse(patchElements(items, { selector: '#feed', mode: 'append' }), patchElements(sentinel));
 };

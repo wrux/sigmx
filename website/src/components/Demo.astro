@@ -1,5 +1,5 @@
 ---
-import { Code } from '@astrojs/starlight/components';
+import { Code } from 'astro-expressive-code/components';
 
 interface Props {
   title?: string;
@@ -9,8 +9,8 @@ interface Props {
 }
 const { title = 'Live', source, lang = 'astro', app = false } = Astro.props;
 ---
-<div class="live not-content">
-  <div class="live-label">{title}</div>
+<div class="not-prose mt-6 overflow-hidden rounded-xl border border-line">
+  <div class="border-b border-line bg-panel-bar px-[.9rem] py-[.55rem] font-mono text-[.72rem] tracking-[.12em] text-muted uppercase">{title}</div>
   <div class:list={["live-body", { app }]}><slot /></div>
 </div>
 {source && <Code code={source.trim()} lang={lang} />}

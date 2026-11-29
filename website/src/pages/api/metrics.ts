@@ -13,6 +13,13 @@ export const GET: APIRoute = ({ request }) => {
     rps = 240,
     errors = 0.4;
   return sseStream(async (s) => {
+    // A fresh connection gets the recent past first, so the chart opens full rather than empty:
+    // 31 readings (one more than is shown, for the scroll) ending at the value the ticks continue from.
+    if (!lastId) {
+      const history: number[] = [];
+      for (let i = 0; i < 31; i++) history.push(Math.round((cpu = drift(cpu, 5, 100, 30))));
+      s.patchSignals({ history });
+    }
     for (let tick = lastId + 1; tick < lastId + 400 && !s.closed; tick++) {
       cpu = drift(cpu, 5, 100, 30);
       mem = drift(mem, 30, 95, 6);

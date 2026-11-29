@@ -4,13 +4,13 @@ description: "Requests, response types, the event-stream protocol, and streaming
 sidebar: { order: 5 }
 ---
 
-import Demo from '../../../components/Demo.astro'
-import Stream from '../../../components/demos/Stream.astro'
-import streamSrc from '../../../components/demos/Stream.astro?raw'
-import Poll from '../../../components/demos/Poll.astro'
-import pollSrc from '../../../components/demos/Poll.astro?raw'
-import Legacy from '../../../components/demos/Legacy.astro'
-import legacySrc from '../../../components/demos/Legacy.astro?raw'
+import Demo from '../../../../components/Demo.astro'
+import Stream from '../../../../components/demos/Stream.astro'
+import streamSrc from '../../../../components/demos/Stream.astro?raw'
+import Poll from '../../../../components/demos/Poll.astro'
+import pollSrc from '../../../../components/demos/Poll.astro?raw'
+import Legacy from '../../../../components/demos/Legacy.astro'
+import legacySrc from '../../../../components/demos/Legacy.astro?raw'
 
 The functions `@get`, `@post`, `@put`, `@patch` and `@delete` send a request and apply the response. They need the `httpGet` … `httpDelete` plugins, plus `applyState` and `applyElements` to handle what comes back.
 
@@ -86,7 +86,7 @@ import {
 } from 'sigmx/server'
 ```
 
-Use it directly wherever handlers take a `Request` and return a `Response` (Hono, Bun, Deno, Cloudflare Workers, SvelteKit, Next route handlers). With Node's `http` or Express, `formatEvent` and `SSE_HEADERS` cover fixed responses and `Readable.fromWeb(sseStream(...).body)` pipes a live stream. The framework packages build on the same module: [`@sigmx/astro`](/sdks/astro/) re-exports it and [`@sigmx/hono`](/sdks/hono/) wraps it in middleware. Outside JavaScript, the [Rust crate](/sdks/rust/) implements the same protocol for axum, Cloudflare Workers and anything on the `http` crate, and a server in any other language writes the same headers and event lines by hand.
+Use it directly wherever handlers take a `Request` and return a `Response` (Hono, Bun, Deno, Cloudflare Workers, SvelteKit, Next route handlers). With Node's `http` or Express, `formatEvent` and `SSE_HEADERS` cover fixed responses and `Readable.fromWeb(sseStream(...).body)` pipes a live stream. The framework packages build on the same module: [`@sigmx/astro`](/docs/sdks/astro/) re-exports it and [`@sigmx/hono`](/docs/sdks/hono/) wraps it in middleware. Outside JavaScript, the [Rust crate](/docs/sdks/rust/) implements the same protocol for axum, Cloudflare Workers and anything on the `http` crate, and a server in any other language writes the same headers and event lines by hand.
 
 ## Options
 

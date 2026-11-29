@@ -1,10 +1,15 @@
 ---
 // The homepage hero pairs a concise introduction with one small, interactive round trip.
 import sizes from '../../data/sizes.json';
+import Button from './Button.astro';
 import { MARK_PATH, MARK_VIEWBOX } from './mark';
 
-const { data } = Astro.locals.starlightRoute.entry;
-const { title = data.title, tagline, actions = [] } = data.hero || {};
+interface Props {
+  title: string;
+  tagline?: string;
+  actions?: { text: string; link: string; variant?: 'minimal' }[];
+}
+const { title, tagline, actions = [] } = Astro.props;
 
 const core = sizes.bundles.find((b) => b.name === 'core only');
 if (!core) throw new Error('sizes data is missing "core only"');
@@ -33,65 +38,140 @@ const highlighted = demo
   .split('\n')
   .map((line) =>
     line.replace(/(<\/?)([a-z]+)|([a-z:-]+)(?==")|("[^"]*")|([<>&])/g, (_m, open, tag, attr, str, ch) => {
-      if (tag) return `${esc(open)}<span class="t">${tag}</span>`;
-      if (attr) return `<span class="a">${attr}</span>`;
-      if (str) return `<span class="s">${esc(str)}</span>`;
+      if (tag) return `${esc(open)}<span class="text-[#a9b4ff]">${tag}</span>`;
+      if (attr) return `<span class="text-accent">${attr}</span>`;
+      if (str) return `<span class="text-[#f3d58a]">${esc(str)}</span>`;
       return esc(ch);
     }),
   )
-  .map((l, i) => `<span class="ln"><i>${i + 1}</i>${l}</span>`)
+  .map((l, i) => `<span class="block"><i class="inline-block w-[1.6rem] text-[#4f554d] not-italic">${i + 1}</i>${l}</span>`)
   .join('');
----
-<section class="hero not-content">
-  <svg class="hero-mark" viewBox={MARK_VIEWBOX} aria-hidden="true"><path d={MARK_PATH} /></svg>
 
-  <div class="hero-copy">
-    <p class="eyebrow"><span class="dot"></span> HTML-first framework <span class="sep">/</span> built for the browser</p>
-    <h1 id="_top" data-page-title set:html={title} />
-    {tagline && <p class="tagline" set:html={tagline} />}
+// The spec strip wraps from six columns to three to two; each cell knows where its row starts.
+const specCls = (i: number) => [
+  i === 0 ? 'min-[64rem]:pl-0' : 'min-[64rem]:border-l',
+  i % 3 === 0 ? 'min-[36rem]:max-[64rem]:pl-0' : 'min-[36rem]:max-[64rem]:border-l',
+  i % 2 === 0 ? 'max-[36rem]:pl-0' : 'max-[36rem]:border-l',
+];
+const pulse = 'size-[0.4rem] rounded-full bg-accent animate-glow motion-reduce:animate-none';
+const dot = 'size-[0.55rem] rounded-full';
+const paneH =
+  'mb-[0.9rem] flex items-center gap-[0.55rem] font-mono text-[0.66rem] leading-normal tracking-[0.05em] text-[#aeb3a8] uppercase';
+---
+<section
+  class="relative isolate grid grid-cols-2 items-center gap-[clamp(2.5rem,6vw,5.5rem)] pt-[clamp(1.5rem,3vw,2.75rem)] pb-[clamp(3rem,6vw,5rem)] max-[58rem]:grid-cols-1 max-[58rem]:pt-6 max-[58rem]:pb-14"
+>
+  <!-- A large, quiet outline of the mark sits behind the demo. -->
+  <svg
+    class="pointer-events-none absolute top-1/2 right-[-4%] -z-2 w-[min(46vw,36rem)] translate-y-[-52%] fill-none stroke-line-strong stroke-[0.5] opacity-55 max-[58rem]:top-auto max-[58rem]:bottom-[6%] max-[58rem]:w-[80vw] max-[58rem]:translate-none"
+    viewBox={MARK_VIEWBOX}
+    aria-hidden="true"><path d={MARK_PATH} /></svg
+  >
+
+  <div class="min-w-0">
+    <p
+      class="mb-[1.6rem] inline-flex items-center gap-[0.6rem] rounded-lg border border-line-strong px-[0.8rem] py-[0.4rem] font-mono text-[0.66rem] leading-[1.4] font-medium tracking-[0.08em] text-soft uppercase max-[36rem]:text-[0.58rem]"
+    >
+      <span class="size-[0.45rem] rounded-full bg-accent ring-3 ring-accent/22"></span> HTML-first framework
+      <span class="text-accent">/</span> built for the browser
+    </p>
+    <h1
+      id="_top"
+      data-page-title
+      class="max-w-[10ch] text-[clamp(3.3rem,6.4vw,5.9rem)] leading-[0.94] font-bold tracking-[-0.058em] text-balance text-bright after:mt-6 after:block after:h-[0.32rem] after:w-18 after:rounded-full after:bg-accent max-[58rem]:max-w-[12ch]"
+      set:html={title}
+    />
+    {
+      tagline && (
+        <p
+          class="mt-6 max-w-[44ch] text-[clamp(1.02rem,1.2vw,1.14rem)] leading-[1.62] text-pretty text-soft"
+          set:html={tagline}
+        />
+      )
+    }
     {
       actions.length > 0 && (
-        <div class="actions">
+        <div class="mt-8 flex flex-wrap gap-3">
           {actions.map(({ link, text, variant }) => (
-            <a href={link} class:list={['home-btn', { primary: variant !== 'minimal' }]}>
+            <Button href={link} primary={variant !== 'minimal'}>
               {text}
-              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg>
-            </a>
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M3 8h10M9 4l4 4-4 4" />
+              </svg>
+            </Button>
           ))}
         </div>
       )
     }
-    <p class="install"><span>$</span> npm install sigmx</p>
+    <p class="mt-[1.4rem] font-mono text-[0.78rem] leading-normal text-muted">
+      <span class="mr-[0.45rem] text-accent">$</span> npm install sigmx
+    </p>
   </div>
 
-  <div class="stage">
-    <i class="stripes" aria-hidden="true"></i>
-    <div class="window" id="round-trip">
-      <div class="bar">
-        <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
-        <span class="path">sigmx.dev <span>/</span> index.html</span>
-        <span class="live-tag"><i></i> live</span>
-      </div>
-      <div class="panes">
-        <div class="pane">
-          <p class="pane-h"><b>01</b> Write in HTML</p>
-          <pre class="code"><code set:html={highlighted} /></pre>
+  <!-- The demo window: dark, like an editor. -->
+  <div class="relative min-w-0">
+    <i
+      class="absolute -right-8 -bottom-10 -z-1 h-40 w-60 bg-[linear-gradient(125deg,transparent_0_34%,var(--color-accent)_34%_50%,transparent_50%_66%,var(--color-accent)_66%_82%,transparent_82%)] max-[58rem]:-right-4"
+      aria-hidden="true"></i>
+    <div
+      class="overflow-hidden rounded-[0.9rem] border border-line-strong bg-panel text-[#d8dccd] shadow-[0_40px_90px_-50px_rgb(0_0_0/0.95),0_2px_12px_rgb(0_0_0/0.2)]"
+      id="round-trip"
+    >
+      <div
+        class="flex min-h-11 items-center justify-between gap-4 border-b border-line bg-panel-bar px-4 font-mono text-[0.68rem] leading-normal"
+      >
+        <div class="flex gap-[0.38rem]" aria-hidden="true">
+          <i class:list={[dot, 'bg-[#e97968]']}></i><i class:list={[dot, 'bg-[#eabf55]']}></i><i
+            class:list={[dot, 'bg-[#83b76c]']}></i>
         </div>
-        <div class="pane rendered">
-          <p class="pane-h"><b>02</b> It just works</p>
-          <div class="live-body" set:html={liveDemo} />
-          <p class="hint">Signals update here. The server can send another HTML fragment when you ask.</p>
+        <span class="mr-auto text-soft">sigmx.dev <span class="px-1 text-[#70766b]">/</span> index.html</span>
+        <span class="flex items-center gap-[0.4rem] tracking-[0.1em] text-[#a7ad9c] uppercase"
+          ><i class={pulse}></i> live</span
+        >
+      </div>
+      <div class="grid grid-cols-[1.15fr_0.85fr] max-[36rem]:grid-cols-1">
+        <div class="min-w-0 px-[1.15rem] pt-[1.2rem] pb-[1.3rem]">
+          <p class={paneH}><b class="font-medium text-accent">01</b> Write in HTML</p>
+          <pre
+            class="m-0 overflow-auto bg-transparent p-0 font-mono text-[0.72rem] leading-[1.85] text-[#d8dccd]"><code class="block min-w-max text-inherit" set:html={highlighted} /></pre>
+        </div>
+        <div
+          class="min-w-0 border-l border-line px-[1.15rem] pt-[1.2rem] pb-[1.3rem] max-[36rem]:border-t max-[36rem]:border-l-0"
+        >
+          <p class={paneH}><b class="font-medium text-accent">02</b> It just works</p>
+          <div
+            class="live-body bg-transparent p-0 [&_#server-time]:font-mono [&_#server-time]:text-[0.64rem] [&_#server-time]:leading-[1.5] [&_#server-time]:text-[#a5ad9e] [&_.demo-actions]:grid [&_.demo-actions]:justify-items-stretch [&_.demo-actions]:gap-[0.55rem] [&_.demo-actions_button]:w-full [&_.demo-actions_button]:px-[0.6rem] [&_.demo-actions_button]:py-[0.55rem] [&_.demo-actions_button]:text-[0.76rem]"
+            set:html={liveDemo}
+          />
+          <p class="mt-4 text-[0.72rem] leading-[1.55] text-muted">
+            Signals update here. The server can send another HTML fragment when you ask.
+          </p>
         </div>
       </div>
-      <div class="foot"><span><i></i> server connected</span><span>HTML in · state intact</span></div>
+      <div
+        class="flex min-h-10 items-center justify-between gap-4 border-t border-line px-4 font-mono text-[0.62rem] leading-normal text-muted"
+      >
+        <span class="flex items-center gap-[0.45rem]"><i class={pulse}></i> server connected</span><span
+          >HTML in · state intact</span
+        >
+      </div>
     </div>
   </div>
 </section>
 
-<ul class="specs not-content" aria-label="Framework features">
-  {specs.map((spec) => (
-    <li>
-      <svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+<!-- The spec strip: an open row, no box. -->
+<ul
+  class="mb-[clamp(1.5rem,4vw,3rem)] grid grid-cols-6 gap-y-6 max-[64rem]:grid-cols-3 max-[36rem]:grid-cols-2"
+  aria-label="Framework features"
+>
+  {specs.map((spec, i) => (
+    <li
+      class:list={[
+        'flex min-w-0 items-center gap-[0.85rem] border-line-strong px-5 py-1 max-[36rem]:px-[0.9rem]',
+        specCls(i),
+      ]}
+    >
+      <svg class="size-8 flex-none text-accent max-[36rem]:size-6" aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
         {spec.icon === 'bolt' && <path d="M18 2 6 17h9l-1 13 12-17h-9l1-11Z" />}
         {spec.icon === 'layers' && <><path d="m16 3 13 7-13 7L3 10l13-7Z"/><path d="m4 16 12 7 12-7M4 22l12 7 12-7"/></>}
         {spec.icon === 'zero' && <><circle cx="16" cy="16" r="13"/><path d="m7 7 18 18"/></>}
@@ -99,394 +179,11 @@ const highlighted = demo
         {spec.icon === 'signal' && <><path d="M11 10a9 9 0 0 0 0 12M21 10a9 9 0 0 1 0 12M6 5a16 16 0 0 0 0 22M26 5a16 16 0 0 1 0 22"/><circle cx="16" cy="16" r="1.8" fill="currentColor" stroke="none"/></>}
         {spec.icon === 'stream' && <><path d="M3 10c5-6 8 6 13 0s8 6 13 0M3 17c5-6 8 6 13 0s8 6 13 0M3 24c5-6 8 6 13 0s8 6 13 0"/></>}
       </svg>
-      <span><strong>{spec.primary}</strong><small>{spec.secondary}</small></span>
+      <span class="grid min-w-0 gap-[0.1rem] text-[0.86rem] leading-[1.3] max-[36rem]:text-[0.78rem]"
+        ><strong class="font-bold text-bright">{spec.primary}</strong><small class="text-muted [font-size:inherit]"
+          >{spec.secondary}</small
+        ></span
+      >
     </li>
   ))}
 </ul>
-
-<style>
-  .hero {
-    position: relative;
-    isolation: isolate;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: center;
-    gap: clamp(2.5rem, 6vw, 5.5rem);
-    padding-block: clamp(1.5rem, 3vw, 2.75rem) clamp(3rem, 6vw, 5rem);
-  }
-  /* A large, quiet outline of the mark sits behind the demo. */
-  .hero-mark {
-    position: absolute;
-    z-index: -2;
-    top: 50%;
-    right: -4%;
-    width: min(46vw, 36rem);
-    translate: 0 -52%;
-    fill: none;
-    stroke: var(--home-line-strong);
-    stroke-width: 0.5;
-    opacity: 0.55;
-    pointer-events: none;
-  }
-  .hero-copy {
-    min-width: 0;
-  }
-  .eyebrow {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.6rem;
-    margin: 0 0 1.6rem;
-    padding: 0.4rem 0.8rem;
-    border: 1px solid var(--home-line-strong);
-    border-radius: 0.5rem;
-    color: var(--sl-color-gray-2);
-    font: 500 0.66rem/1.4 var(--sl-font-mono);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-  .dot {
-    width: 0.45rem;
-    height: 0.45rem;
-    border-radius: 50%;
-    background: var(--sl-color-accent);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--sl-color-accent) 22%, transparent);
-  }
-  .sep {
-    color: var(--sl-color-accent);
-  }
-  h1 {
-    max-width: 10ch;
-    margin: 0;
-    color: var(--sl-color-white);
-    font-size: clamp(3.3rem, 6.4vw, 5.9rem);
-    font-weight: 700;
-    letter-spacing: -0.058em;
-    line-height: 0.94;
-    text-wrap: balance;
-  }
-  h1::after {
-    display: block;
-    width: 4.5rem;
-    height: 0.32rem;
-    margin-top: 1.5rem;
-    border-radius: 99px;
-    background: var(--sl-color-accent);
-    content: '';
-  }
-  .tagline {
-    max-width: 44ch;
-    margin: 1.5rem 0 0;
-    color: var(--sl-color-gray-2);
-    font-size: clamp(1.02rem, 1.2vw, 1.14rem);
-    line-height: 1.62;
-    text-wrap: pretty;
-  }
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem;
-    margin-top: 2rem;
-  }
-  .install {
-    margin: 1.4rem 0 0;
-    color: var(--sl-color-gray-3);
-    font: 0.78rem var(--sl-font-mono);
-  }
-  .install span {
-    margin-right: 0.45rem;
-    color: var(--sl-color-accent);
-  }
-
-  /* ---------- the demo window: always dark, like an editor ---------- */
-  .stage {
-    position: relative;
-    min-width: 0;
-  }
-  .stripes {
-    position: absolute;
-    z-index: -1;
-    right: -2rem;
-    bottom: -2.5rem;
-    width: 15rem;
-    height: 10rem;
-    background: linear-gradient(
-      125deg,
-      transparent 0 34%,
-      var(--sl-color-accent) 34% 50%,
-      transparent 50% 66%,
-      var(--sl-color-accent) 66% 82%,
-      transparent 82%
-    );
-  }
-  .window {
-    overflow: hidden;
-    border: 1px solid #343a34;
-    border-radius: 0.9rem;
-    background: #0f1210;
-    box-shadow:
-      0 40px 90px -50px rgb(0 0 0 / 0.95),
-      0 2px 12px rgb(0 0 0 / 0.2);
-    color: #d8dccd;
-  }
-  .bar,
-  .foot {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 0 1rem;
-    font: 0.68rem var(--sl-font-mono);
-  }
-  .bar {
-    min-height: 2.75rem;
-    border-bottom: 1px solid #262b27;
-    background: #151916;
-  }
-  .dots {
-    display: flex;
-    gap: 0.38rem;
-  }
-  .dots i {
-    width: 0.55rem;
-    height: 0.55rem;
-    border-radius: 50%;
-    background: #e97968;
-  }
-  .dots i:nth-child(2) {
-    background: #eabf55;
-  }
-  .dots i:nth-child(3) {
-    background: #83b76c;
-  }
-  .path {
-    margin-right: auto;
-    color: #c8cbc0;
-  }
-  .path span {
-    padding-inline: 0.25rem;
-    color: #70766b;
-  }
-  .live-tag {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    color: #a7ad9c;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-  }
-  .live-tag i,
-  .foot i {
-    width: 0.4rem;
-    height: 0.4rem;
-    border-radius: 50%;
-    background: #d7ff00;
-    animation: pulse 2.4s ease-in-out infinite;
-  }
-  @keyframes pulse {
-    50% {
-      opacity: 0.35;
-    }
-  }
-  .panes {
-    display: grid;
-    grid-template-columns: 1.15fr 0.85fr;
-  }
-  .pane {
-    min-width: 0;
-    padding: 1.2rem 1.15rem 1.3rem;
-  }
-  .pane + .pane {
-    border-left: 1px solid #262b27;
-  }
-  .pane-h {
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
-    margin: 0 0 0.9rem;
-    color: #aeb3a8;
-    font: 0.66rem var(--sl-font-mono);
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-  }
-  .pane-h b {
-    color: #d7ff00;
-    font-weight: 500;
-  }
-  .code {
-    overflow: auto;
-    margin: 0;
-    padding: 0;
-    background: transparent;
-    color: #d8dccd;
-    font: 0.72rem/1.85 var(--sl-font-mono);
-  }
-  .code code {
-    display: block;
-    min-width: max-content;
-    color: inherit;
-  }
-  .code :global(.ln) {
-    display: block;
-  }
-  .code :global(.ln i) {
-    display: inline-block;
-    width: 1.6rem;
-    color: #4f554d;
-    font-style: normal;
-  }
-  .code :global(.t) {
-    color: #a9b4ff;
-  }
-  .code :global(.a) {
-    color: #d7ff00;
-  }
-  .code :global(.s) {
-    color: #f3d58a;
-  }
-  .rendered .live-body {
-    padding: 0;
-    background: transparent;
-  }
-  .rendered :global(.demo-actions) {
-    display: grid;
-    justify-items: stretch;
-    gap: 0.55rem;
-  }
-  .rendered :global(.demo-actions button) {
-    width: 100%;
-    padding: 0.55rem 0.6rem;
-    background: #d7ff00;
-    color: #13160a;
-    font-size: 0.76rem;
-  }
-  .rendered :global(#server-time) {
-    color: #a5ad9e;
-    font: 0.64rem/1.5 var(--sl-font-mono);
-  }
-  .hint {
-    margin: 1rem 0 0;
-    color: #898f84;
-    font-size: 0.72rem;
-    line-height: 1.55;
-  }
-  .foot {
-    min-height: 2.5rem;
-    border-top: 1px solid #262b27;
-    color: #90968b;
-    font-size: 0.62rem;
-  }
-  .foot > span:first-child {
-    display: flex;
-    align-items: center;
-    gap: 0.45rem;
-  }
-
-  /* ---------- spec strip: an open row, no box ---------- */
-  .specs {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 1.5rem 0;
-    margin: 0 0 clamp(1.5rem, 4vw, 3rem);
-    padding: 0;
-    list-style: none;
-  }
-  .specs li {
-    display: flex;
-    align-items: center;
-    gap: 0.85rem;
-    min-width: 0;
-    margin: 0;
-    padding: 0.25rem 1.25rem;
-  }
-  .specs li:first-child {
-    padding-left: 0;
-  }
-  .specs li + li {
-    border-left: 1px solid var(--home-line-strong);
-  }
-  .specs svg {
-    width: 2rem;
-    height: 2rem;
-    flex: 0 0 auto;
-    color: var(--sl-color-accent);
-  }
-  .specs span {
-    display: grid;
-    gap: 0.1rem;
-    min-width: 0;
-    font-size: 0.86rem;
-    line-height: 1.3;
-  }
-  .specs strong {
-    color: var(--sl-color-white);
-    font-weight: 700;
-  }
-  .specs small {
-    color: var(--sl-color-gray-3);
-    font-size: inherit;
-  }
-
-  @media (max-width: 64rem) {
-    .specs {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-    .specs li:nth-child(4) {
-      padding-left: 0;
-      border-left: 0;
-    }
-  }
-  @media (max-width: 58rem) {
-    .hero {
-      grid-template-columns: minmax(0, 1fr);
-      padding-block: 1.5rem 3.5rem;
-    }
-    .hero-mark {
-      top: auto;
-      bottom: 6%;
-      width: 80vw;
-      translate: none;
-    }
-    h1 {
-      max-width: 12ch;
-    }
-    .stripes {
-      right: -1rem;
-    }
-  }
-  @media (max-width: 36rem) {
-    .eyebrow {
-      font-size: 0.58rem;
-    }
-    .panes {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .pane + .pane {
-      border-top: 1px solid #262b27;
-      border-left: 0;
-    }
-    .specs {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .specs li:nth-child(n) {
-      padding: 0.25rem 0.9rem;
-      border-left: 1px solid var(--home-line-strong);
-    }
-    .specs li:nth-child(odd) {
-      padding-left: 0;
-      border-left: 0;
-    }
-    .specs svg {
-      width: 1.5rem;
-      height: 1.5rem;
-    }
-    .specs span {
-      font-size: 0.78rem;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .live-tag i,
-    .foot i {
-      animation: none;
-    }
-  }
-</style>

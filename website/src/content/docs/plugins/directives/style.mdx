@@ -1,6 +1,7 @@
 ---
 title: "data-style"
 description: "Set inline style properties from expressions."
+category: "Rendering"
 sidebar: {"order": 8, "label": "style"}
 ---
 import Live from '../../../../components/Live.astro'
@@ -32,7 +33,7 @@ data-style="{ backgroundColor: $bg, '--accent': $accent, width: $w + '%' }"
 <Live title="width from a slider" html={`
 <div data-signals="{ w: 40 }">
   <input type="range" min="10" max="100" data-bind:w>
-  <div class="box" data-style:width="$w + '%'" style="height:1rem"></div>
+  <div class="box h-4" data-style:width="$w + '%'"></div>
 </div>
 `} />
 
@@ -41,10 +42,9 @@ data-style="{ backgroundColor: $bg, '--accent': $accent, width: $w + '%' }"
 camelCase keys are converted; custom properties pass through and can drive a whole stylesheet.
 
 <Live title="several properties, --custom" html={`
-<style>.live .themed { background: var(--accent, gray); color: white; padding: .4rem .8rem; border-radius: .4rem; transition: background .3s }</style>
 <div data-signals="{ accent: '#0e7c86', rot: 0 }">
   <div class="row"><input type="color" data-bind:accent> <input type="range" min="-10" max="10" data-bind:rot></div>
-  <p class="themed" data-style="{ '--accent': $accent, transform: 'rotate(' + $rot + 'deg)', letterSpacing: Math.abs($rot) / 10 + 'em' }">themed by signals</p>
+  <p class="rounded-md bg-(--accent,gray) px-3 py-1.5 text-white transition-[background] duration-300" data-style="{ '--accent': $accent, transform: 'rotate(' + $rot + 'deg)', letterSpacing: Math.abs($rot) / 10 + 'em' }">themed by signals</p>
 </div>
 `} />
 
@@ -64,7 +64,7 @@ A falsy result (other than `0`) puts back whatever inline value the element had 
 <Live title="opacity 0" html={`
 <div data-signals="{ o: 0 }">
   <div class="row"><button data-on:click="$o = 0">0</button><button data-on:click="$o = 0.5">0.5</button><button data-on:click="$o = 1">1</button></div>
-  <div class="box hot" data-style:opacity="$o" style="height:1rem"></div>
+  <div class="box hot h-4" data-style:opacity="$o"></div>
 </div>
 `} />
 

@@ -4,10 +4,10 @@ description: "A counter, a form and a server round trip, explained line by line.
 sidebar: { order: 3 }
 ---
 
-import Live from '../../../components/Live.astro'
-import Demo from '../../../components/Demo.astro'
-import Search from '../../../components/demos/Search.astro'
-import searchSrc from '../../../components/demos/Search.astro?raw'
+import Live from '../../../../components/Live.astro'
+import Demo from '../../../../components/Demo.astro'
+import Search from '../../../../components/demos/Search.astro'
+import searchSrc from '../../../../components/demos/Search.astro?raw'
 
 ## Declare state, read it, change it
 
@@ -26,7 +26,7 @@ import searchSrc from '../../../components/demos/Search.astro?raw'
 - `data-bind` is two-way: typing writes the signal, and setting the signal updates the input.
 - `data-show` toggles `display: none`.
 
-Expressions are plain JavaScript. `$name` resolves to the `name` signal; everything else (`el`, `evt`, globals) resolves as usual. See [Expressions](/guides/expressions/).
+Expressions are plain JavaScript. `$name` resolves to the `name` signal; everything else (`el`, `evt`, globals) resolves as usual. See [Expressions](/docs/concepts/expressions/).
 
 ## Talk to the server
 
@@ -45,7 +45,7 @@ data: signals {"results": 2}
 
 ```
 
-A plain `text/html` response containing the same `<ul id="towns">` would work as well; the stream is only needed to update signals in the same round trip. The signals the browser sent arrive in the `sigmx` query parameter for `@get` (and in the JSON body for `@post`), so the handler reads `q` from there. Nothing about this is tied to a runtime: the format is described in [Talking to the server](/guides/server/), and a template engine in any language can produce it.
+A plain `text/html` response containing the same `<ul id="towns">` would work as well; the stream is only needed to update signals in the same round trip. The signals the browser sent arrive in the `sigmx` query parameter for `@get` (and in the JSON body for `@post`), so the handler reads `q` from there. Nothing about this is tied to a runtime: the format is described in [Talking to the server](/docs/concepts/server/), and a template engine in any language can produce it.
 
 For JavaScript runtimes, `sigmx/server` builds those responses from Fetch-API primitives. The same handler in that form:
 
@@ -60,6 +60,6 @@ export const GET = async (request: Request) => {
 }
 ```
 
-The demo above happens to be served by an Astro route on this site; the [Astro](/sdks/astro/), [Hono](/sdks/hono/) and [Rust](/sdks/rust/) SDKs wrap the same protocol for their frameworks.
+The demo above happens to be served by an Astro route on this site; the [Astro](/docs/sdks/astro/), [Hono](/docs/sdks/hono/) and [Rust](/docs/sdks/rust/) SDKs wrap the same protocol for their frameworks.
 
 Three things happen in that one response: the `<ul id="towns">` is morphed, the `results` signal is updated, and the `data-indicator:searching` signal flips back to `false` when the request finishes. Every other page on this site is built the same way; read on for the details.

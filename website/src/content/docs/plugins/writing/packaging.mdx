@@ -41,7 +41,7 @@ src/
   sigmx.ts           ← createSigmx({ plugins: [...essentials, track, trackFunction, trackHandler] })
 ```
 
-or, with [auto mode](/tooling/auto-mode/), `npx sigmx scan src --custom track=src/plugins/plausible.ts` from the [CLI](/tooling/cli/), the equivalent `custom` option of the [Vite plugin](/tooling/vite/), or the same option in a framework integration.
+or, with [auto mode](/docs/tooling/auto-mode/), `npx sigmx scan src --custom track=src/plugins/plausible.ts` from the [CLI](/docs/tooling/cli/), the equivalent `custom` option of the [Vite plugin](/docs/tooling/vite/), or the same option in a framework integration.
 
 ## An npm package
 
@@ -124,7 +124,7 @@ test('the listener is removed with the attribute', async (t) => {
 
 ## Size
 
-Measure the plugin as a delta over the core, the way the [bundle size tables](/tooling/bundle-sizes/) are made: bundle `createSigmx()` with and without the plugin, minify, compress, subtract.
+Measure the plugin as a delta over the core, the way the [bundle size tables](/docs/tooling/bundle-sizes/) are made: bundle `createSigmx()` with and without the plugin, minify, compress, subtract.
 
 ```js
 import { brotliCompressSync } from 'node:zlib'

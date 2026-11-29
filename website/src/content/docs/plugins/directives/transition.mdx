@@ -1,6 +1,7 @@
 ---
 title: "data-transition"
 description: "Show and hide with a fade (Alpine's x-transition)."
+category: "Motion"
 sidebar: {"order": 30, "label": "transition"}
 ---
 import Live from '../../../../components/Live.astro'
@@ -31,7 +32,7 @@ data-transition__duration.300ms="$open"
 <Live title="default fade" html={`
 <div data-signals="{ open: true }">
   <button data-on:click="$open = !$open">Toggle</button>
-  <div data-transition="$open" class="hot" style="padding:.6rem;border-radius:.4rem;margin-top:.5rem">Fades in and out.</div>
+  <div data-transition="$open" class="hot mt-2 rounded-md p-2.5">Fades in and out.</div>
 </div>
 `} />
 
@@ -40,7 +41,7 @@ data-transition__duration.300ms="$open"
 <Live title="__duration.800ms" html={`
 <div data-signals="{ on: true }">
   <button data-on:click="$on = !$on">slow toggle</button>
-  <div data-transition__duration.800ms="$on" class="box" style="height:1.5rem;margin-top:.5rem"></div>
+  <div data-transition__duration.800ms="$on" class="box mt-2 h-6"></div>
 </div>
 `} />
 
@@ -51,7 +52,7 @@ Combined with a timer, a fading notice that removes itself from layout when done
 <Live title="fade out after a delay" html={`
 <div data-signals="{ saved: false }">
   <button data-on:click="$saved = true; setTimeout(() => $saved = false, 1500)">Save</button>
-  <span data-transition="$saved" style="display:none;margin-left:.5rem">Saved ✓</span>
+  <span data-transition="$saved" class="ml-2" style="display:none">Saved ✓</span>
 </div>
 `} />
 

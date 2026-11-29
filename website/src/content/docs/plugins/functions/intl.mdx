@@ -1,6 +1,7 @@
 ---
 title: "@intl"
 description: "Locale-aware formatting through the Intl APIs."
+category: "Formatting"
 sidebar: {"order": 7}
 ---
 import Live from '../../../../components/Live.astro'
@@ -46,7 +47,7 @@ Pick the right word form without an if-chain, and show language or region names 
 
 <Live title="PluralRules, DisplayNames" html={`
 <div data-signals="{ n: 1, code: 'fr', locale: 'en' }">
-  <div class="row"><input type="number" min="0" data-bind:n style="width:4rem"> <select data-bind:code><option>fr</option><option>de</option><option>ja</option></select> <select data-bind:locale><option>en</option><option>fr</option><option>de</option></select></div>
+  <div class="row"><input type="number" min="0" data-bind:n class="w-16"> <select data-bind:code><option>fr</option><option>de</option><option>ja</option></select> <select data-bind:locale><option>en</option><option>fr</option><option>de</option></select></div>
   <p><b data-text="$n + ' ' + ({ one: 'item', other: 'items' })[@intl('PluralRules', $n, undefined, $locale)]"></b> · <span data-text="@intl('DisplayNames', $code, { type: 'language' }, $locale)"></span></p>
 </div>
 `} />

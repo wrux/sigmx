@@ -4,9 +4,9 @@ description: "Give the server a new verb: the wire format, handler({ name, handl
 sidebar: { order: 3 }
 ---
 
-import Demo from '../../../components/Demo.astro'
-import Toast from '../../../components/demos/Toast.astro'
-import toastSrc from '../../../components/demos/Toast.astro?raw'
+import Demo from '../../../../components/Demo.astro'
+import Toast from '../../../../components/demos/Toast.astro'
+import toastSrc from '../../../../components/demos/Toast.astro?raw'
 
 Every event on a `text/event-stream` response is routed by name to a handler. Two ship with sigmx, `patch-elements` and `patch-signals`; a handler of your own gives the server a new verb that any language can emit.
 
@@ -132,4 +132,4 @@ Write a handler once the same event is handled in more than one place, or when t
 createSigmx({ plugins: [...essentials, toast] })
 ```
 
-Under [auto mode](/tooling/auto-mode/) a custom handler ships when its name appears as a string in a scanned file, typically the server code that emits it. Keep the endpoint inside the scanned directories, or list the handler under `always`.
+Under [auto mode](/docs/tooling/auto-mode/) a custom handler ships when its name appears as a string in a scanned file, typically the server code that emits it. Keep the endpoint inside the scanned directories, or list the handler under `always`.

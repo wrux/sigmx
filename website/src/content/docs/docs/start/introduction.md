@@ -23,7 +23,7 @@ sigmx is an attempt to have the first bargain's power at the second bargain's pr
 3. **The build does the work.** A scanner reads your source and registers exactly the plugins it uses. A precompiler turns every attribute expression into a function at build time, so the browser never compiles anything and a strict Content-Security-Policy needs no exceptions. Both run as a CLI for any build, a Vite plugin for any framework, an Astro integration and a Rust crate.
 4. **Any server, any language.** The protocol is HTML over HTTP and a text event stream. A backend in Go, Python, Rust, PHP, Elixir or JavaScript speaks it by writing a response; helper packages exist for JavaScript runtimes, Astro, Hono and Rust, and none of them is required.
 5. **Easy to extend.** Every built-in is a plain object made with the same three helpers you get: `attribute()`, `action()` and `handler()`. Your plugins are scanned, precompiled and torn down exactly like the built-ins.
-6. **Something you can leave alone.** Zero dependencies, semantic versioning on a documented surface, and a feature audit that fails the build when a behaviour disappears. See [Stability](/guides/stability/).
+6. **Something you can leave alone.** Zero dependencies, semantic versioning on a documented surface, and a feature audit that fails the build when a behaviour disappears. See [Stability](/docs/project/stability/).
 
 ## The name
 
@@ -39,7 +39,7 @@ Three libraries shaped it.
 
 ## Principles
 
-1. **Register what you use.** The core is a factory. Every attribute, function and server-event handler is a value you pass in, so your bundler only ships what you registered, and [auto mode](/tooling/auto-mode/) can pass them in for you.
+1. **Register what you use.** The core is a factory. Every attribute, function and server-event handler is a value you pass in, so your bundler only ships what you registered, and [auto mode](/docs/tooling/auto-mode/) can pass them in for you.
 2. **Plain JavaScript expressions.** `$count++`, `$user.name`, `$items.push(x)` are not a DSL; they run as JavaScript with `$names` resolved against the store, whether compiled in the browser or at build time.
 3. **One store, patched like JSON.** State is a tree addressed by dotted paths. The server patches it with JSON merge-patch semantics: objects merge, `null` removes.
 4. **Errors stay local.** A broken expression on one element reports through `onError` and never stops the rest of the page from mounting.
@@ -53,12 +53,12 @@ Three libraries shaped it.
 | directives | `signals`, `text`, `on`, `bind`, `show`, `class`, `style`, `attr`, `computed`, `effect`, `ref`, `init`, timers, observers, `persist`, `query-string`, `animate`, `transition`, `collapse`, `mask`, `teleport`, `boost` and more: 34 in all |
 | functions | `@get` `@post` `@put` `@patch` `@delete`, `@ws`, `@peek`, `@setAll`, `@toggleAll`, `@fit`, `@clipboard`, `@intl`, `@dispatch`, `@confirm` |
 | server events | `patch-signals`, `patch-elements` with an id-aware DOM morph |
-| build tooling | auto mode, precompiled expressions, a CLI and a Vite plugin: see [Build tooling](/tooling/) |
-| server side | a protocol any language can speak, `sigmx/server` for JavaScript runtimes, and SDKs for [Astro](/sdks/astro/), [Hono](/sdks/hono/) and [Rust](/sdks/rust/) |
+| build tooling | auto mode, precompiled expressions, a CLI and a Vite plugin: see [Build tooling](/docs/tooling/) |
+| server side | a protocol any language can speak, `sigmx/server` for JavaScript runtimes, and SDKs for [Astro](/docs/sdks/astro/), [Hono](/docs/sdks/hono/) and [Rust](/docs/sdks/rust/) |
 
 ## Where next
 
-- [Installation](/start/installation/) and [your first app](/start/first-app/) get a page talking to a server in a few minutes.
+- [Installation](/docs/start/installation/) and [your first app](/docs/start/first-app/) get a page talking to a server in a few minutes.
 - The [examples](/examples/) are complete application slices with their server code: a streaming chat agent, a live dashboard, a checkout wizard, an infinite feed and a data table.
-- [Build tooling](/tooling/) explains how the scanner and precompiler keep the runtime small.
-- [Extending](/extending/) shows how to write your own directives, functions and server events, ending with a complete analytics plugin.
+- [Build tooling](/docs/tooling/) explains how the scanner and precompiler keep the runtime small.
+- [Extending](/plugins/writing/) shows how to write your own directives, functions and server events, ending with a complete analytics plugin.

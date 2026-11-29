@@ -1,0 +1,22 @@
+---
+// The homepage button: a link by default, a <button> when there is no href. Primary is the accent fill.
+interface Props {
+  href?: string;
+  primary?: boolean;
+  [attr: string]: unknown;
+}
+const { href, primary = false, ...rest } = Astro.props;
+const Tag = href ? 'a' : 'button';
+---
+<Tag
+  href={href}
+  class:list={[
+    'inline-flex min-h-[2.9rem] cursor-pointer items-center gap-[0.55rem] rounded-lg border px-[1.15rem] py-[0.7rem] font-bold no-underline transition-[translate,filter,border-color] duration-150 ease-[ease] motion-reduce:transition-none [&_svg]:size-4',
+    primary
+      ? 'border-accent bg-accent text-on-accent hover:-translate-y-px hover:brightness-106'
+      : 'border-line-strong text-bright hover:border-muted',
+  ]}
+  {...rest}
+>
+  <slot />
+</Tag>

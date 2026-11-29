@@ -1,6 +1,7 @@
 ---
 title: "data-text"
 description: "Keep the element's text content equal to an expression."
+category: "Rendering"
 sidebar: {"order": 5, "label": "text"}
 ---
 import Live from '../../../../components/Live.astro'
@@ -33,7 +34,7 @@ Any expression works: arithmetic, ternaries, methods, `@intl`.
 
 <Live title="derived text" html={`
 <div data-signals="{ price: 9.5, qty: 3 }">
-  <div class="row"><input type="number" step="0.5" data-bind:price style="width:5rem"> × <input type="number" data-bind:qty style="width:4rem"></div>
+  <div class="row"><input type="number" step="0.5" data-bind:price class="w-20"> × <input type="number" data-bind:qty class="w-16"></div>
   <p data-text="$qty + ($qty === 1 ? ' item at ' : ' items at ') + @intl('NumberFormat', $price, { style: 'currency', currency: 'EUR' }) + ' = ' + @intl('NumberFormat', $price * $qty, { style: 'currency', currency: 'EUR' })"></p>
 </div>
 `} />

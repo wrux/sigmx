@@ -1,5 +1,7 @@
 ---
 import sizes from '../../data/sizes.json';
+import Section from './Section.astro';
+import { figure } from './ui';
 
 const bytes = (name: string) => sizes.perPlugin.find((p) => p.name === name)?.brotli;
 const parts = [
@@ -30,29 +32,53 @@ const parts = [
   },
   { k: 'signal', code: '$q', text: 'A signal, two-way bound to the input by data-bind and read like any variable.' },
 ];
+
+// Each part has its own colour (--c). Pointing at one sets data-hot on the figure, which dims the other parts
+// and lights this one. The class strings are spelt out so Tailwind finds them.
+const tone = [
+  '[--c:#9aa093] in-data-[hot=1]:opacity-100 in-data-[hot=1]:text-(--c)',
+  '[--c:var(--color-accent)] in-data-[hot=2]:opacity-100 in-data-[hot=2]:text-(--c)',
+  '[--c:#a48bff] in-data-[hot=3]:opacity-100 in-data-[hot=3]:text-(--c)',
+  '[--c:#f2b33d] in-data-[hot=4]:opacity-100 in-data-[hot=4]:text-(--c)',
+  '[--c:#4fd1a5] in-data-[hot=5]:opacity-100 in-data-[hot=5]:text-(--c)',
+  '[--c:#ff7a6b] in-data-[hot=6]:opacity-100 in-data-[hot=6]:text-(--c)',
+];
+const seg = (i: number) =>
+  `${tone[i - 1]} border-b-3 border-(--c) pb-[0.2rem] text-bright transition-[opacity,color] duration-160 ease-[ease] in-data-hot:opacity-30 motion-reduce:transition-none`;
 ---
-<section class="home-s not-content" id="anatomy">
-  <div class="home-head">
-    <h2>One attribute, read left to right.</h2>
-    <p class="lede">
-      Everything the runtime does is declared in markup, and every part of an attribute means something. The browser and
-      the build-time scanner read the same six pieces.
-    </p>
-  </div>
-  <figure class="anat home-figure">
-    <pre class="line"><code>&lt;input data-bind="q" <span class="seg" data-i="1">data-</span><span class="seg" data-i="2">on</span><span class="seg" data-i="3">:input</span><span class="seg" data-i="4">__debounce.300ms</span>="<span class="seg" data-i="5">@get</span>('/search?q=' + <span class="seg" data-i="6">$q</span>)"&gt;</code></pre>
-    <ol class="parts">
+<Section id="anatomy" title="One attribute, read left to right.">
+  <Fragment slot="lede">
+    Everything the runtime does is declared in markup, and every part of an attribute means something. The browser and
+    the build-time scanner read the same six pieces.
+  </Fragment>
+  <figure class:list={['anat', figure]}>
+    <pre class="m-0 overflow-x-auto bg-transparent pb-7 font-mono text-[clamp(0.85rem,0.45rem+1.25vw,1.6rem)] leading-[2.4] text-muted"><code>&lt;input data-bind="q" <span class={seg(1)} data-i="1">data-</span><span class={seg(2)} data-i="2">on</span><span class={seg(3)} data-i="3">:input</span><span class={seg(4)} data-i="4">__debounce.300ms</span>="<span class={seg(5)} data-i="5">@get</span>('/search?q=' + <span class={seg(6)} data-i="6">$q</span>)"&gt;</code></pre>
+    <ol
+      class="grid grid-cols-6 gap-x-[clamp(1rem,2vw,1.75rem)] border-t border-line-strong max-[64rem]:grid-cols-3 max-[64rem]:gap-y-4 max-[40rem]:grid-cols-1 max-[40rem]:border-t-0"
+    >
       {parts.map((p, i) => (
-        <li data-i={i + 1} tabindex="0">
-          <code class="tok">{p.code}</code>
-          <span class="stem" aria-hidden="true"></span>
-          <b>{p.k}</b>
-          <span class="d">{p.text}</span>
+        <li
+          data-i={i + 1}
+          tabindex="0"
+          class:list={[
+            tone[i],
+            'grid cursor-default grid-rows-[auto_3.25rem_auto_auto] content-start pt-6 outline-none transition-opacity duration-160 ease-[ease] in-data-hot:opacity-40 motion-reduce:transition-none max-[40rem]:grid-rows-[auto] max-[40rem]:border-l-2 max-[40rem]:border-(--c) max-[40rem]:py-[0.9rem] max-[40rem]:pr-0 max-[40rem]:pl-4',
+          ]}
+        >
+          <code
+            class="max-w-full justify-self-start overflow-hidden bg-transparent p-0 font-mono text-[0.98rem] font-semibold text-ellipsis whitespace-nowrap text-(--c)"
+            >{p.code}</code
+          >
+          <span
+            class="relative mt-2 mb-[0.6rem] ml-[0.2rem] w-[2px] bg-[linear-gradient(var(--c),color-mix(in_srgb,var(--c)_10%,transparent))] after:absolute after:-bottom-[0.2rem] after:-left-[0.2rem] after:size-[0.4rem] after:rounded-full after:bg-(--c) max-[40rem]:hidden"
+            aria-hidden="true"></span>
+          <b class="text-[0.95rem] font-bold text-bright capitalize max-[40rem]:mt-[0.3rem]">{p.k}</b>
+          <span class="mt-[0.35rem] text-[0.85rem] leading-[1.55] text-soft">{p.text}</span>
         </li>
       ))}
     </ol>
   </figure>
-</section>
+</Section>
 
 <script>
   // Pointing at a part lights its piece of the attribute and quiets the rest.
@@ -67,159 +93,3 @@ const parts = [
     }
   }
 </script>
-
-<style>
-  .anat {
-    --c1: #9aa093;
-    --c2: var(--sl-color-accent);
-    --c3: #a48bff;
-    --c4: #f2b33d;
-    --c5: #4fd1a5;
-    --c6: #ff7a6b;
-  }
-  :root[data-theme='light'] .anat {
-    --c1: #7a7f72;
-    --c3: #6f4fe0;
-    --c4: #b57900;
-    --c5: #138a63;
-    --c6: #d2402f;
-  }
-  [data-i='1'] { --c: var(--c1); }
-  [data-i='2'] { --c: var(--c2); }
-  [data-i='3'] { --c: var(--c3); }
-  [data-i='4'] { --c: var(--c4); }
-  [data-i='5'] { --c: var(--c5); }
-  [data-i='6'] { --c: var(--c6); }
-
-  /* The attribute itself, set large like a specimen. */
-  .line {
-    margin: 0;
-    padding: 0 0 1.75rem;
-    overflow-x: auto;
-    background: transparent;
-    color: var(--sl-color-gray-3);
-    font-family: var(--sl-font-mono);
-    font-size: clamp(0.85rem, 0.45rem + 1.25vw, 1.6rem);
-    line-height: 2.4;
-  }
-  .seg {
-    padding-bottom: 0.2rem;
-    border-bottom: 3px solid var(--c);
-    color: var(--sl-color-white);
-    transition: opacity 160ms ease, color 160ms ease;
-  }
-  .anat[data-hot] .seg {
-    opacity: 0.3;
-  }
-  .anat[data-hot='1'] .seg[data-i='1'],
-  .anat[data-hot='2'] .seg[data-i='2'],
-  .anat[data-hot='3'] .seg[data-i='3'],
-  .anat[data-hot='4'] .seg[data-i='4'],
-  .anat[data-hot='5'] .seg[data-i='5'],
-  .anat[data-hot='6'] .seg[data-i='6'] {
-    opacity: 1;
-    color: var(--c);
-  }
-
-  /* The exploded view: each piece drops a coloured leader to its explanation. */
-  .parts {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 0 clamp(1rem, 2vw, 1.75rem);
-    margin: 0;
-    padding: 0;
-    border-top: 1px solid var(--home-line-strong);
-    list-style: none;
-  }
-  .parts li {
-    display: grid;
-    grid-template-rows: auto 3.25rem auto auto;
-    align-content: start;
-    margin: 0;
-    padding-top: 1.5rem;
-    outline: none;
-    cursor: default;
-    transition: opacity 160ms ease;
-  }
-  .anat[data-hot] .parts li {
-    opacity: 0.4;
-  }
-  .anat[data-hot='1'] li[data-i='1'],
-  .anat[data-hot='2'] li[data-i='2'],
-  .anat[data-hot='3'] li[data-i='3'],
-  .anat[data-hot='4'] li[data-i='4'],
-  .anat[data-hot='5'] li[data-i='5'],
-  .anat[data-hot='6'] li[data-i='6'] {
-    opacity: 1;
-  }
-  .tok {
-    justify-self: start;
-    max-width: 100%;
-    overflow: hidden;
-    padding: 0;
-    background: transparent;
-    color: var(--c);
-    font-family: var(--sl-font-mono);
-    font-size: 0.98rem;
-    font-weight: 600;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .stem {
-    position: relative;
-    width: 2px;
-    margin: 0.5rem 0 0.6rem 0.2rem;
-    background: linear-gradient(var(--c), color-mix(in srgb, var(--c) 10%, transparent));
-  }
-  .stem::after {
-    position: absolute;
-    bottom: -0.2rem;
-    left: -0.2rem;
-    width: 0.4rem;
-    height: 0.4rem;
-    border-radius: 50%;
-    background: var(--c);
-    content: '';
-  }
-  .parts b {
-    color: var(--sl-color-white);
-    font-size: 0.95rem;
-    font-weight: 700;
-    text-transform: capitalize;
-  }
-  .d {
-    margin-top: 0.35rem;
-    color: var(--sl-color-gray-2);
-    font-size: 0.85rem;
-    line-height: 1.55;
-  }
-  @media (max-width: 64rem) {
-    .parts {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      row-gap: 1rem;
-    }
-  }
-  @media (max-width: 40rem) {
-    .parts {
-      grid-template-columns: minmax(0, 1fr);
-      border-top: 0;
-    }
-    .parts li {
-      grid-template-rows: auto;
-      padding: 0.9rem 0 0.9rem 1rem;
-      border-left: 2px solid var(--c);
-    }
-    .stem {
-      display: none;
-    }
-    .parts b {
-      margin-top: 0.3rem;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .seg,
-    .parts li {
-      transition: none;
-    }
-  }
-</style>

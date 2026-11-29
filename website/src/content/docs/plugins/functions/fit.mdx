@@ -1,6 +1,7 @@
 ---
 title: "@fit"
 description: "Map a number from one range onto another."
+category: "Formatting"
 sidebar: {"order": 5}
 ---
 import Live from '../../../../components/Live.astro'
@@ -20,7 +21,7 @@ Map a number from one range onto another by linear interpolation. Clamp or round
 
 <Live title="Celsius to Fahrenheit" html={`
 <div data-signals="{ c: 20 }" class="row">
-  <input type="number" data-bind:c style="width:5rem"> °C = <b data-text="@fit($c, 0, 100, 32, 212).toFixed(1)"></b> °F
+  <input type="number" data-bind:c class="w-20"> °C = <b data-text="@fit($c, 0, 100, 32, 212).toFixed(1)"></b> °F
 </div>
 `} />
 
@@ -31,7 +32,7 @@ A slider mapped onto a byte, clamped with `Math.min`/`Math.max` so out-of-range 
 <Live title="slider to a byte" html={`
 <div data-signals="{ v: 40 }" data-computed:byte="Math.round(Math.min(255, Math.max(0, @fit($v, 0, 100, 0, 255))))">
   <div class="row"><input type="range" min="-20" max="120" data-bind:v> raw <b data-text="$v"></b> → <b data-text="$byte"></b>/255</div>
-  <div class="box" data-style:background="'rgb(' + $byte + ', 80, 120)'" style="height:1rem"></div>
+  <div class="box h-4" data-style:background="'rgb(' + $byte + ', 80, 120)'"></div>
 </div>
 `} />
 

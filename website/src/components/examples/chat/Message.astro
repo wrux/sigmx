@@ -1,4 +1,5 @@
 ---
+import Avatar from './Avatar.astro';
 interface Props {
   id: string;
   role: 'user' | 'assistant';
@@ -6,11 +7,15 @@ interface Props {
 }
 const { id, role, text } = Astro.props;
 const time = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+const user = role === 'user';
 ---
-<li id={id} class={`msg ${role}`} data-scroll-into-view__smooth__vnearest>
-  {role === 'assistant' && <span class="avatar" aria-hidden="true">σ</span>}
-  <div class="bubble">
+<li id={id} class:list={['flex max-w-[82%] animate-msg-in items-end gap-2', { 'ml-auto flex-row-reverse': user }]} data-scroll-into-view__smooth__vnearest>
+  {!user && <Avatar />}
+  <div class:list={[
+    'relative rounded-2xl border px-[.8rem] pt-[.55rem] pb-[.35rem] [&_p]:m-0 [&_p]:leading-[1.45]',
+    user ? 'rounded-br-[4px] border-transparent bg-accent text-bg' : 'rounded-bl-[4px] border-line bg-raised',
+  ]}>
     <p id={`${id}-text`}>{text}</p>
-    <time>{time}</time>
+    <time class="mt-[.2rem] block text-right text-[.65rem] tabular-nums opacity-60">{time}</time>
   </div>
 </li>

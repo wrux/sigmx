@@ -1,0 +1,36 @@
+---
+import SizeHero from '../components/SizeHero.astro';
+import Anatomy from '../components/home/Anatomy.astro';
+import Auto from '../components/home/Auto.astro';
+import Extend from '../components/home/Extend.astro';
+import HomeHero from '../components/home/HomeHero.astro';
+import Origins from '../components/home/Origins.astro';
+import Registry from '../components/home/Registry.astro';
+import Start from '../components/home/Start.astro';
+import Base from '../layouts/Base.astro';
+
+export const prerender = true;
+---
+<Base
+  title="sigmx"
+  pageTitle="sigmx · A lightweight HTML-first JavaScript framework"
+  description="A lightweight HTML-first JavaScript framework. Keep rendering on the server; add signals, streaming patches and state-preserving morphs in a tiny, zero-dependency runtime."
+>
+  <main id="main" class="mx-auto max-w-[76rem] px-5 leading-[1.75] sm:px-8" data-pagefind-ignore>
+    <HomeHero
+      title="The browser, barely noticed."
+      tagline="Your server keeps rendering HTML. sigmx fetches it, morphs it into the page without losing your place, and adds signals, two-way binding and streaming. The build ships only the plugins your markup uses. Zero dependencies."
+      actions={[
+        { text: 'Get started', link: '/docs/start/installation/' },
+        { text: 'See the examples', link: '/examples/', variant: 'minimal' },
+      ]}
+    />
+    <SizeHero />
+    <Anatomy />
+    <Auto />
+    <Extend />
+    <Registry />
+    <Origins />
+    <Start />
+  </main>
+</Base>

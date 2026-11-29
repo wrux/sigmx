@@ -1,19 +1,15 @@
-<div class="reg-disclosure-stage">
-<div class="reg-disclosure" data-disclosure="close-on-change">
+<!-- The min height leaves room for the open panel: the demo frame clips anything outside it. -->
+<div class="min-h-[12.5rem]">
+<div class="relative inline-block" data-disclosure="close-on-change arrows">
   <button type="button" aria-expanded="false" aria-controls="reg-sort">Sort: <span data-text="$sort">Newest</span></button>
-  <div id="reg-sort" class="reg-panel" data-signals="{ sort: 'Newest' }">
-    <label><input type="radio" name="sort" value="Newest" data-bind="sort" checked> Newest</label>
-    <label><input type="radio" name="sort" value="Price" data-bind="sort"> Price</label>
-    <label><input type="radio" name="sort" value="Rating" data-bind="sort"> Rating</label>
+  <div
+    id="reg-sort"
+    class="absolute top-[calc(100%+.4rem)] left-0 z-2 hidden min-w-48 rounded-lg border border-line bg-bg p-2 shadow-card data-open:grid data-open:gap-1"
+    data-signals="{ sort: 'Newest' }"
+  >
+    <label class="flex cursor-pointer items-center gap-2 rounded-[.35rem] px-2 py-[.35rem] hover:bg-raised has-focus-visible:bg-raised has-focus-visible:ring-1 has-focus-visible:ring-accent/60"><input class="accent-accent focus-visible:outline-none" type="radio" name="sort" value="Newest" data-bind="sort" checked> Newest</label>
+    <label class="flex cursor-pointer items-center gap-2 rounded-[.35rem] px-2 py-[.35rem] hover:bg-raised has-focus-visible:bg-raised has-focus-visible:ring-1 has-focus-visible:ring-accent/60"><input class="accent-accent focus-visible:outline-none" type="radio" name="sort" value="Price" data-bind="sort"> Price</label>
+    <label class="flex cursor-pointer items-center gap-2 rounded-[.35rem] px-2 py-[.35rem] hover:bg-raised has-focus-visible:bg-raised has-focus-visible:ring-1 has-focus-visible:ring-accent/60"><input class="accent-accent focus-visible:outline-none" type="radio" name="sort" value="Rating" data-bind="sort"> Rating</label>
   </div>
 </div>
 </div>
-<style is:global>
-  /* Room for the open panel: the demo frame clips anything that floats outside it. */
-  .reg-disclosure-stage { min-height: 12.5rem; }
-  .reg-disclosure { position: relative; display: inline-block; }
-  .reg-disclosure .reg-panel { position: absolute; z-index: 2; top: calc(100% + .4rem); left: 0; display: none; min-width: 12rem; padding: .5rem; border: 1px solid var(--sl-color-hairline); border-radius: .5rem; background: var(--sl-color-bg); box-shadow: var(--ex-shadow); }
-  .reg-disclosure .reg-panel[data-open] { display: grid; gap: .25rem; }
-  .reg-disclosure .reg-panel label { padding: .35rem .5rem; border-radius: .35rem; cursor: pointer; }
-  .reg-disclosure .reg-panel label:hover { background: var(--sl-color-gray-6); }
-</style>

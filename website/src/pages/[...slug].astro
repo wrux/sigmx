@@ -1,0 +1,23 @@
+---
+// Every content page under src/content/docs, rendered in its section's layout.
+import { getCollection, render } from 'astro:content';
+import Docs from '../layouts/Docs.astro';
+import { locate, slugOf } from '../lib/nav';
+
+export const prerender = true;
+
+export async function getStaticPaths() {
+  const docs = await getCollection('docs');
+  return docs.map((entry) => ({ params: { slug: slugOf(entry.id) || undefined }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+const place = await locate(entry.id);
+if (!place) throw new Error(`${entry.id} is in no section: add its directory to src/lib/sections.ts`);
+const { Content, headings } = await render(entry);
+// Example apps get the full width: their figure is an editor, not a column of prose.
+const wide = entry.id.startsWith('examples/');
+---
+<Docs entry={entry} nav={place.nav} group={place.group} headings={headings} wide={wide}>
+  <Content />
+</Docs>

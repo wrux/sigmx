@@ -1,6 +1,7 @@
 ---
 title: "data-custom-validity"
 description: "Set a form field's validity message from an expression."
+category: "Forms"
 sidebar: {"order": 22, "label": "custom-validity"}
 ---
 import Live from '../../../../components/Live.astro'
@@ -43,9 +44,8 @@ The message can read any signal, so "passwords must match" is one expression on 
 The validity state is the browser's own, so CSS pseudo-classes and `checkValidity()` see it.
 
 <Live title=":invalid styling" html={`
-<style>.live input:invalid { outline: 2px solid #c0392b } .live input:valid { outline: 2px solid #2e8b57 }</style>
 <div data-signals="{ code: '' }">
-  <input data-bind:code placeholder="six digits" data-custom-validity="/^\\d{6}$/.test($code) ? '' : 'Six digits, please.'">
+  <input class="outline-2 invalid:outline-bad valid:outline-good" data-bind:code placeholder="six digits" data-custom-validity="/^\\d{6}$/.test($code) ? '' : 'Six digits, please.'">
 </div>
 `} />
 

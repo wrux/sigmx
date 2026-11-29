@@ -1,0 +1,124 @@
+---
+// A content page: section sidebar on the left, the article in the middle, "On this page" on the
+// right. `wide` drops the right column and widens the article, for pages built around a large
+// figure (the examples). Pagefind indexes only the article (data-pagefind-body).
+import type { MarkdownHeading } from 'astro';
+import sizes from '../data/sizes.json';
+import Icon from '../components/site/Icon.astro';
+import Pager from '../components/site/Pager.astro';
+import Sidebar from '../components/site/Sidebar.astro';
+import Toc from '../components/site/Toc.astro';
+import type { Doc, NavGroup, SectionNav } from '../lib/nav';
+import Base from './Base.astro';
+
+interface Props {
+  entry: Doc;
+  nav: SectionNav;
+  group?: NavGroup;
+  headings: MarkdownHeading[];
+  wide?: boolean;
+}
+const { entry, nav, group, headings, wide = false } = Astro.props;
+const { title, description, category } = entry.data;
+const current = Astro.url.pathname;
+const index = nav.flat.findIndex((l) => l.id === entry.id);
+const editUrl = `https://github.com/wrux/sigmx/edit/main/website/${entry.filePath}`;
+
+// Plugin pages name their kind and what they add to the bundle.
+const kind = entry.id.startsWith('plugins/directives/')
+  ? 'Directive'
+  : entry.id.startsWith('plugins/functions/')
+    ? 'Function'
+    : undefined;
+const exportName = (() => {
+  const base = entry.id.split('/').pop() ?? '';
+  const special: Record<string, string> = { class: 'className', http: 'httpGet', ws: 'websocket' };
+  return special[base] ?? base.replace(/-(\w)/g, (_, c: string) => c.toUpperCase());
+})();
+const size = kind ? sizes.perPlugin.find((p) => p.export === exportName) : undefined;
+
+const crumbs = [
+  { label: nav.section.label, href: nav.href },
+  ...(group ? [{ label: group.label, href: group.links[0]?.href }] : []),
+  ...(category ? [{ label: category }] : []),
+];
+---
+<Base title={title} description={description} nav={nav}>
+  <div class="mx-auto flex max-w-[100rem]">
+    <aside
+      id="sidebar"
+      class="sticky top-header hidden h-[calc(100dvh-var(--spacing-header))] w-72 shrink-0 overflow-y-auto overscroll-contain border-r border-line bg-panel/50 px-4 py-7 lg:block"
+    >
+      <Sidebar nav={nav} current={current} />
+    </aside>
+
+    <div class:list={['flex min-w-0 flex-1 gap-12 px-5 py-10 sm:px-8 lg:px-12 lg:py-12', wide ? '' : 'justify-center']}>
+      <main id="main" class:list={['w-full min-w-0', wide ? 'max-w-[88rem]' : 'max-w-prose']}>
+        <article data-pagefind-body>
+          <header class="mb-10">
+            <nav aria-label="Breadcrumb" class="mb-4" data-pagefind-ignore>
+              <ol class="flex flex-wrap items-center gap-1.5 font-mono text-[0.7rem] tracking-[0.14em] uppercase">
+                {crumbs.map((c, i) => (
+                  <li class="flex items-center gap-1.5">
+                    {i > 0 && <Icon name="chevron" class="size-3 text-faint" />}
+                    {c.href && i < crumbs.length - 1 ? (
+                      <a href={c.href} class:list={[i === 0 ? 'text-accent' : 'text-muted', 'hover:text-accent-high']}>{c.label}</a>
+                    ) : (
+                      <span class:list={[i === 0 ? 'text-accent' : 'text-muted']}>{c.label}</span>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </nav>
+            <h1 id="_top" class:list={['font-bold tracking-tight text-bright', kind ? 'font-mono text-3xl sm:text-4xl' : 'text-4xl sm:text-5xl']}>
+              {title}
+            </h1>
+            {
+              kind && (
+                <p class="mt-4 flex flex-wrap items-center gap-2 text-[0.8rem]" data-pagefind-ignore>
+                  <span class="rounded-full border border-line-strong px-2.5 py-0.5 text-soft">{kind}</span>
+                  {size && (
+                    <a
+                      href="/docs/tooling/bundle-sizes/"
+                      title={`${size.gzip} B gzip, ${size.raw} B minified`}
+                      class="rounded-full bg-accent-low px-2.5 py-0.5 font-mono text-accent-high hover:bg-accent-low/70"
+                    >
+                      +{size.brotli} B brotli
+                    </a>
+                  )}
+                </p>
+              )
+            }
+          </header>
+          <div
+            class="prose prose-sigmx max-w-none [&_.expressive-code]:my-6 prose-headings:scroll-mt-6 prose-headings:font-bold prose-headings:tracking-tight prose-h2:mt-14 prose-h2:text-[1.65rem] prose-a:decoration-accent/40 prose-a:underline-offset-[3px] hover:prose-a:decoration-accent prose-code:rounded-[5px] prose-code:bg-raised prose-code:px-1.5 prose-code:py-0.5 prose-code:font-normal prose-code:before:content-none prose-code:after:content-none prose-table:text-[0.92rem] prose-th:font-mono prose-th:text-[0.72rem] prose-th:font-medium prose-th:tracking-wider prose-th:text-muted prose-th:uppercase"
+          >
+            <slot />
+          </div>
+        </article>
+
+        <div class="mt-14 flex items-center justify-between border-t border-line pt-6 text-sm">
+          <a href={editUrl} class="inline-flex items-center gap-2 text-muted transition-colors hover:text-accent-high">
+            <Icon name="pencil" class="size-4" /> Edit this page
+          </a>
+        </div>
+        <Pager prev={nav.flat[index - 1]} next={nav.flat[index + 1]} />
+      </main>
+
+      {
+        !wide && (
+          <aside class="sticky top-[calc(var(--spacing-header)+2.5rem)] hidden h-fit max-h-[calc(100dvh-var(--spacing-header)-5rem)] w-56 shrink-0 overflow-y-auto xl:block">
+            <Toc headings={headings} />
+          </aside>
+        )
+      }
+    </div>
+  </div>
+</Base>
+
+<script>
+  // Open the sidebar scrolled to the current page, without moving the window.
+  const aside = document.getElementById('sidebar');
+  const here = aside?.querySelector<HTMLElement>('[aria-current="page"]');
+  if (aside && here) aside.scrollTop = here.offsetTop - aside.clientHeight / 2;
+</script>

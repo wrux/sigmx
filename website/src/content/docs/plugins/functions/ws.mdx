@@ -1,6 +1,7 @@
 ---
 title: "@ws"
 description: "Open a WebSocket and route its messages like a server event stream (htmx's ws extension)."
+category: "Requests"
 sidebar: {"order": 10}
 ---
 import Live from '../../../../components/Live.astro'
@@ -43,14 +44,14 @@ This site has no socket server, so the demo below drives the same code path with
 <Live title="what an incoming block does" code={false} html={`
 <div data-signals="{ online: 0 }">
   <p>Given the message on the left, the page changes on the right:</p>
-  <div class="row"><pre style="flex:1;margin:0">event: sigmx-patch-signals
+  <div class="row"><pre class="m-0 flex-1">event: sigmx-patch-signals
 data: signals {"online": 12}
 
 event: sigmx-patch-elements
 data: selector #ws-chat
 data: mode append
 data: elements &lt;li&gt;hello from the socket&lt;/li&gt;</pre>
-  <div style="flex:1">online: <b data-text="$online"></b><ul id="ws-chat" class="muted"><li>…</li></ul></div></div>
+  <div class="flex-1">online: <b data-text="$online"></b><ul id="ws-chat" class="muted"><li>…</li></ul></div></div>
   <button data-on:click="$online = 12; document.getElementById('ws-chat').insertAdjacentHTML('beforeend', '<li>hello from the socket</li>')">simulate receiving it</button>
 </div>
 `} />

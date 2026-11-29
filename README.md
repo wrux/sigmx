@@ -146,7 +146,7 @@ Brotli, measured from the real source by `npm run size` and `npm run compare` (n
 
 ## Documentation
 
-The full documentation, guides, the build tooling and extending sections, and live examples with their server code live in [`website/`](website), built with Astro and Starlight:
+The full documentation, guides, the build tooling and extending sections, and live examples with their server code live in [`website/`](website), built with Astro and Tailwind CSS:
 
 ```bash
 cd website && npm install && npm run dev

@@ -1,6 +1,7 @@
 ---
 title: "data-bind"
 description: "Two-way binding between an element's value and a signal."
+category: "Forms"
 sidebar: {"order": 10, "label": "bind"}
 ---
 import Live from '../../../../components/Live.astro'
@@ -35,7 +36,7 @@ Text inputs bind strings. `type=number` and `type=range` bind numbers, and an em
 
 <Live title="input types" html={`
 <div data-signals="{ name: 'Ada', age: 36, vol: 40 }">
-  <div class="row"><input data-bind:name placeholder="name"> <input type="number" data-bind:age style="width:5rem"> <input type="range" min="0" max="100" data-bind:vol></div>
+  <div class="row"><input data-bind:name placeholder="name"> <input type="number" data-bind:age class="w-20"> <input type="range" min="0" max="100" data-bind:vol></div>
   <pre data-text="JSON.stringify({ name: $name, age: $age, vol: $vol })"></pre>
   <div class="row"><button data-on:click="$name = 'Grace'; $age = 45; $vol = 80">set from the outside</button></div>
 </div>
@@ -96,7 +97,7 @@ Textareas bind like text inputs. Any other element with a `value` property (cust
 
 <Live title="textarea" html={`
 <div data-signals="{ note: 'Two-way.' }">
-  <textarea data-bind:note rows="2" style="width:100%"></textarea>
+  <textarea data-bind:note rows="2" class="w-full"></textarea>
   <p><b data-text="$note.length"></b> characters</p>
 </div>
 `} />
@@ -136,7 +137,7 @@ The key may be a dotted path into a namespace. When the path is awkward as an at
 
 ## Notes
 
-When a server patch morphs the element and changes its default `value`, `checked` or `selected` attribute, the morph updates the live field and dispatches `sigmx-prop-change`; `bind` listens for it and writes the new value to the signal, so server and browser never disagree. See [Forms and binding](/guides/forms/) for the full rules and for posting forms.
+When a server patch morphs the element and changes its default `value`, `checked` or `selected` attribute, the morph updates the live field and dispatches `sigmx-prop-change`; `bind` listens for it and writes the new value to the signal, so server and browser never disagree. See [Forms and binding](/docs/concepts/forms/) for the full rules and for posting forms.
 
 ## Register
 

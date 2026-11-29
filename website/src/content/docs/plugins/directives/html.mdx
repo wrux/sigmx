@@ -1,6 +1,7 @@
 ---
 title: "data-html"
 description: "Set innerHTML from an expression (Alpine's x-html)."
+category: "Rendering"
 sidebar: {"order": 34, "label": "html"}
 ---
 import Live from '../../../../components/Live.astro'
@@ -23,7 +24,7 @@ data-html="$markup"
 
 <Live title="live markup" html={`
 <div data-signals="{ markup: '<b>bold</b> and <i>italic</i>' }">
-  <input data-bind:markup style="width:100%">
+  <input data-bind:markup class="w-full">
   <p data-html="$markup"></p>
 </div>
 `} />

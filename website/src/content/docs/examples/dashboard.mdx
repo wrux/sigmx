@@ -4,15 +4,22 @@ description: "A long-lived metrics stream with animated gauges, thresholds and r
 sidebar: { order: 2 }
 ---
 
-import Demo from '../../../components/Demo.astro'
+import Workbench from '../../../components/Workbench.astro'
 import Dashboard from '../../../components/examples/Dashboard.astro'
 import src from '../../../components/examples/Dashboard.astro?raw'
 import ep0 from '../../../pages/api/metrics.ts?raw'
-import { Code } from '@astrojs/starlight/components'
 
 On mount, `data-init` opens a GET stream that never closes on its own: the endpoint emits one `patch-signals` event per tick with an `id`. If the connection drops, the client reconnects with `Last-Event-ID` and the server resumes the tick counter from there. The bars animate towards each new value, thresholds switch classes, and a rolling history is maintained on the client by `data-on-signal-patch`.
 
-<Demo title="Live" app source={src}><Dashboard /></Demo>
+<Workbench
+  name="dashboard"
+  files={[
+    { path: 'src/components/examples/Dashboard.astro', code: src, lang: 'astro' },
+    { path: 'src/pages/api/metrics.ts', code: ep0, lang: 'ts' },
+  ]}
+>
+  <Dashboard />
+</Workbench>
 
 ## What it uses
 
@@ -22,12 +29,6 @@ On mount, `data-init` opens a GET stream that never closes on its own: the endpo
 - `data-class` with an object of thresholds, `@intl` for numbers, percentages and times
 - `data-on-signal-patch:metrics.cpu` keeping a bounded history array with `push` and `shift`
 - the stream ends when the client disconnects (`stream.closed`) or after a bounded number of ticks
-
-## Server side
-
-### `src/pages/api/metrics.ts`
-
-<Code code={ep0} lang="ts" />
 
 ## Notes
 

@@ -4,7 +4,7 @@ description: "npx sigmx scan: every flag, what the generated module looks like, 
 sidebar: { order: 3 }
 ---
 
-The `sigmx` package installs one binary with two commands. `sigmx add` copies plugins from the [registry](/registry/) into your project; `sigmx scan` runs [auto mode](/tooling/auto-mode/) from the shell and writes the plugins module for projects without a bundler plugin, or as a step in CI that checks the committed module is current.
+The `sigmx` package installs one binary with two commands. `sigmx add` copies plugins from the [registry](/registry/) into your project; `sigmx scan` runs [auto mode](/docs/tooling/auto-mode/) from the shell and writes the plugins module for projects without a bundler plugin, or as a step in CI that checks the committed module is current.
 
 ```bash
 npx sigmx scan src --out src/sigmx-plugins.js
@@ -96,7 +96,7 @@ The same selection is available in Node as `scanProject()` from `sigmx/vite`, wh
 
 ## The Rust binary
 
-The `sigmx` crate ships the same scanner for projects without Node: `cargo install sigmx --features cli`. Its `scan` command matches the JavaScript one and adds `entry`, which writes a complete entry module (`createSigmx` call included) importing from the unpacked client. Details and the crate API are on the [Rust SDK](/sdks/rust/) page.
+The `sigmx` crate ships the same scanner for projects without Node: `cargo install sigmx --features cli`. Its `scan` command matches the JavaScript one and adds `entry`, which writes a complete entry module (`createSigmx` call included) importing from the unpacked client. Details and the crate API are on the [Rust SDK](/docs/sdks/rust/) page.
 
 | npm `sigmx scan` | Rust `sigmx scan` / `sigmx entry` | notes |
 |---|---|---|

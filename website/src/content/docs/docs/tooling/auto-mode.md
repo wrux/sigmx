@@ -4,7 +4,7 @@ description: "Scan your source for the directives and functions you use and bund
 sidebar: { order: 1 }
 ---
 
-Registering plugins by hand is precise but easy to let drift: a directive gets added to a template and nothing reminds you to register it, or one stops being used and keeps shipping. Auto mode reads your source and works out the list for you. The [Vite plugin](/tooling/vite/), the [CLI](/tooling/cli/), the [Rust crate](/sdks/rust/) and the [Astro integration](/sdks/astro/) all run the rules on this page, over whatever language your templates are written in.
+Registering plugins by hand is precise but easy to let drift: a directive gets added to a template and nothing reminds you to register it, or one stops being used and keeps shipping. Auto mode reads your source and works out the list for you. The [Vite plugin](/docs/tooling/vite/), the [CLI](/docs/tooling/cli/), the [Rust crate](/docs/sdks/rust/) and the [Astro integration](/docs/sdks/astro/) all run the rules on this page, over whatever language your templates are written in.
 
 ## How usage is detected
 
@@ -56,7 +56,7 @@ The build prints what was selected:
 [sigmx] auto: 9 plugins (signals, text, on, bind, httpGet, httpPost, applyElements, applyState, upper); 41 unused
 ```
 
-`report.reasons` maps each selected export to `'used'`, `'always'` or the export that implied it (`applyElements: 'httpGet'`); `report.unused` lists what was left out. The scanned files are registered as watch files, so adding a directive in dev triggers a rescan. Every option is on the [Vite plugin](/tooling/vite/) page, with a plain-HTML and a framework configuration.
+`report.reasons` maps each selected export to `'used'`, `'always'` or the export that implied it (`applyElements: 'httpGet'`); `report.unused` lists what was left out. The scanned files are registered as watch files, so adding a directive in dev triggers a rescan. Every option is on the [Vite plugin](/docs/tooling/vite/) page, with a plain-HTML and a framework configuration.
 
 ## Without a bundler plugin
 
@@ -73,7 +73,7 @@ import { plugins } from './sigmx-plugins.js'
 createSigmx({ plugins })
 ```
 
-Flags and output are on the [CLI](/tooling/cli/) page. Projects with no Node at all use the [Rust crate](/sdks/rust/), whose `sigmx entry` writes a complete entry module from the same scan. The programmatic API is `scanProject()` from `sigmx/vite` (files in, selection out) and `selectPlugins()` from `sigmx/scan` (source strings in, selection out, no file system).
+Flags and output are on the [CLI](/docs/tooling/cli/) page. Projects with no Node at all use the [Rust crate](/docs/sdks/rust/), whose `sigmx entry` writes a complete entry module from the same scan. The programmatic API is `scanProject()` from `sigmx/vite` (files in, selection out) and `selectPlugins()` from `sigmx/scan` (source strings in, selection out, no file system).
 
 ## With Astro
 
@@ -97,7 +97,7 @@ The prefix comes from the integration's `prefix` option. Auto mode and `precompi
 
 ## Custom plugins
 
-Your own plugins follow the same rules as the built-ins. The scanner reads a plugin's `name` and kind straight from its definition without running the file, so it needs the usual shape: `export const upper = attribute({ name: 'upper', … })`, or `action({ … })` or `handler({ … })`, with `name` a literal string. `literal: true` and an `args` array are read too, so the precompiler treats the directive correctly. See [writing a directive](/extending/directives/).
+Your own plugins follow the same rules as the built-ins. The scanner reads a plugin's `name` and kind straight from its definition without running the file, so it needs the usual shape: `export const upper = attribute({ name: 'upper', … })`, or `action({ … })` or `handler({ … })`, with `name` a literal string. `literal: true` and an `args` array are read too, so the precompiler treats the directive correctly. See [writing a directive](/plugins/writing/directives/).
 
 ```ts
 // src/plugins/upper.ts

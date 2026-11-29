@@ -8,7 +8,7 @@ Expressions compile with `new Function` by default, which a strict `script-src` 
 
 ## Precompile and ship no compiler
 
-[Precompiled expressions](/tooling/precompiled-expressions/) turn every literal attribute expression into a function at build time, so the browser looks expressions up and never compiles anything. That removes the need for a runtime compiler of any kind: no `'unsafe-eval'`, no nonce, no Trusted Types policy, and 749 bytes brotli less in the bundle. With `fallback: false` the compiler is not bundled at all. This is the option to prefer when your templates are static.
+[Precompiled expressions](/docs/tooling/precompiled-expressions/) turn every literal attribute expression into a function at build time, so the browser looks expressions up and never compiles anything. That removes the need for a runtime compiler of any kind: no `'unsafe-eval'`, no nonce, no Trusted Types policy, and 749 bytes brotli less in the bundle. With `fallback: false` the compiler is not bundled at all. This is the option to prefer when your templates are static.
 
 ## The nonce compiler
 

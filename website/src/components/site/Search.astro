@@ -1,0 +1,66 @@
+---
+// Site search: a data-dialog (the registry's dialog plugin) holding Pagefind's UI. The index is built
+// after `astro build` (see package.json), so in dev the dialog says search needs a build. Pagefind's
+// script loads on first open, and ⌘K / Ctrl+K opens it from anywhere.
+import Icon from './Icon.astro';
+
+const dev = import.meta.env.DEV;
+---
+<dialog
+  id="search"
+  data-dialog
+  aria-label="Search the docs"
+  class="m-auto mt-[12vh] w-[min(40rem,calc(100vw-2rem))] rounded-2xl border border-line-strong bg-panel p-0 text-ink shadow-card backdrop:bg-black/60 backdrop:backdrop-blur-sm"
+>
+  <div class="flex items-center justify-between border-b border-line px-4 py-2.5">
+    <p class="font-mono text-xs tracking-widest text-muted uppercase">Search</p>
+    <button
+      type="button"
+      data-dialog-close
+      aria-label="Close search"
+      class="grid size-8 cursor-pointer place-items-center rounded-md text-muted hover:bg-raised hover:text-bright"
+    >
+      <Icon name="close" class="size-4" />
+    </button>
+  </div>
+  <div
+    id="search-ui"
+    data-dev={dev ? '' : undefined}
+    class="max-h-[65vh] overflow-y-auto p-4
+      [--pagefind-ui-background:var(--color-bg)] [--pagefind-ui-border:var(--color-line-strong)] [--pagefind-ui-border-radius:0.6rem] [--pagefind-ui-border-width:1px] [--pagefind-ui-font:var(--font-sans)] [--pagefind-ui-primary:var(--color-accent)] [--pagefind-ui-tag:var(--color-raised)] [--pagefind-ui-text:var(--color-ink)]
+      [&_mark]:bg-accent-low! [&_mark]:text-accent-high!"
+  >
+    {dev && <p class="py-6 text-center text-sm text-muted">Search runs on the built site: <code class="font-mono text-soft">pnpm build && pnpm preview</code>.</p>}
+  </div>
+</dialog>
+
+<script>
+  let loaded = false;
+  const load = () => {
+    const host = document.getElementById('search-ui');
+    if (loaded || !host || host.hasAttribute('data-dev')) return;
+    loaded = true;
+    const css = document.createElement('link');
+    css.rel = 'stylesheet';
+    css.href = '/pagefind/pagefind-ui.css';
+    document.head.append(css);
+    const js = document.createElement('script');
+    js.src = '/pagefind/pagefind-ui.js';
+    js.onload = () => {
+      // @ts-expect-error: PagefindUI is the global the script defines.
+      new PagefindUI({ element: host, showSubResults: true, autofocus: true, showImages: false });
+    };
+    document.head.append(js);
+  };
+
+  document.addEventListener('click', (e) => {
+    if ((e.target as Element).closest?.('[data-dialog-open="search"]')) load();
+  });
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      // Click the opener so the dialog plugin does the opening (and returns focus to it on close).
+      document.querySelector<HTMLElement>('[data-dialog-open="search"]')?.click();
+    }
+  });
+</script>

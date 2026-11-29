@@ -1,6 +1,7 @@
 ---
 title: "data-ref"
 description: "Store the element itself in a signal."
+category: "State"
 sidebar: {"order": 4, "label": "ref"}
 ---
 import Live from '../../../../components/Live.astro'
@@ -42,7 +43,7 @@ data-ref="dialog"
 <Live title="showModal()" html={`
 <div>
   <button data-on:click="$dlg.showModal()">Open dialog</button>
-  <dialog data-ref:dlg style="border:1px solid var(--sl-color-hairline);border-radius:.5rem;padding:1rem"><p>Tab cycles inside; Escape closes.</p><button data-on:click="$dlg.close()">Close</button></dialog>
+  <dialog data-ref:dlg class="rounded-lg border border-line p-4"><p>Tab cycles inside; Escape closes.</p><button data-on:click="$dlg.close()">Close</button></dialog>
 </div>
 `} />
 
@@ -52,7 +53,7 @@ The signal holds the element, not its state; read live values inside an event or
 
 <Live title="scroll position" html={`
 <div data-signals="{ pos: 0 }">
-  <div data-ref:pane data-on:scroll="$pos = Math.round($pane.scrollTop)" style="height:4rem;overflow:auto;border:1px solid var(--sl-color-hairline)"><div style="height:16rem;padding:.5rem">scroll me</div></div>
+  <div data-ref:pane data-on:scroll="$pos = Math.round($pane.scrollTop)" class="h-16 overflow-auto border border-line"><div class="h-64 p-2">scroll me</div></div>
   <p>scrollTop = <b data-text="$pos"></b></p>
 </div>
 `} />

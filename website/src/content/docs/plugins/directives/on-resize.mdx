@@ -1,6 +1,7 @@
 ---
 title: "data-on-resize"
 description: "Run an expression when the element's size changes."
+category: "Events"
 sidebar: {"order": 18, "label": "on-resize"}
 ---
 import Live from '../../../../components/Live.astro'
@@ -30,7 +31,7 @@ data-on-resize__debounce.100ms="…"
 
 <Live title="textarea size" html={`
 <div data-signals="{ w: 0, h: 0 }">
-  <textarea data-on-resize="$w = el.offsetWidth; $h = el.offsetHeight" style="width:12rem">drag my corner</textarea>
+  <textarea data-on-resize="$w = el.offsetWidth; $h = el.offsetHeight" class="w-48">drag my corner</textarea>
   <p><b data-text="$w"></b> × <b data-text="$h"></b> px</p>
 </div>
 `} />
@@ -40,9 +41,9 @@ data-on-resize__debounce.100ms="…"
 React to the element's own width rather than the viewport: a card that switches to a stacked layout when it gets narrow.
 
 <Live title="compact below 360px" html={`
-<div data-signals="{ compact: false }" data-on-resize__throttle.50ms="$compact = el.offsetWidth < 360" style="resize:horizontal;overflow:auto;border:1px dashed var(--sl-color-hairline);padding:.5rem;min-width:12rem">
+<div data-signals="{ compact: false }" data-on-resize__throttle.50ms="$compact = el.offsetWidth < 360" class="min-w-48 resize-x overflow-auto border border-dashed border-line p-2">
   <div data-class:stacked="$compact" data-style="{ display: 'flex', flexDirection: $compact ? 'column' : 'row', gap: '.5rem' }">
-    <div class="box" style="flex:1;height:2rem"></div><div class="box" style="flex:1;height:2rem"></div>
+    <div class="box h-8 flex-1"></div><div class="box h-8 flex-1"></div>
   </div>
   <p class="muted">drag the corner: <b data-text="$compact ? 'stacked' : 'side by side'"></b></p>
 </div>

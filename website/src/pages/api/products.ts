@@ -19,5 +19,5 @@ export const GET: APIRoute = async ({ request }) => {
   const table = await container.renderToString(ProductTable, {
     props: { rows: rows.slice((current - 1) * PAGE, current * PAGE), sort, dir },
   });
-  return sse(patchElements(table), patchSignals({ page: current, pages, total: rows.length }));
+  return sse(patchElements(table), patchSignals({ page: current, pages }));
 };

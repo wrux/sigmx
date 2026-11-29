@@ -4,9 +4,9 @@ description: "How patched HTML is merged into the page without losing focus, inp
 sidebar: { order: 6 }
 ---
 
-import Demo from '../../../components/Demo.astro'
-import Todos from '../../../components/demos/Todos.astro'
-import todosSrc from '../../../components/demos/Todos.astro?raw'
+import Demo from '../../../../components/Demo.astro'
+import Todos from '../../../../components/demos/Todos.astro'
+import todosSrc from '../../../../components/demos/Todos.astro?raw'
 
 When HTML arrives with mode `outer` (the default) or `inner`, sigmx does not replace the target: it **morphs** it. The existing element is walked alongside the new one, attributes are synced, text is updated, and children are matched up so that as few nodes as possible are created or destroyed.
 

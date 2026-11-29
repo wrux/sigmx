@@ -1,6 +1,7 @@
 ---
 title: "data-on-signal-patch"
 description: "Run an expression after signals change."
+category: "Events"
 sidebar: {"order": 15, "label": "on-signal-patch"}
 ---
 import Live from '../../../../components/Live.astro'
@@ -45,7 +46,7 @@ With a key, only patches touching that path (or anything under it) run the expre
 
 <Live title="keyed" html={`
 <div data-signals="{ user: { name: 'Ada', age: 36 }, theme: 'light', userEdits: 0, themeEdits: 0 }" data-on-signal-patch:user="$userEdits++" data-on-signal-patch:theme="$themeEdits++">
-  <div class="row"><input data-bind:user.name> <input type="number" data-bind:user.age style="width:4rem"> <select data-bind:theme><option>light</option><option>dark</option></select></div>
+  <div class="row"><input data-bind:user.name> <input type="number" data-bind:user.age class="w-16"> <select data-bind:theme><option>light</option><option>dark</option></select></div>
   <p>user patches: <b data-text="$userEdits"></b>, theme patches: <b data-text="$themeEdits"></b></p>
 </div>
 `} />

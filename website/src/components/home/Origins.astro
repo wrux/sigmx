@@ -1,4 +1,6 @@
 ---
+import Section from './Section.astro';
+import { figure } from './ui';
 const roots = [
   {
     name: 'htmx',
@@ -23,140 +25,38 @@ const roots = [
   },
 ];
 ---
-<section class="home-s not-content" id="origins">
-  <div class="home-head">
-    <h2>Three libraries made this one possible.</h2>
-    <p class="lede">
-      sigmx is not a new idea. It is a small, independent implementation of ideas three libraries proved first, and it
-      would not exist without them. If you already use one, you will feel at home.
-    </p>
-  </div>
-  <div class="roots home-figure">
+<Section id="origins" title="Three libraries made this one possible.">
+  <Fragment slot="lede">
+    sigmx is not a new idea. It is a small, independent implementation of ideas three libraries proved first, and it
+    would not exist without them. If you already use one, you will feel at home.
+  </Fragment>
+  <div class:list={['grid grid-cols-3 border-t border-line-strong max-[54rem]:grid-cols-1', figure]}>
     {roots.map((r) => (
-      <article>
-        <h3><a href={r.url} rel="noopener">{r.name}<span aria-hidden="true">↗</span></a></h3>
-        <p><em>Showed</em> {r.showed}</p>
-        <ul>
-          <li class="k">what sigmx keeps</li>
-          {r.keeps.map((k) => <li>{k}</li>)}
+      <article
+        class="grid content-start gap-4 px-[clamp(1.25rem,3vw,2.25rem)] pt-7 pb-2 before:h-[3px] before:w-10 before:rounded-full before:bg-accent first:pl-0 not-first:border-l not-first:border-line max-[54rem]:px-0 max-[54rem]:pb-5 max-[54rem]:not-first:border-t max-[54rem]:not-first:border-l-0"
+      >
+        <h3 class="text-[1.7rem] font-bold tracking-[-0.035em]">
+          <a class="group text-bright" href={r.url} rel="noopener"
+            >{r.name}<span
+              class="ml-[0.35rem] text-[0.95rem] text-muted transition-colors duration-150 group-hover:text-accent"
+              aria-hidden="true">↗</span
+            ></a
+          >
+        </h3>
+        <p class="text-[0.93rem] leading-[1.62] text-soft"><em class="font-bold text-bright not-italic">Showed</em> {r.showed}</p>
+        <ul class="mt-1 grid gap-[0.35rem] text-[0.86rem] text-soft">
+          <li class="mb-[0.2rem] font-mono text-[0.66rem] tracking-[0.14em] text-muted uppercase">what sigmx keeps</li>
+          {r.keeps.map((k) => (
+            <li class="before:mr-[0.6rem] before:inline-block before:size-[0.4rem] before:rounded-[1px] before:bg-accent before:align-[0.12em]">
+              {k}
+            </li>
+          ))}
         </ul>
       </article>
     ))}
   </div>
-  <p class="after">
+  <p class="mt-10 max-w-[70ch] text-[1.02rem] leading-[1.68] text-soft [&_a]:text-accent-high [&_a]:underline">
     What is different is the implementation: no shared code, a smaller and simpler codebase, plugins you register
-    rather than side effects that register themselves, and a build that does the heavy lifting. <a href="/start/introduction/">The introduction</a> tells the full story.
+    rather than side effects that register themselves, and a build that does the heavy lifting. <a href="/docs/start/introduction/">The introduction</a> tells the full story.
   </p>
-</section>
-<style>
-  .roots {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    border-top: 1px solid var(--home-line-strong);
-  }
-  article {
-    display: grid;
-    align-content: start;
-    gap: 1rem;
-    padding: 1.75rem clamp(1.25rem, 3vw, 2.25rem) 0.5rem;
-  }
-  article:first-child {
-    padding-left: 0;
-  }
-  article + article {
-    border-left: 1px solid var(--home-line);
-  }
-  article::before {
-    width: 2.5rem;
-    height: 3px;
-    border-radius: 99px;
-    background: var(--sl-color-accent);
-    content: '';
-  }
-  h3 {
-    margin: 0;
-    font-size: 1.7rem;
-    font-weight: 700;
-    letter-spacing: -0.035em;
-  }
-  h3 a {
-    color: var(--sl-color-white);
-    text-decoration: none;
-  }
-  h3 a span {
-    margin-left: 0.35rem;
-    color: var(--sl-color-gray-3);
-    font-size: 0.95rem;
-    transition: color 0.15s;
-  }
-  h3 a:hover span {
-    color: var(--sl-color-accent);
-  }
-  article p {
-    margin: 0;
-    color: var(--sl-color-gray-2);
-    font-size: 0.93rem;
-    line-height: 1.62;
-  }
-  article em {
-    color: var(--sl-color-white);
-    font-style: normal;
-    font-weight: 700;
-  }
-  article ul {
-    display: grid;
-    gap: 0.35rem;
-    margin: 0.25rem 0 0;
-    padding: 0;
-    color: var(--sl-color-gray-2);
-    font-size: 0.86rem;
-    list-style: none;
-  }
-  article li {
-    margin: 0;
-  }
-  article li::before {
-    display: inline-block;
-    width: 0.4rem;
-    height: 0.4rem;
-    margin-right: 0.6rem;
-    border-radius: 1px;
-    background: var(--sl-color-accent);
-    vertical-align: 0.12em;
-    content: '';
-  }
-  article li.k {
-    margin-bottom: 0.2rem;
-    color: var(--sl-color-gray-3);
-    font-family: var(--sl-font-mono);
-    font-size: 0.66rem;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-  }
-  article li.k::before {
-    content: none;
-  }
-  .after {
-    max-width: 70ch;
-    margin: 2.5rem 0 0;
-    color: var(--sl-color-gray-2);
-    font-size: 1.02rem;
-    line-height: 1.68;
-  }
-  .after a {
-    color: var(--sl-color-accent-high);
-  }
-  @media (max-width: 54rem) {
-    .roots {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    article,
-    article:first-child {
-      padding: 1.75rem 0 1.25rem;
-    }
-    article + article {
-      border-top: 1px solid var(--home-line);
-      border-left: 0;
-    }
-  }
-</style>
+</Section>

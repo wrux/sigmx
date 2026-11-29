@@ -1,6 +1,7 @@
 ---
 title: "@get @post @put @patch @delete"
 description: "Send a request carrying your signals and apply the response."
+category: "Requests"
 sidebar: {"order": 1}
 ---
 import Live from '../../../../components/Live.astro'
@@ -112,7 +113,7 @@ A second request to the same URL cancels the first by default. `abort: 'none'` l
 
 ## Notes
 
-Requests are aborted when the element that started them leaves the document. Lifecycle is announced as `sigmx-fetch` events (`started`, `finished`, `error`) with the element, method, URL and a request id; `data-indicator` is built on them. See [Talking to the server](/guides/server/) for the wire protocol and the server helpers.
+Requests are aborted when the element that started them leaves the document. Lifecycle is announced as `sigmx-fetch` events (`started`, `finished`, `error`) with the element, method, URL and a request id; `data-indicator` is built on them. See [Talking to the server](/docs/concepts/server/) for the wire protocol and the server helpers.
 
 ## Register
 

@@ -10,7 +10,7 @@ Everything you write in markup is served by a plugin: `data-text` is a directive
 
 - **A plugin is a plain value.** `attribute()`, `action()` and `handler()` add a `type` field and give you typed contexts; they do not touch any global. Nothing registers on import, so a plugin can live in any module, be tree-shaken, and be tested without a page.
 - **Three shapes, no special cases.** Every built-in is one of the same three objects you can create. There is no privileged core plugin API, so anything the built-ins can do, yours can do.
-- **Auto mode reads your plugin like a built-in.** Point [auto mode](/tooling/auto-mode/) at the file and the scanner works out from your templates whether it is used, ships it only then, and precompiles its expressions along with everything else.
+- **Auto mode reads your plugin like a built-in.** Point [auto mode](/docs/tooling/auto-mode/) at the file and the scanner works out from your templates whether it is used, ships it only then, and precompiles its expressions along with everything else.
 - **Teardown is automatic.** Effects, listeners and cleanups registered through the context are undone when the attribute changes, the element leaves the document, or the instance is destroyed. A plugin that only uses the context cannot leak.
 - **Errors are routed, not lost.** Anything thrown while mounting, evaluating or running later is reported through `onError` with the plugin name, element and attribute attached.
 
@@ -60,8 +60,8 @@ If the code fits in one attribute and never needs undoing, keep it as an express
 
 | page | what you will build |
 |---|---|
-| [Writing a directive](/extending/directives/) | `data-upper` and a `data-clock` with a key, a modifier and an interval that is cleared for you |
-| [Writing a function](/extending/functions/) | `@shout` and an async `@share` with a clipboard fallback |
-| [Writing a server-event handler](/extending/server-events/) | a `toast` handler fed by a streaming endpoint |
-| [Recipe: Plausible analytics](/extending/plausible/) | a complete plugin: `data-track`, `@track()` and `event: sigmx-track`, registered through auto mode |
-| [Packaging a plugin](/extending/packaging/) | shipping it as a project file or an npm package, with a test and a size check |
+| [Writing a directive](/plugins/writing/directives/) | `data-upper` and a `data-clock` with a key, a modifier and an interval that is cleared for you |
+| [Writing a function](/plugins/writing/functions/) | `@shout` and an async `@share` with a clipboard fallback |
+| [Writing a server-event handler](/plugins/writing/server-events/) | a `toast` handler fed by a streaming endpoint |
+| [Recipe: Plausible analytics](/plugins/writing/plausible/) | a complete plugin: `data-track`, `@track()` and `event: sigmx-track`, registered through auto mode |
+| [Packaging a plugin](/plugins/writing/packaging/) | shipping it as a project file or an npm package, with a test and a size check |

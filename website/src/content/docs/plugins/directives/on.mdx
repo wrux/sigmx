@@ -1,6 +1,7 @@
 ---
 title: "data-on"
 description: "Listen for an event and run an expression."
+category: "Events"
 sidebar: {"order": 12, "label": "on"}
 ---
 import Live from '../../../../components/Live.astro'
@@ -49,9 +50,9 @@ Global listeners live on the element that owns the state, so they are removed wi
 
 <Live title="dropdown" html={`
 <div data-signals="{ open: false }" data-on:keydown__window="evt.key === 'Escape' && ($open = false)">
-  <div style="display:inline-block;position:relative" data-on:click__outside="$open = false">
+  <div class="relative inline-block" data-on:click__outside="$open = false">
     <button data-on:click="$open = !$open">menu <span data-text="$open ? '▴' : '▾'"></span></button>
-    <div data-show="$open" style="position:absolute;top:100%;left:0;background:var(--sl-color-bg);border:1px solid var(--sl-color-hairline);padding:.4rem .8rem;border-radius:.4rem;white-space:nowrap">click outside or press Escape</div>
+    <div data-show="$open" class="absolute top-full left-0 rounded-md border border-line bg-bg px-3 py-1.5 whitespace-nowrap">click outside or press Escape</div>
   </div>
 </div>
 `} />

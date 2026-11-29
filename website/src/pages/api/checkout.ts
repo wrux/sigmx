@@ -28,7 +28,7 @@ export const POST: APIRoute = async ({ request }) => {
   const total = Object.entries(order.qty ?? {}).reduce((s, [k, q]) => s + Number(q) * (catalogue as any)[k], 0);
   return sse(
     patchElements(
-      `<div id="receipt"><h4>Order confirmed</h4><ul>${lines}</ul><p>Total <b>${total.toFixed(2)} EUR</b>, receipt sent to ${order.email}.</p></div>`,
+      `<div id="receipt" class="w-full rounded-xl border-2 border-dashed border-good bg-good/8 px-4 py-[.9rem]"><h4 class="mb-[.4rem] text-[1rem] font-bold text-good">Order confirmed</h4><ul class="list-disc pl-10">${lines}</ul><p>Total <b>${total.toFixed(2)} EUR</b>, receipt sent to ${order.email}.</p></div>`,
     ),
     patchSignals({ step: 4, submitting: false, order: { card: null } }), // never keep the card number around
   );

@@ -4,11 +4,11 @@ description: "A complete plugin in one file: data-track, @track() and a sigmx-tr
 sidebar: { order: 4 }
 ---
 
-import { Code } from '@astrojs/starlight/components'
-import Demo from '../../../components/Demo.astro'
-import Plausible from '../../../components/demos/Plausible.astro'
-import plausibleSrc from '../../../components/demos/Plausible.astro?raw'
-import pluginSrc from '../../../plugins/plausible.ts?raw'
+import { Code } from 'astro-expressive-code/components'
+import Demo from '../../../../components/Demo.astro'
+import Plausible from '../../../../components/demos/Plausible.astro'
+import plausibleSrc from '../../../../components/demos/Plausible.astro?raw'
+import pluginSrc from '../../../../plugins/plausible.ts?raw'
 
 [Plausible](https://plausible.io) is a small, cookie-free analytics service. Its script exposes one function, `window.plausible(event, { props, callback })`, and that is enough to build a plugin that covers the three ways a goal gets recorded in a hypermedia app: a user clicks something, an expression decides something, or the server confirms something. All three share a name, `track`, because directives, functions and handlers live in separate namespaces.
 
@@ -117,7 +117,7 @@ import { track, trackFunction, trackHandler } from './plugins/plausible'
 createSigmx({ plugins: [...essentials, track, trackFunction, trackHandler] })
 ```
 
-With [auto mode](/tooling/auto-mode/), tell the scanner where the exports live, through the [CLI](/tooling/cli/), the [Vite plugin](/tooling/vite/) or a framework integration, and it ships each one only when your templates use it: the directive when `data-track` appears, the function when `@track(` does, the handler when `'track'` appears as a string, which the plugin file itself satisfies. Each export is one entry, so a file with three plugins is listed three times.
+With [auto mode](/docs/tooling/auto-mode/), tell the scanner where the exports live, through the [CLI](/docs/tooling/cli/), the [Vite plugin](/docs/tooling/vite/) or a framework integration, and it ships each one only when your templates use it: the directive when `data-track` appears, the function when `@track(` does, the handler when `'track'` appears as a string, which the plugin file itself satisfies. Each export is one entry, so a file with three plugins is listed three times.
 
 ```bash
 npx sigmx scan src --out src/sigmx-plugins.js \
@@ -149,4 +149,4 @@ Plausible sets no cookies and stores no identifiers, and the plugin adds none. W
 
 ## Size
 
-Measured the same way as the [bundle size tables](/tooling/bundle-sizes/) (esbuild, minified, brotli), the three plugins together add 292 bytes on top of the 4,659 byte core, 751 bytes minified. Registering only the directive or only the function costs less, since `send` is the bulk of it and is shared.
+Measured the same way as the [bundle size tables](/docs/tooling/bundle-sizes/) (esbuild, minified, brotli), the three plugins together add 292 bytes on top of the 4,659 byte core, 751 bytes minified. Registering only the directive or only the function costs less, since `send` is the bulk of it and is shared.

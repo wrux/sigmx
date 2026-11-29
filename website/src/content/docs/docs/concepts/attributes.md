@@ -51,4 +51,4 @@ The default prefix is `data-`. Configure another, or several at once, to run exi
 createSigmx({ plugins, prefix: ['data-', 'hx-', 's-'] })
 ```
 
-`hx-on:click`, `s-text` and `data-text` then all work on the same page. See [Migration](/guides/migration/).
+`hx-on:click`, `s-text` and `data-text` then all work on the same page. See [Migration](/docs/guides/migration/).

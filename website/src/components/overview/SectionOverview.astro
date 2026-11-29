@@ -1,0 +1,40 @@
+---
+// A card per sidebar group of a section, each listing its pages: the landing view of a section.
+import { getNav } from '../../lib/nav';
+import { inlineCode } from '../../lib/text';
+import Icon from '../site/Icon.astro';
+
+interface Props {
+  section: string;
+  /** How many pages to list per card before "and N more". */
+  limit?: number;
+}
+const { section, limit = 6 } = Astro.props;
+const nav = (await getNav()).find((s) => s.section.id === section);
+if (!nav) throw new Error(`no section ${section}`);
+---
+<div class="not-prose my-10 grid gap-4 sm:grid-cols-2">
+  {
+    nav.groups.map((g) => (
+      <section class="group flex flex-col rounded-xl border border-line bg-panel/60 p-5 transition-colors hover:border-line-strong">
+        <h2 class="text-lg font-bold text-bright">
+          <a href={g.links[0]?.href} class="hover:text-accent-high">{g.label}</a>
+        </h2>
+        {g.blurb && <p class="mt-1 text-sm leading-relaxed text-muted" set:html={inlineCode(g.blurb)} />}
+        <ul class="mt-4 space-y-1 border-t border-line pt-3 text-sm">
+          {g.links.slice(0, limit).map((l) => (
+            <li>
+              <a href={l.href} class:list={['flex items-center gap-2 py-0.5 text-soft hover:text-accent-high', g.mono && 'font-mono text-[0.82rem]']}>
+                <Icon name="chevron" class="size-3 text-faint" />
+                {l.label}
+              </a>
+            </li>
+          ))}
+          {g.links.length > limit && (
+            <li class="pt-1 pl-5 text-faint">and {g.links.length - limit} more</li>
+          )}
+        </ul>
+      </section>
+    ))
+  }
+</div>

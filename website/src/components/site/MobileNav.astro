@@ -1,0 +1,49 @@
+---
+// Below lg: a data-dialog drawer with the section tabs and, on a docs page, that section's sidebar.
+import { getNav, type SectionNav } from '../../lib/nav';
+import Icon from './Icon.astro';
+import Sidebar from './Sidebar.astro';
+
+interface Props {
+  nav?: SectionNav;
+  current?: string;
+}
+const { nav, current = Astro.url.pathname } = Astro.props;
+const all = await getNav();
+---
+<dialog
+  id="menu"
+  data-dialog
+  aria-label="Site menu"
+  class="m-0 ml-auto h-dvh max-h-none w-[min(22rem,88vw)] border-l border-line bg-panel p-0 text-ink backdrop:bg-black/60 backdrop:backdrop-blur-sm lg:hidden"
+>
+  <div class="flex h-header items-center justify-between border-b border-line px-4">
+    <p class="font-mono text-xs tracking-widest text-muted uppercase">Menu</p>
+    <button
+      type="button"
+      data-dialog-close
+      aria-label="Close menu"
+      class="grid size-9 cursor-pointer place-items-center rounded-lg text-muted hover:bg-raised hover:text-bright"
+    >
+      <Icon name="close" class="size-5" />
+    </button>
+  </div>
+  <div class="space-y-6 overflow-y-auto p-4">
+    <ul class="grid grid-cols-2 gap-2">
+      {
+        all.map(({ section, href }) => (
+          <li>
+            <a
+              href={href}
+              aria-current={section.id === nav?.section.id ? 'true' : undefined}
+              class="block rounded-lg border border-line px-3 py-2 text-sm font-medium text-soft hover:border-line-strong aria-[current]:border-accent aria-[current]:text-accent-high"
+            >
+              {section.label}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    {nav && <Sidebar nav={nav} current={current} id="menu" />}
+  </div>
+</dialog>

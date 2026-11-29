@@ -9,7 +9,7 @@ By default sigmx compiles each attribute expression in the browser with `new Fun
 What you gain:
 
 - the expression compiler (tokenizer, rewriter, cache) is not bundled: the core drops from 4.5 KB to 3.8 KB brotli (4,659 to 3,910 bytes), and the `examples/astro` build with thirteen plugins ships in 8.2 KB brotli;
-- the browser never calls `new Function`, so a strict Content-Security-Policy needs neither `'unsafe-eval'` nor the [nonce compiler](/tooling/csp/);
+- the browser never calls `new Function`, so a strict Content-Security-Policy needs neither `'unsafe-eval'` nor the [nonce compiler](/docs/tooling/csp/);
 - expressions are compiled once at build time and shared: the same text used by two directives is one function.
 
 ## With Vite (any framework)
@@ -30,7 +30,7 @@ import { table } from 'virtual:sigmx-expressions'
 createRuntime({ plugins, expressions: precompiled(table) })
 ```
 
-`sigmxPrecompile` scans `src/` and `index.html` (every `.astro`, `.html`, `.mdx`, `.md`, `.ts`, `.tsx`, `.js`, `.jsx`, `.svelte`, `.vue`, `.php`, `.erb`, `.twig` and `.hbs` file) for attributes such as `data-text="$count"` with literal, quoted values, compiles them, and serves the table as the virtual module `virtual:sigmx-expressions`. Its options (`include`, `extensions`, `prefixes`, `custom`) are on the [Vite plugin](/tooling/vite/) page.
+`sigmxPrecompile` scans `src/` and `index.html` (every `.astro`, `.html`, `.mdx`, `.md`, `.ts`, `.tsx`, `.js`, `.jsx`, `.svelte`, `.vue`, `.php`, `.erb`, `.twig` and `.hbs` file) for attributes such as `data-text="$count"` with literal, quoted values, compiles them, and serves the table as the virtual module `virtual:sigmx-expressions`. Its options (`include`, `extensions`, `prefixes`, `custom`) are on the [Vite plugin](/docs/tooling/vite/) page.
 
 ## The fallback
 

@@ -1,6 +1,7 @@
 ---
 title: "data-class"
 description: "Add or remove classes based on expressions."
+category: "Rendering"
 sidebar: {"order": 7, "label": "class"}
 ---
 import Live from '../../../../components/Live.astro'
@@ -39,10 +40,9 @@ data-class="{ active: $on, 'text-red text-bold': $error }"
 Several classes, each with its own condition. A key may hold several space-separated classes that switch together.
 
 <Live title="several classes, multi-class keys" html={`
-<style>.live .rounded { border-radius: 999px } .live .loud { text-transform: uppercase; letter-spacing: .08em }</style>
 <div data-signals="{ on: true, shout: false }">
   <div class="row"><label><input type="checkbox" data-bind:on> hot + rounded</label><label><input type="checkbox" data-bind:shout> loud</label></div>
-  <button data-class="{ 'hot rounded': $on, loud: $shout }">styled by signals</button>
+  <button data-class="{ 'hot rounded-full': $on, 'uppercase tracking-[.08em]': $shout }">styled by signals</button>
 </div>
 `} />
 

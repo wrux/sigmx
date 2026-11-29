@@ -1,0 +1,37 @@
+---
+// Previous and next links within the current section.
+import type { NavLink } from '../../lib/nav';
+import Icon from './Icon.astro';
+
+interface Props {
+  prev?: NavLink;
+  next?: NavLink;
+}
+const { prev, next } = Astro.props;
+const card =
+  'group flex flex-col gap-1 rounded-xl border border-line bg-panel/60 px-5 py-4 transition-colors hover:border-accent/60 hover:bg-panel';
+---
+{
+  (prev || next) && (
+    <nav aria-label="Previous and next pages" class="mt-16 grid gap-3 sm:grid-cols-2">
+      {prev ? (
+        <a href={prev.href} rel="prev" class={card}>
+          <span class="flex items-center gap-1.5 font-mono text-[0.7rem] tracking-widest text-faint uppercase">
+            <Icon name="arrow-left" class="size-3.5 transition-transform group-hover:-translate-x-0.5" /> Previous
+          </span>
+          <span class="font-medium text-bright">{prev.label}</span>
+        </a>
+      ) : (
+        <span />
+      )}
+      {next && (
+        <a href={next.href} rel="next" class:list={[card, 'items-end text-right']}>
+          <span class="flex items-center gap-1.5 font-mono text-[0.7rem] tracking-widest text-faint uppercase">
+            Next <Icon name="arrow-right" class="size-3.5 transition-transform group-hover:translate-x-0.5" />
+          </span>
+          <span class="font-medium text-bright">{next.label}</span>
+        </a>
+      )}
+    </nav>
+  )
+}

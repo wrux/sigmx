@@ -1,6 +1,7 @@
 ---
 title: "data-teleport"
 description: "Move an element elsewhere in the document, keeping its behaviour (Alpine's x-teleport)."
+category: "DOM"
 sidebar: {"order": 33, "label": "teleport"}
 ---
 import Live from '../../../../components/Live.astro'
@@ -30,9 +31,9 @@ data-teleport="#toasts"
 
 <Live title="into a target box" html={`
 <div data-signals="{ n: 0 }">
-  <div id="teleport-target" style="border:1px dashed var(--sl-color-hairline);padding:.5rem;margin-bottom:.5rem">target box</div>
+  <div id="teleport-target" class="mb-2 border border-dashed border-line p-2">target box</div>
   <button data-on:click="$n++">clicked <span data-text="$n"></span></button>
-  <p data-teleport="#teleport-target" style="margin:.3rem 0 0">I was written after the button but live inside the target box, and I still see <b data-text="$n"></b>.</p>
+  <p data-teleport="#teleport-target" class="mt-1">I was written after the button but live inside the target box, and I still see <b data-text="$n"></b>.</p>
 </div>
 `} />
 
@@ -42,9 +43,9 @@ The classic use: markup authored next to the button that opens it, rendered at t
 
 <Live title="layered UI" html={`
 <div data-signals="{ open: false }">
-  <div style="overflow:hidden;height:2.5rem;border:1px dashed var(--sl-color-hairline);padding:.3rem">
+  <div class="h-10 overflow-hidden border border-dashed border-line p-1">
     clipped container <button data-on:click="$open = !$open">toggle panel</button>
-    <div data-teleport="#teleport-layer" data-show="$open" style="display:none;padding:.5rem;border:1px solid var(--sl-color-hairline);border-radius:.4rem;margin-top:.3rem">Rendered outside the clipped container, still driven by its signals.</div>
+    <div data-teleport="#teleport-layer" data-show="$open" class="mt-1 rounded-md border border-line p-2" style="display:none">Rendered outside the clipped container, still driven by its signals.</div>
   </div>
   <div id="teleport-layer"></div>
 </div>

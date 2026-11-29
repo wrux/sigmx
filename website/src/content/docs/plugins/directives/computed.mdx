@@ -1,6 +1,7 @@
 ---
 title: "data-computed"
 description: "A derived signal that recalculates lazily when its inputs change."
+category: "State"
 sidebar: {"order": 2, "label": "computed"}
 ---
 import Live from '../../../../components/Live.astro'
@@ -41,7 +42,7 @@ A computed can read other computeds; each one recalculates only when something i
 
 <Live title="cart total" html={`
 <div data-signals="{ price: 12.5, qty: 2, vat: 20 }" data-computed:net="$price * $qty" data-computed:tax="$net * $vat / 100" data-computed:gross="$net + $tax">
-  <div class="row"><input type="number" step="0.5" data-bind:price style="width:5rem"> × <input type="number" data-bind:qty style="width:4rem"> at <input type="number" data-bind:vat style="width:4rem">% VAT</div>
+  <div class="row"><input type="number" step="0.5" data-bind:price class="w-20"> × <input type="number" data-bind:qty class="w-16"> at <input type="number" data-bind:vat class="w-16">% VAT</div>
   <p>net <b data-text="$net.toFixed(2)"></b>, tax <b data-text="$tax.toFixed(2)"></b>, gross <b data-text="$gross.toFixed(2)"></b></p>
 </div>
 `} />

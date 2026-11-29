@@ -4,9 +4,9 @@ description: "The @sigmx/astro integration: inject the client and stream patches
 sidebar: {"order": 1}
 ---
 
-import Demo from '../../../components/Demo.astro'
-import Search from '../../../components/demos/Search.astro'
-import searchSrc from '../../../components/demos/Search.astro?raw'
+import Demo from '../../../../components/Demo.astro'
+import Search from '../../../../components/demos/Search.astro'
+import searchSrc from '../../../../components/demos/Search.astro?raw'
 
 `@sigmx/astro` does two things: it injects the client into every page, and it gives your endpoints helpers for reading signals and answering with HTML, JSON or a stream of patches. This documentation site is built with it; every live example that talks to a server goes through an Astro endpoint.
 
@@ -32,14 +32,14 @@ Endpoints that answer requests need to run on the server: add an adapter and set
 
 | option | default | |
 |---|---|---|
-| `plugins` | `'all'` | `'all'`, `'minimal'`, `'auto'` (scan the source; see [Auto mode](/tooling/auto-mode/)), or a list of export names from `sigmx/plugins` |
+| `plugins` | `'all'` | `'all'`, `'minimal'`, `'auto'` (scan the source; see [Auto mode](/docs/tooling/auto-mode/)), or a list of export names from `sigmx/plugins` |
 | `auto` | | options for auto mode: `always`, `custom`, `include`, `extensions`, `log` |
 | `prefix` | `'data-'` | attribute prefix(es) |
 | `eventPrefix` | `'sigmx-'` | accepted server event prefixes |
 | `expose` | `'sigmx'` | global name for the instance; `false` for none |
 | `inject` | `true` | inject on every page; `false` to opt in per page |
 | `entrypoint` | | an app-local module that creates the instance itself, e.g. `'/src/sigmx.ts'` |
-| `precompile` | `false` | compile attribute expressions at build time; see [Precompiled expressions](/tooling/precompiled-expressions/) |
+| `precompile` | `false` | compile attribute expressions at build time; see [Precompiled expressions](/docs/tooling/precompiled-expressions/) |
 
 An app-local entrypoint lets you add your own plugins:
 
@@ -62,7 +62,7 @@ import {
 } from '@sigmx/astro/server'
 ```
 
-These are the same helpers as [`sigmx/server`](/guides/server/#server-helpers), re-exported for convenience.
+These are the same helpers as [`sigmx/server`](/docs/concepts/server/#server-helpers), re-exported for convenience.
 
 ### Reading signals
 
@@ -105,7 +105,7 @@ const fragment = await container.renderToString(Results, { props: { q } })
 import type { APIRoute } from 'astro'
 import { experimental_AstroContainer as AstroContainer } from 'astro/container'
 import { patchElements, patchSignals, readSignals, sse } from '@sigmx/astro/server'
-import Towns from '../../components/partials/Towns.astro'
+import Towns from '../../../../components/partials/Towns.astro'
 import { towns } from '../../data/towns'
 
 export const prerender = false
@@ -131,7 +131,7 @@ const { q, towns } = Astro.props
 </ul>
 ```
 
-More endpoints from this site: a [streaming job](/guides/server/), a [todo list that morphs](/guides/morphing/), a [validated form](/guides/forms/).
+More endpoints from this site: a [streaming job](/docs/concepts/server/), a [todo list that morphs](/docs/concepts/morphing/), a [validated form](/docs/concepts/forms/).
 
 ## View transitions
 

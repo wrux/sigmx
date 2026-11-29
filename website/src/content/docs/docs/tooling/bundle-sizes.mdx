@@ -4,9 +4,9 @@ description: "What each configuration and each plugin costs, brotli-compressed f
 sidebar: { order: 5 }
 ---
 
-import Sizes from '../../../components/Sizes.astro'
-import sizes from '../../../data/sizes.json'
-import compare from '../../../data/compare.json'
+import Sizes from '../../../../components/Sizes.astro'
+import sizes from '../../../../data/sizes.json'
+import compare from '../../../../data/compare.json'
 
 export const kb = (n) => (n / 1024).toFixed(1)
 export const bundle = (prefix) => sizes.bundles.find((b) => b.name.startsWith(prefix))
@@ -28,9 +28,9 @@ Each row is the increase over the core-only build when that plugin alone is regi
 
 ## Reading the table
 
-- **Core** is `createSigmx` with no plugins: the signal graph, store, expression compiler and mutation observer. With [precompiled expressions](/tooling/precompiled-expressions/) the compiler goes and the core is {kb(bundle('core, precompiled').brotli)} KB.
+- **Core** is `createSigmx` with no plugins: the signal graph, store, expression compiler and mutation observer. With [precompiled expressions](/docs/tooling/precompiled-expressions/) the compiler goes and the core is {kb(bundle('core, precompiled').brotli)} KB.
 - The **request functions** share one client, so registering all five costs about the same as one.
-- **patch-elements** carries the DOM morph. Register it only if the server sends HTML; [auto mode](/tooling/auto-mode/) adds it whenever a request function is used.
+- **patch-elements** carries the DOM morph. Register it only if the server sends HTML; [auto mode](/docs/tooling/auto-mode/) adds it whenever a request function is used.
 - Import from `sigmx/plugins` freely: the barrel is side-effect free and tree-shakes to what you name. Auto mode picks the list from your source for you.
 - The shipped `dist/sigmx.standalone.js` is passed through terser after esbuild, which is worth {Math.round((1 - bundle('everything, shipped').brotli / bundle('everything (standalone').brotli) * 100)}% brotli against the plain esbuild build of the same file. When you bundle sigmx yourself, your minifier decides; repeated plain statements compress better than clever compaction, which is why the source is written that way.
 
@@ -44,7 +44,7 @@ The four example apps under `examples/` use auto mode for real, measured from th
 | `vite` (`sigmxAuto` with a custom plugin, runtime compiler) | 12 | 9.2 KB | 10.1 KB | 23.6 KB |
 | `astro` (auto mode and precompiled expressions, no fallback) | 13 | 8.2 KB | 8.9 KB | 21.8 KB |
 
-The [overview](/tooling/) walks through how those lists were chosen.
+The [overview](/docs/tooling/) walks through how those lists were chosen.
 
 ## Going smaller
 
@@ -72,7 +72,7 @@ Transport matters more than code at this size. Three rows below were re-measured
 |---|---|---|
 | **brotli instead of gzip** | {kb(bundle('everything, shipped').gzip)} KB → {kb(bundle('everything, shipped').brotli)} KB (−{Math.round((1 - bundle('everything, shipped').brotli / bundle('everything, shipped').gzip) * 100)}%), current build | do it: precompress and serve `Content-Encoding: br` |
 | **zstd** (`Content-Encoding: zstd`, Chrome and Firefox) | 12.3 KB at level 19, current build | between gzip and brotli; no reason to prefer it here |
-| **Precompiled expressions** (a build plugin turns every attribute expression into a function table) | core {kb(bundle('core only').brotli)} KB → {kb(bundle('core, precompiled').brotli)} KB (−{Math.round((1 - bundle('core, precompiled').brotli / bundle('core only').brotli) * 100)}%), current build, and no `new Function` at all | implemented: see [precompiled expressions](/tooling/precompiled-expressions/) |
+| **Precompiled expressions** (a build plugin turns every attribute expression into a function table) | core {kb(bundle('core only').brotli)} KB → {kb(bundle('core, precompiled').brotli)} KB (−{Math.round((1 - bundle('core, precompiled').brotli / bundle('core only').brotli) * 100)}%), current build, and no `new Function` at all | implemented: see [precompiled expressions](/docs/tooling/precompiled-expressions/) |
 | **Shared-dictionary brotli** (Compression Dictionary Transport, `Use-As-Dictionary`) | a new release compressed against the previous one: 10.5 KB → 4.9 KB (−54%), 0.1.x build | real for returning visitors on Chromium; a server header, not a code change |
 | **Lazy directive chunks** (core first, each directive loaded on first sight) | initial payload 4.4 KB gzip; a typical directive chunk 200 B, the request client 1.9 KB, 0.1.x build | practical with HTTP/2 and `modulepreload`; trades bytes on first paint for round trips |
 | **Roadroller** (demoscene self-extracting packer) | raw 30.1 KB → 13.8 KB, but 10.5 KB → 10.3 KB under brotli, 0.1.x build | only for raw-byte limits such as 13 KB game jams; pointless behind HTTP compression |
