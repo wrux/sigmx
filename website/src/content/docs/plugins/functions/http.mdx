@@ -28,8 +28,8 @@ Send a request carrying your signals and apply the response. Each function retur
 | `headers` | | extra request headers |
 | `contentType` | `'json'` | `'form'` serialises the closest form instead of signals (urlencoded, or multipart when the form says so) |
 | `selector` | | with `contentType: 'form'`, which form to serialise |
-| `filter` | exclude paths starting with `_` | `{ include, exclude }` regular expressions over signal paths |
-| `payload` | | send this instead of the signals |
+| `filter` | `{ exclude: /(^\|\.)_/ }` | which signals to send: `{ include?, exclude? }` regular expressions, or a function `(path) => boolean` (see below) |
+| `payload` | | send this value instead of the signals: as the JSON body, or as the `sigmx` query parameter on `@get` and `@delete` |
 | `abort` | `'replace'` | `'replace'` cancels an earlier request with the same method and URL; `'none'` lets them overlap |
 | `reconnect` | `false` | reconnect after a stream ends normally, sending `Last-Event-ID` |
 | `retry` | `{ attempts: 5, interval: 1000, factor: 2, max: 30000, onStatusError: false }` | backoff for network errors; `onStatusError: true` also retries 4xx and 5xx |
@@ -98,6 +98,19 @@ Send exactly what you choose. The demo posts to the form endpoint with an explic
   <p class="muted">Signals starting with <code>_</code> such as <code>_draft</code> are never sent by default; <code>filter</code> changes that.</p>
 </div>
 `} />
+
+### How `filter` matches
+
+The store is flattened to dotted leaf paths (`{ user: { name, _token } }` gives `user.name` and `user._token`), and each path is tested on its own: it is sent when `include` matches (or there is no `include`) and `exclude` does not. The regular expressions are tested against the whole path with `RegExp.test`, so anchor them (`/^user\./`) to match a prefix. A `filter` you pass **replaces** the default, which is `{ exclude: /(^|\.)_/ }`: any path with a segment starting with `_`. Keep that part if you still want browser-only signals held back.
+
+```html
+<!-- only the form namespace -->
+<button data-on:click="@post('/save', { filter: { include: /^form\./ } })">Save</button>
+<!-- everything except q, still holding back _ signals -->
+<button data-on:click="@get('/list', { filter: { exclude: /^q$|(^|\.)_/ } })">Reload</button>
+```
+
+The usual way to keep a signal off the wire is to name it with a leading `_` (`_open`, `form._draft`) rather than to filter it.
 
 ## Replacing and overlapping requests
 

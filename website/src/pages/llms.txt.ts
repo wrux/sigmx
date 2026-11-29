@@ -31,7 +31,7 @@ export const GET: APIRoute = async () => {
 - Version documented here: ${VERSION}
 - Licence: MIT. Author: Callum Bonnyman
 - Docs: ${SITE} · Repository: ${REPO} · npm: https://www.npmjs.com/package/sigmx (\`npm install sigmx\`)
-- Cite a page by its URL line (every page in these files starts with one). Cite the project as: Bonnyman, C. sigmx (version ${VERSION}) [software]. ${REPO}. Machine-readable metadata: ${REPO}/blob/main/CITATION.cff
+- Cite a page by its URL line (every page in these files starts with one). Cite the project as: Bonnyman, C. sigmx (version ${VERSION}) [software]. MIT licence. ${REPO}. Machine-readable metadata: ${REPO}/blob/main/CITATION.cff
 - Server SDKs: \`@sigmx/astro\`, \`@sigmx/hono\` (npm) and \`sigmx\` (crates.io, Rust)
 
 ## Reading these docs
@@ -40,11 +40,21 @@ export const GET: APIRoute = async () => {
 - ${SITE}/llms-small.txt: the docs and every plugin page in one file, about ${tokens(small).toLocaleString('en')} tokens. Enough to write sigmx; read this first.
 - ${SITE}/llms-full.txt: every page, including the complete source of the example apps, UI components and registry plugins, about ${tokens(full).toLocaleString('en')} tokens.
 - ${SITE}/errors.json: the error codes below as JSON.
-- Code blocks are runnable as written. Each plugin page has a Syntax section (key and value contract), examples, and the import that registers it (\`import { show } from 'sigmx/plugins'\`).
+- \`html\` blocks run as written once the plugins they use are registered. Blocks marked \`Demo:\` are the Astro components behind the site's live demos; their Tailwind classes are styling only. Each plugin page has a Syntax section (key and value contract), examples, and the import that registers it (\`import { show } from 'sigmx/plugins'\`).
+
+## Where to look
+
+- Markup: attribute syntax ${SITE}/docs/concepts/attributes.md, expressions ${SITE}/docs/concepts/expressions.md, then the directive pages below
+- Requests from the browser (\`@get\`, options, \`filter\`, retries): ${SITE}/plugins/functions/http.md
+- Responses from the server: the model ${SITE}/docs/concepts/server.md; every \`sigmx/server\` export with signatures, and a plain Node \`http\` adapter, ${SITE}/docs/api/server.md; the wire format ${SITE}/docs/api/server-events.md
+- Framework SDKs: Astro ${SITE}/docs/sdks/astro.md, Hono ${SITE}/docs/sdks/hono.md, Rust ${SITE}/docs/sdks/rust.md
+- Writing a plugin: ${SITE}/plugins/writing/directives.md and ${SITE}/plugins/writing/functions.md
+- Choosing what ships: ${SITE}/docs/tooling/auto-mode.md; strict CSP: ${SITE}/docs/tooling/csp.md
+- Failed requests and what \`onError\` sees: ${SITE}/docs/guides/errors.md
 
 ## Error codes
 
-The browser runtime throws numeric codes instead of messages to stay small. Inside a directive the message is \`data-<plugin>: <code>\` (for example \`data-on: 5\`) and \`onError(error, { plugin, el, attr })\` names the element and attribute; from the kernel or a request it is the bare code. Errors from user expressions are ordinary JavaScript errors. Build and server tools use plain-language messages. Details: ${SITE}/docs/guides/errors.md
+The browser runtime throws numeric codes instead of messages to stay small. Inside a directive the message is \`data-<plugin>: <code>\` (for example \`data-on: 5\`) and \`onError(error, { plugin, el, attr })\` names the element and attribute; from the kernel, store or compiler it is the bare code (\`1\`). A failed request rejects with \`data-<attribute>: 10\` (\`data-on: 10\`). Errors from user expressions are ordinary JavaScript errors. Build and server tools use plain-language messages. Details: ${SITE}/docs/guides/errors.md
 
 | code | meaning and fix |
 |---|---|

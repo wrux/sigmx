@@ -450,6 +450,9 @@ export async function pagesInOrder(): Promise<Doc[]> {
 
 /** The section ids llms-small keeps: how sigmx works and every plugin, not the example apps. */
 const SMALL = new Set(['docs', 'plugins']);
+/** Pages llms-small leaves out: section overviews (llms.txt already lists every page) and pages about
+ * working on the sigmx repository rather than with it. */
+const NOT_SMALL = new Set(['docs', 'plugins', 'docs/guides/testing', 'docs/project/architecture']);
 
 const cache = new Map<string, Promise<string>>();
 /** The concatenated docs: every page (`full`) or the docs and plugin reference only (`small`). */
@@ -457,7 +460,9 @@ export function bundle(kind: 'full' | 'small'): Promise<string> {
   const hit = cache.get(kind);
   if (hit) return hit;
   const made = (async () => {
-    const pages = (await pagesInOrder()).filter((d) => kind === 'full' || SMALL.has(d.id.split('/')[0]));
+    const pages = (await pagesInOrder()).filter(
+      (d) => kind === 'full' || (SMALL.has(d.id.split('/')[0]) && !NOT_SMALL.has(d.id)),
+    );
     const bodies = await Promise.all(pages.map((d) => pageMarkdown(d, { small: kind === 'small' })));
     const intro = [
       `<!-- sigmx ${VERSION} documentation, ${kind === 'full' ? 'complete' : 'docs and plugin reference only'}. Generated from ${REPO}/tree/main/website/src/content/docs. Index: ${SITE}/llms.txt -->`,
