@@ -8,7 +8,7 @@ By default sigmx compiles each attribute expression in the browser with `new Fun
 
 What you gain:
 
-- the expression compiler (tokenizer, rewriter, cache) is not bundled: the core drops from 4.5 KB to 3.8 KB brotli (4,659 to 3,910 bytes), and the `examples/astro` build with thirteen plugins ships in 8.2 KB brotli;
+- the expression compiler (tokenizer, rewriter, cache) is not bundled: the core drops from 4.3 KB to 3.6 KB brotli (4,375 to 3,713 bytes, measured 2026-11-29), and the `examples/astro` build with thirteen plugins ships in 8.2 KB brotli;
 - the browser never calls `new Function`, so a strict Content-Security-Policy needs neither `'unsafe-eval'` nor the [nonce compiler](/docs/tooling/csp/);
 - expressions are compiled once at build time and shared: the same text used by two directives is one function.
 
@@ -34,9 +34,9 @@ createRuntime({ plugins, expressions: precompiled(table) })
 
 ## The fallback
 
-Expressions the scan cannot see keep working through the runtime compiler: attribute values built at render time (`data-on:click={\`@delete('/x?id=${id}')\`}`), HTML assembled from strings on the server, and markup produced by other scripts. Pass it as the second argument, `precompiled(table, runtimeExpressions(functionCompiler))`, and it costs the same bytes as today. Leave it out once every expression is static; from then on an unseen expression throws `expression not precompiled: <source>`, which `onError` reports. A third argument, `onMiss(src)`, is called for every expression that was not in the table, which is a convenient way to find the last dynamic ones before dropping the fallback.
+Expressions the scan cannot see keep working through the runtime compiler: attribute values built at render time (`data-on:click={\`@delete('/x?id=${id}')\`}`), HTML assembled from strings on the server, and markup produced by other scripts. Pass it as the second argument, `precompiled(table, runtimeExpressions(functionCompiler))`, and it costs the same bytes as today. Leave it out once every expression is static; from then on an unseen expression throws error [`6`](/docs/guides/errors/), which `onError` reports with the attribute that holds it. A third argument, `onMiss(src)`, is called for every expression that was not in the table, which is a convenient way to find the last dynamic ones before dropping the fallback.
 
-An expression the build cannot compile is not a build error: it is left out of the table and reaches the fallback, which throws the same `SyntaxError` the runtime always did, or `expression not precompiled` without a fallback. Either way the failure is confined to that attribute and reported through `onError`.
+An expression the build cannot compile is not a build error: it is left out of the table and reaches the fallback, which throws the same `SyntaxError` the runtime always did, or error `6` without a fallback. Either way the failure is confined to that attribute and reported through `onError`.
 
 `createRuntime` is `createSigmx` without a default for `expressions`. `createSigmx` is exactly `createRuntime({ ...options, expressions: options.expressions ?? runtimeExpressions(options.compile ?? functionCompiler) })`, so it accepts `precompiled(table)` too, but the reference to the runtime compiler keeps it in the bundle; use `createRuntime` when you want it gone.
 
