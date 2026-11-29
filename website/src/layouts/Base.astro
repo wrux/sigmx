@@ -1,6 +1,7 @@
 ---
 // Every page: the document head, the header and a slot for the page body. The site is dark only.
 import '../styles/global.css';
+import Footer from '../components/site/Footer.astro';
 import Header from '../components/site/Header.astro';
 import MobileNav from '../components/site/MobileNav.astro';
 import Search from '../components/site/Search.astro';
@@ -78,6 +79,7 @@ const og = new URL(ogImage, Astro.site);
     >
     <Header section={nav?.section.id} />
     <slot />
+    <Footer />
     <MobileNav nav={nav} />
     <Search />
   </body>

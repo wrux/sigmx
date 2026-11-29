@@ -1,0 +1,28 @@
+---
+// The menu icon: three lines drawn with spans. With `morph`, inside the menu dialog (`group/menu`),
+// the lines start as the header's burger and fold into an X while the dialog is open, and back as it
+// closes. The dialog's button sits exactly over the header's, so the icon reads as one that turns.
+interface Props {
+  morph?: boolean;
+}
+const { morph = false } = Astro.props;
+const line =
+  'absolute inset-x-0.5 top-1/2 -mt-px h-0.5 rounded-full bg-current transition duration-300 ease-out motion-reduce:transition-none';
+---
+<span class="relative block size-5" aria-hidden="true">
+  <span
+    class:list={[
+      line,
+      '-translate-y-1.5',
+      morph && 'group-open/menu:translate-y-0 group-open/menu:rotate-45 starting:group-open/menu:-translate-y-1.5 starting:group-open/menu:rotate-0',
+    ]}
+  ></span>
+  <span class:list={[line, morph && 'group-open/menu:opacity-0 starting:group-open/menu:opacity-100']}></span>
+  <span
+    class:list={[
+      line,
+      'translate-y-1.5',
+      morph && 'group-open/menu:translate-y-0 group-open/menu:-rotate-45 starting:group-open/menu:translate-y-1.5 starting:group-open/menu:rotate-0',
+    ]}
+  ></span>
+</span>

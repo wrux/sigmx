@@ -1,7 +1,18 @@
 ---
 // The handful of interface icons the site chrome uses, drawn on a 24px grid with currentColor.
 interface Props {
-  name: 'search' | 'github' | 'menu' | 'close' | 'arrow-left' | 'arrow-right' | 'pencil' | 'chevron';
+  name:
+    | 'search'
+    | 'github'
+    | 'menu'
+    | 'close'
+    | 'arrow-left'
+    | 'arrow-right'
+    | 'pencil'
+    | 'chevron'
+    | 'page'
+    | 'hash'
+    | 'enter';
   class?: string;
 }
 const { name, class: className } = Astro.props;
@@ -25,6 +36,9 @@ const { name, class: className } = Astro.props;
       {name === 'arrow-right' && <path d="M5 12h14m-6-6 6 6-6 6" />}
       {name === 'pencil' && <path d="M4 20h4L19 9l-4-4L4 16v4Zm10-14 4 4" />}
       {name === 'chevron' && <path d="m9 6 6 6-6 6" />}
+      {name === 'page' && <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Zm0 0v5h5M9 13h6m-6 4h4" />}
+      {name === 'hash' && <path d="M5 9h14M5 15h14M10 4 8 20m8-16-2 16" />}
+      {name === 'enter' && <path d="M20 5v7a3 3 0 0 1-3 3H5m4-4-4 4 4 4" />}
     </svg>
   )
 }

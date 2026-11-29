@@ -3,6 +3,7 @@
 // sidebar move into the menu dialog (MobileNav), opened by the menu button.
 import Logo from '../../assets/logo-dark.svg';
 import { getNav } from '../../lib/nav';
+import Burger from './Burger.astro';
 import Icon from './Icon.astro';
 
 interface Props {
@@ -44,11 +45,12 @@ const nav = await getNav();
       <button
         type="button"
         data-dialog-open="search"
-        class="group flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-line bg-bg/60 pr-1.5 pl-3 text-sm text-muted transition-colors hover:border-line-strong hover:text-soft sm:w-56"
+        aria-keyshortcuts="Meta+K Control+K"
+        class="flex size-9 cursor-pointer items-center justify-center rounded-lg text-sm text-muted transition-colors hover:bg-raised hover:text-bright sm:w-56 sm:justify-start sm:gap-2 sm:border sm:border-line sm:bg-bg/60 sm:pr-1.5 sm:pl-3 sm:hover:border-line-strong sm:hover:bg-bg/60 sm:hover:text-soft"
       >
-        <Icon name="search" class="size-4" />
+        <Icon name="search" class="size-5 sm:size-4" />
         <span class="max-sm:sr-only">Search</span>
-        <kbd class="ml-auto hidden rounded border border-line px-1.5 py-0.5 font-mono text-[0.68rem] text-faint sm:block">⌘K</kbd>
+        <kbd class="ml-auto hidden rounded border border-line px-1.5 py-0.5 font-mono text-[0.68rem] text-faint sm:block" aria-hidden="true">⌘K</kbd>
       </button>
       <a
         href="https://github.com/wrux/sigmx"
@@ -63,7 +65,7 @@ const nav = await getNav();
         class="grid size-9 cursor-pointer place-items-center rounded-lg text-muted transition-colors hover:bg-raised hover:text-bright lg:hidden"
         aria-label="Menu"
       >
-        <Icon name="menu" class="size-5" />
+        <Burger />
       </button>
     </div>
   </div>

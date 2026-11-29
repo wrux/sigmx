@@ -1,6 +1,14 @@
 ---
-// Below lg: a data-dialog drawer with the section tabs and, on a docs page, that section's sidebar.
+// Below lg: a full-screen data-dialog menu that fades in over the page, its contents rising a
+// little, while the menu button's burger folds into an X. The sections are large, each with its
+// one-line blurb; on a docs page that section's sidebar follows, and the credit sits at the foot.
+// The motion is Tailwind's open: and starting: variants, with transition-discrete so the dialog
+// stays on screen while it fades out.
+import Logo from '../../assets/logo-dark.svg';
 import { getNav, type SectionNav } from '../../lib/nav';
+import { MARK_PATH, MARK_VIEWBOX } from '../home/mark';
+import Burger from './Burger.astro';
+import Credit from './Credit.astro';
 import Icon from './Icon.astro';
 import Sidebar from './Sidebar.astro';
 
@@ -16,35 +24,88 @@ const all = await getNav();
   data-dialog
   data-scroll-lock
   aria-label="Site menu"
-  class="m-0 ml-auto h-dvh max-h-none w-[min(22rem,88vw)] border-l border-line bg-panel p-0 text-ink backdrop:bg-black/60 backdrop:backdrop-blur-sm lg:hidden"
+  class="group/menu m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-panel p-0 text-ink opacity-0 transition-[opacity,display,overlay] transition-discrete duration-200 ease-out backdrop:bg-transparent open:opacity-100 starting:open:opacity-0 motion-reduce:transition-none lg:hidden"
 >
-  <div class="flex h-header items-center justify-between border-b border-line px-4">
-    <p class="font-mono text-xs tracking-widest text-muted uppercase">Menu</p>
-    <button
-      type="button"
-      data-dialog-close
-      aria-label="Close menu"
-      class="grid size-9 cursor-pointer place-items-center rounded-lg text-muted hover:bg-raised hover:text-bright"
-    >
-      <Icon name="close" class="size-5" />
-    </button>
-  </div>
-  <div class="space-y-6 overflow-y-auto p-4">
-    <ul class="grid grid-cols-2 gap-2">
+  <svg
+    class="pointer-events-none absolute -right-24 -bottom-16 -z-1 w-[min(34rem,120vw)] fill-none stroke-line-strong stroke-[0.5] opacity-60"
+    viewBox={MARK_VIEWBOX}
+    aria-hidden="true"><path d={MARK_PATH}></path></svg
+  >
+
+  <div class="relative flex h-full flex-col">
+    <div class="flex h-header shrink-0 items-center justify-between border-b border-line px-4 sm:px-6">
+      <a href="/" class="rounded-md" aria-label="sigmx home">
+        <Logo class="h-7 w-auto" aria-hidden="true" />
+      </a>
+      <button
+        type="button"
+        data-dialog-close
+        aria-label="Close menu"
+        class="grid size-9 cursor-pointer place-items-center rounded-lg text-muted hover:bg-raised hover:text-bright"
+      >
+        <Burger morph />
+      </button>
+    </div>
+
+    <div class="flex-1 translate-y-3 overflow-y-auto overscroll-contain opacity-0 transition duration-300 ease-out group-open/menu:translate-y-0 group-open/menu:opacity-100 starting:group-open/menu:translate-y-3 starting:group-open/menu:opacity-0 motion-reduce:transition-none">
+      <nav aria-label="Sections" class="px-4 pt-4 sm:px-6">
+        <ul>
+          {
+            all.map(({ section, href }) => {
+              const here = section.id === nav?.section.id;
+              return (
+                <li class="border-b border-line">
+                  <a
+                    href={href}
+                    aria-current={here ? 'true' : undefined}
+                    class="group flex items-center gap-4 py-4 text-bright aria-[current]:text-accent"
+                  >
+                    <span class="min-w-0 flex-1">
+                      <span class="flex items-center gap-2 text-[clamp(2rem,9vw,2.75rem)] leading-none font-bold tracking-[-0.045em]">
+                        {here && (
+                          <span class="text-accent" aria-hidden="true">
+                            /
+                          </span>
+                        )}
+                        {section.label}
+                        {section.id === 'ui' && (
+                          <span class="self-start rounded-full bg-accent-low px-1.5 py-px font-mono text-[0.6rem] tracking-wider text-accent uppercase">
+                            new
+                          </span>
+                        )}
+                      </span>
+                      <span class="mt-1.5 block text-sm leading-snug text-muted">{section.blurb}</span>
+                    </span>
+                    <span class="grid size-10 shrink-0 place-items-center rounded-full border border-line text-muted transition-all group-hover:border-accent group-hover:bg-accent group-hover:text-on-accent group-aria-[current]:border-accent group-aria-[current]:text-accent">
+                      <Icon name="arrow-right" class="size-4 transition-transform group-hover:-rotate-45" />
+                    </span>
+                  </a>
+                </li>
+              );
+            })
+          }
+        </ul>
+      </nav>
+
       {
-        all.map(({ section, href }) => (
-          <li>
-            <a
-              href={href}
-              aria-current={section.id === nav?.section.id ? 'true' : undefined}
-              class="block rounded-lg border border-line px-3 py-2 text-sm font-medium text-soft hover:border-line-strong aria-[current]:border-accent aria-[current]:text-accent-high"
-            >
-              {section.label}
-            </a>
-          </li>
-        ))
+        nav && (
+          <div class="px-4 pt-8 sm:px-6">
+            <p class="mb-3 font-mono text-[0.7rem] tracking-widest text-faint uppercase">In {nav.section.label}</p>
+            <Sidebar nav={nav} current={current} id="menu" />
+          </div>
+        )
       }
-    </ul>
-    {nav && <Sidebar nav={nav} current={current} id="menu" />}
+
+      <div class="flex flex-wrap items-center justify-between gap-4 px-4 pt-10 pb-8 sm:px-6">
+        <Credit class="max-w-[16rem]" />
+        <a
+          href="https://github.com/wrux/sigmx"
+          class="inline-flex h-10 items-center gap-2 rounded-full border border-line-strong bg-bg/70 px-4 text-sm font-medium text-soft transition-colors hover:border-accent hover:text-bright"
+        >
+          <Icon name="github" class="size-4" /> GitHub
+        </a>
+      </div>
+    </div>
   </div>
 </dialog>
+
