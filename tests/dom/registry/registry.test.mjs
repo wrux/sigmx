@@ -89,7 +89,11 @@ test('disclosure: opening one closes another; close-on-change closes after a cho
 
 test('disclosure: arrows opens from the trigger, moves between items, picks with Enter and closes on Tab out', async (t) => {
   const { stage } = withRegistry(t);
-  stage.innerHTML = `<div data-disclosure="close-on-change arrows" id="root-k"><button aria-expanded="false" aria-controls="k">Sort</button><div id="k">${['a', 'b', 'c']
+  stage.innerHTML = `<div data-disclosure="close-on-change arrows" id="root-k"><button aria-expanded="false" aria-controls="k">Sort</button><div id="k">${[
+    'a',
+    'b',
+    'c',
+  ]
     .map((v) => `<label><input type="radio" name="k" value="${v}"${v === 'b' ? ' checked' : ''}> ${v}</label>`)
     .join('')}</div></div><button id="after">after</button>`;
   await tick();
@@ -127,7 +131,9 @@ test('disclosure: arrows opens from the trigger, moves between items, picks with
   key(trigger, 'ArrowUp');
   await frame();
   assert.equal(document.activeElement, radios[2]);
-  radios[2].dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: document.getElementById('after') }));
+  radios[2].dispatchEvent(
+    new FocusEvent('focusout', { bubbles: true, relatedTarget: document.getElementById('after') }),
+  );
   assert.equal(root.hasAttribute('data-open'), false);
 });
 

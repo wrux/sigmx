@@ -44,7 +44,10 @@ const highlighted = demo
       return esc(ch);
     }),
   )
-  .map((l, i) => `<span class="block"><i class="inline-block w-[1.6rem] text-[#4f554d] not-italic">${i + 1}</i>${l}</span>`)
+  .map(
+    (l, i) =>
+      `<span class="block"><i class="inline-block w-[1.6rem] text-[#4f554d] not-italic">${i + 1}</i>${l}</span>`,
+  )
   .join('');
 
 // The spec strip wraps from six columns to three to two; each cell knows where its row starts.

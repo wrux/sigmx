@@ -169,7 +169,8 @@
   .live-body {
     @apply bg-bg px-5 py-4.5 [&>*+*]:mt-2.5;
   }
-  .live-body:not(.app) :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea) {
+  .live-body:not(.app)
+    :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea) {
     @apply rounded-lg border border-line-strong bg-bg px-3 py-1.5 text-inherit transition focus:border-accent focus:shadow-[0_0_0_3px_var(--color-accent-low)] focus:outline-none;
   }
   .live-body:not(.app) :where(button) {

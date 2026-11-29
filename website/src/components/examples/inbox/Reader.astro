@@ -17,7 +17,15 @@ const LABEL: Record<string, string> = {
 };
 const tool =
   'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-[.8rem] font-medium text-soft transition-colors hover:bg-raised hover:text-bright';
-const svg = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.8', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' } as const;
+const svg = {
+  viewBox: '0 0 24 24',
+  fill: 'none',
+  stroke: 'currentColor',
+  'stroke-width': '1.8',
+  'stroke-linecap': 'round',
+  'stroke-linejoin': 'round',
+  'aria-hidden': 'true',
+} as const;
 ---
 {m ? (
   <article id="inbox-reader" data-id={m.id} aria-label={m.subject} class="flex min-h-0 flex-1 flex-col">

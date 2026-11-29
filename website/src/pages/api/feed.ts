@@ -1,4 +1,4 @@
-import { json, readSignals, sse, patchElements, patchSignals, removeElements } from '@sigmx/astro/server';
+import { json, patchElements, patchSignals, readSignals, removeElements, sse } from '@sigmx/astro/server';
 import type { APIRoute } from 'astro';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import FeedPage from '../../components/examples/feed/FeedPage.astro';

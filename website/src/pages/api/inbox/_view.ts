@@ -44,7 +44,10 @@ export const respond = async (box: Mailbox, view: View, toast?: { text: string; 
   ];
   if (toast)
     events.push(
-      patchElements(await container.renderToString(Toast, { props: toast }), { selector: '#inbox-toasts', mode: 'inner' }),
+      patchElements(await container.renderToString(Toast, { props: toast }), {
+        selector: '#inbox-toasts',
+        mode: 'inner',
+      }),
     );
   return sse(...events);
 };

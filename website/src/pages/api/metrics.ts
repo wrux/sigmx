@@ -59,7 +59,10 @@ export const GET: APIRoute = async ({ request }) => {
     // few earlier events.
     if (!lastId) {
       const history: number[] = [];
-      for (let i = 0; i < 31; i++) history.push(Math.round((cpu = drift(cpu, 5, 100, 24))));
+      for (let i = 0; i < 31; i++) {
+        cpu = drift(cpu, 5, 100, 24);
+        history.push(Math.round(cpu));
+      }
       s.patchSignals({ history });
       s.patchElements(endpoints(cpu, rps), { selector: '#endpoints', mode: 'inner' });
       const t = Date.now();
@@ -81,7 +84,12 @@ export const GET: APIRoute = async ({ request }) => {
       mem = drift(mem, 30, 98, 5);
       rps = drift(rps, 40, 900, 110);
       errors = drift(errors, 0, 8, 1.1);
-      const m = { cpu: Math.round(cpu), mem: Math.round(mem), rps: Math.round(rps), errors: Math.round(errors * 10) / 10 };
+      const m = {
+        cpu: Math.round(cpu),
+        mem: Math.round(mem),
+        rps: Math.round(rps),
+        errors: Math.round(errors * 10) / 10,
+      };
       s.patchSignals({ metrics: m, tick, updatedAt: Date.now() }, { id: String(tick) });
 
       // Events: threshold crossings, in both directions, plus the odd deploy or scaling decision.
@@ -92,10 +100,15 @@ export const GET: APIRoute = async ({ request }) => {
       cpuLevel = level === 1 && cpuLevel === 2 ? 2 : level; // stay critical until fully recovered
       // Error rate, with a margin before "back to normal" so a value hovering at 2% does not flap.
       const eLevel = m.errors >= 5 ? 2 : m.errors >= 2 ? 1 : m.errors >= 1.5 && errLevel ? errLevel : 0;
-      if (eLevel > errLevel) log(eLevel === 2 ? 'bad' : 'warn', `Error rate ${eLevel === 2 ? 'critical' : 'elevated'}: <b>${m.errors}%</b>`);
+      if (eLevel > errLevel)
+        log(eLevel === 2 ? 'bad' : 'warn', `Error rate ${eLevel === 2 ? 'critical' : 'elevated'}: <b>${m.errors}%</b>`);
       else if (eLevel === 0 && errLevel > 0) log('good', 'Error rate back to normal');
       errLevel = eLevel;
-      if (Math.random() < 0.04) log('info', `Deploy <code class="font-mono">web@${(Math.random() * 9).toFixed(0)}.${tick}.0</code> rolled out to ${node}`);
+      if (Math.random() < 0.04)
+        log(
+          'info',
+          `Deploy <code class="font-mono">web@${(Math.random() * 9).toFixed(0)}.${tick}.0</code> rolled out to ${node}`,
+        );
 
       if (tick % 3 === 0) s.patchElements(endpoints(cpu, rps), { selector: '#endpoints', mode: 'inner' });
       await sleep(800);

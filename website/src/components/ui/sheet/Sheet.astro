@@ -27,7 +27,15 @@ interface Props {
   /** An expression run when the form is submitted, e.g. "@get('/products', { contentType: 'form' })". */
   action?: string;
 }
-const { id, trigger = 'Filters', title = 'Filters', description, groups, submit = 'Show results', action } = Astro.props;
+const {
+  id,
+  trigger = 'Filters',
+  title = 'Filters',
+  description,
+  groups,
+  submit = 'Show results',
+  action,
+} = Astro.props;
 
 // The number of active filters, for the badge on the button: browser-only, so it starts with `_`.
 const count = `_${id.replace(/-/g, '_')}_count`;

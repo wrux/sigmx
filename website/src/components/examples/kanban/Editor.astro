@@ -14,7 +14,7 @@ interface Props {
   filter: Filter;
 }
 const { card, column, boardId, filter } = Astro.props;
-const status = COLUMNS.find((c) => c.id === column)!;
+const status = COLUMNS.find((c) => c.id === column) ?? COLUMNS[0];
 const field =
   'w-full rounded-lg border border-line bg-bg px-3 py-2 text-[0.85rem] text-bright transition placeholder:text-faint focus:border-accent focus:shadow-[0_0_0_3px_var(--color-accent-low)] focus:outline-none';
 const legend = 'mb-2 font-mono text-[0.66rem] tracking-[0.14em] text-faint uppercase';

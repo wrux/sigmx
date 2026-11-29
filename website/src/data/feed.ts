@@ -47,7 +47,7 @@ const seed = (n: number, start: number): Post => ({
   ...people[n % people.length],
   text: lines[(n * 7) % lines.length],
   at: start - (n * 47 + 3) * 60_000 * (n > 12 ? 3 : 1),
-  likes: (n * 37) % 90 + 2,
+  likes: ((n * 37) % 90) + 2,
   replies: (n * 13) % 17,
 });
 
@@ -70,7 +70,8 @@ export const visitor = (id: string): Visitor => {
     const now = Date.now();
     v = { start: now, liked: new Set(), top: [], pending: [], lastArrival: now, nextId: 1000 };
     if (!id) return v; // no id, nothing to remember it by
-    if (visitors.size >= 1000) visitors.delete(visitors.keys().next().value!); // forget the oldest
+    const oldest = visitors.keys().next().value;
+    if (visitors.size >= 1000 && oldest !== undefined) visitors.delete(oldest); // forget the oldest
     visitors.set(id, v);
   }
   return v;

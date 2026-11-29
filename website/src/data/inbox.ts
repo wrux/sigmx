@@ -352,10 +352,12 @@ const boxes = new Map<string, Mailbox>();
 export const mailbox = (id: string): Mailbox => {
   if (!/^[\w-]{8,64}$/.test(id)) return { messages: fresh(), undo: new Map() };
   let box = boxes.get(id);
-  if (box) boxes.delete(id); // re-inserted below, so the Map stays in least-recently-used order
+  if (box)
+    boxes.delete(id); // re-inserted below, so the Map stays in least-recently-used order
   else box = { messages: fresh(), undo: new Map() };
   boxes.set(id, box);
-  if (boxes.size > MAX_BOXES) boxes.delete(boxes.keys().next().value!);
+  const oldest = boxes.keys().next().value;
+  if (boxes.size > MAX_BOXES && oldest !== undefined) boxes.delete(oldest);
   return box;
 };
 
@@ -379,10 +381,9 @@ export const list = (box: Mailbox, folder: Folder, q: string) => {
 };
 
 export const unreadCounts = (box: Mailbox) =>
-  Object.fromEntries(FOLDERS.map((f) => [f.id, box.messages.filter((m) => m.unread && inFolder(m, f.id)).length])) as Record<
-    Folder,
-    number
-  >;
+  Object.fromEntries(
+    FOLDERS.map((f) => [f.id, box.messages.filter((m) => m.unread && inFolder(m, f.id)).length]),
+  ) as Record<Folder, number>;
 
 export const find = (box: Mailbox, id: string | null | undefined) => box.messages.find((m) => m.id === id);
 
@@ -414,7 +415,10 @@ export const move = (box: Mailbox, ids: string[], to: Place): { token: string; c
   const token = crypto.randomUUID().slice(0, 8);
   box.undo.set(token, moved);
   // Only the last few batches stay undoable.
-  while (box.undo.size > 5) box.undo.delete(box.undo.keys().next().value!);
+  for (const token of box.undo.keys()) {
+    if (box.undo.size <= 5) break;
+    box.undo.delete(token);
+  }
   return { token, count: moved.length };
 };
 

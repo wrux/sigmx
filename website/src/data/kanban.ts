@@ -71,20 +71,116 @@ const inDays = (days: number) => new Date(Date.now() + days * 864e5).toISOString
 
 type Seed = [ColumnId, string, string, string[], string, number | null, Priority];
 const SEED: Seed[] = [
-  ['backlog', 'Dark-mode screenshots for the app store', 'Retake every listing screenshot with the new dark theme and the updated status bar.', ['design'], 'maya', 12, 'low'],
-  ['backlog', 'Rate-limit the public search API', 'Anonymous clients can hammer /search. Add a token bucket per IP at the edge and return 429 with Retry-After.', ['infra'], 'sam', 9, 'high'],
-  ['backlog', 'CSV export for the invoices table', 'Finance wants the filtered view, not the whole table, with amounts in the account currency.', ['feature'], '', null, 'medium'],
-  ['backlog', 'Write the migration guide for v3', 'Cover the renamed options, the new event names and a codemod for the common cases.', ['docs'], 'lena', 18, 'medium'],
+  [
+    'backlog',
+    'Dark-mode screenshots for the app store',
+    'Retake every listing screenshot with the new dark theme and the updated status bar.',
+    ['design'],
+    'maya',
+    12,
+    'low',
+  ],
+  [
+    'backlog',
+    'Rate-limit the public search API',
+    'Anonymous clients can hammer /search. Add a token bucket per IP at the edge and return 429 with Retry-After.',
+    ['infra'],
+    'sam',
+    9,
+    'high',
+  ],
+  [
+    'backlog',
+    'CSV export for the invoices table',
+    'Finance wants the filtered view, not the whole table, with amounts in the account currency.',
+    ['feature'],
+    '',
+    null,
+    'medium',
+  ],
+  [
+    'backlog',
+    'Write the migration guide for v3',
+    'Cover the renamed options, the new event names and a codemod for the common cases.',
+    ['docs'],
+    'lena',
+    18,
+    'medium',
+  ],
   ['backlog', 'Empty states for the reports page', '', ['design', 'feature'], 'maya', null, 'low'],
-  ['progress', 'Checkout fails when the coupon field is blank', 'Submitting with an empty coupon sends "" and the pricing service answers 422. Treat blank as no coupon.', ['bug'], 'tom', -1, 'urgent'],
-  ['progress', 'Image CDN: serve AVIF with a WebP fallback', 'Negotiate on Accept, keep the cache key per format, and measure the byte savings on the product grid.', ['perf', 'infra'], 'sam', 3, 'high'],
-  ['progress', 'Onboarding checklist in the sidebar', 'Five steps, ticked off by real events, dismissible once complete.', ['feature', 'design'], 'priya', 5, 'medium'],
-  ['progress', 'Flaky "notifications" end-to-end test', 'Fails about one run in twenty on CI; looks like the toast is asserted before the stream connects.', ['bug'], 'tom', 1, 'medium'],
-  ['review', 'Keyboard shortcuts cheat sheet', 'Press ? anywhere to open it. Generated from the same table the shortcut handler reads.', ['feature', 'docs'], 'priya', 2, 'low'],
-  ['review', 'Cut the dashboard bundle under 150 KB', 'Lazy-load the chart library and drop the date-fns locale bundle we never use.', ['perf'], 'lena', 4, 'high'],
+  [
+    'progress',
+    'Checkout fails when the coupon field is blank',
+    'Submitting with an empty coupon sends "" and the pricing service answers 422. Treat blank as no coupon.',
+    ['bug'],
+    'tom',
+    -1,
+    'urgent',
+  ],
+  [
+    'progress',
+    'Image CDN: serve AVIF with a WebP fallback',
+    'Negotiate on Accept, keep the cache key per format, and measure the byte savings on the product grid.',
+    ['perf', 'infra'],
+    'sam',
+    3,
+    'high',
+  ],
+  [
+    'progress',
+    'Onboarding checklist in the sidebar',
+    'Five steps, ticked off by real events, dismissible once complete.',
+    ['feature', 'design'],
+    'priya',
+    5,
+    'medium',
+  ],
+  [
+    'progress',
+    'Flaky "notifications" end-to-end test',
+    'Fails about one run in twenty on CI; looks like the toast is asserted before the stream connects.',
+    ['bug'],
+    'tom',
+    1,
+    'medium',
+  ],
+  [
+    'review',
+    'Keyboard shortcuts cheat sheet',
+    'Press ? anywhere to open it. Generated from the same table the shortcut handler reads.',
+    ['feature', 'docs'],
+    'priya',
+    2,
+    'low',
+  ],
+  [
+    'review',
+    'Cut the dashboard bundle under 150 KB',
+    'Lazy-load the chart library and drop the date-fns locale bundle we never use.',
+    ['perf'],
+    'lena',
+    4,
+    'high',
+  ],
   ['review', 'Audit colour contrast on the settings pages', '', ['design', 'bug'], 'maya', 6, 'medium'],
-  ['done', 'Postgres 16 upgrade on staging', 'Logical replication to the new cluster, cut over during the Tuesday window.', ['infra'], 'sam', -3, 'high'],
-  ['done', 'Retry failed webhooks with backoff', 'Five attempts over an hour, then a dead-letter queue the dashboard can replay from.', ['feature'], 'tom', -2, 'medium'],
+  [
+    'done',
+    'Postgres 16 upgrade on staging',
+    'Logical replication to the new cluster, cut over during the Tuesday window.',
+    ['infra'],
+    'sam',
+    -3,
+    'high',
+  ],
+  [
+    'done',
+    'Retry failed webhooks with backoff',
+    'Five attempts over an hour, then a dead-letter queue the dashboard can replay from.',
+    ['feature'],
+    'tom',
+    -2,
+    'medium',
+  ],
   ['done', 'Changelog page', '', ['docs'], 'lena', -5, 'low'],
 ];
 
@@ -137,7 +233,8 @@ export const matches = (card: Card, { q, who }: Filter) => {
   return text.some((t) => t.toLowerCase().includes(term));
 };
 
-export const visible = (board: Board, column: ColumnId, f: Filter) => board.columns[column].filter((c) => matches(c, f));
+export const visible = (board: Board, column: ColumnId, f: Filter) =>
+  board.columns[column].filter((c) => matches(c, f));
 
 /**
  * Move a card to `to`, in front of the card `before` (or to the end when there is none). Returns
@@ -166,7 +263,16 @@ export const nudgeCard = (board: Board, id: string, dir: 'up' | 'down', f: Filte
 
 export const addCard = (board: Board, column: ColumnId, title: string): Card => {
   const n = 100 + board.next;
-  const card: Card = { id: `c${board.next++}`, n, title, description: '', labels: [], assignee: '', due: '', priority: 'medium' };
+  const card: Card = {
+    id: `c${board.next++}`,
+    n,
+    title,
+    description: '',
+    labels: [],
+    assignee: '',
+    due: '',
+    priority: 'medium',
+  };
   board.columns[column].push(card);
   return card;
 };

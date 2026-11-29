@@ -107,7 +107,10 @@ const marked = lines
         p.type === 'action'
           ? new RegExp(`${rx(`@${p.name}`)}(?=\\()`, 'g')
           : new RegExp(`${rx(`data-${p.name}`)}(?=[\\s=:_>"'/]|$)`, 'g');
-      html = html.replace(re, (m) => `<mark class="${markCls}" data-p="${p.export}" style="--t:${delayOf.get(p.export)}">${m}</mark>`);
+      html = html.replace(
+        re,
+        (m) => `<mark class="${markCls}" data-p="${p.export}" style="--t:${delayOf.get(p.export)}">${m}</mark>`,
+      );
     }
     return `<span class="block whitespace-pre"><i class="mr-4 inline-block w-7 text-right text-[#454b45] not-italic">${i + 1}</i>${html}</span>`;
   })

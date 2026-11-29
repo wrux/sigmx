@@ -25,8 +25,9 @@ export const POST: APIRoute = async ({ request, url }) => {
         : null;
   if (!from) return new Response(null, { status: 204 });
 
-  const now = find(v.board, id)!;
-  const name = COLUMNS.find((c) => c.id === now.column)!.name;
+  const now = find(v.board, id);
+  if (!now) return new Response(null, { status: 204 });
+  const name = COLUMNS.find((c) => c.id === now.column)?.name ?? now.column;
   const said =
     from === now.column
       ? `${quote(found.card.title)} is now ${now.index + 1} of ${v.board.columns[now.column].length} in ${name}`

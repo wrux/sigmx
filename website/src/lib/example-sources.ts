@@ -24,7 +24,10 @@ export function exampleSources(entry: Doc) {
     .filter((f) => f.path.startsWith('src/pages/api/'))
     .map((f) => ({
       file: f.path,
-      route: `/${f.path.replace(/^src\/pages\//, '').replace(/\.(ts|js)$/, '').replace(/\/index$/, '')}`,
+      route: `/${f.path
+        .replace(/^src\/pages\//, '')
+        .replace(/\.(ts|js)$/, '')
+        .replace(/\/index$/, '')}`,
       methods: [...f.source.matchAll(/export\s+const\s+(GET|POST|PUT|PATCH|DELETE)\b/g)].map((m) => m[1]),
     }));
 

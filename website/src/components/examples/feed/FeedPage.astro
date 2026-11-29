@@ -4,6 +4,7 @@
 // time and the like and delete buttons read the post from data attributes, so their expressions
 // are the same text on every post.
 import type { Post } from '../../../data/feed';
+
 interface Props {
   posts: Post[];
   liked: Set<number>;
@@ -12,7 +13,8 @@ const { posts, liked } = Astro.props;
 const hue = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
 // #tags and @mentions are highlighted; the text itself is escaped by Astro like any other value.
 const parts = (text: string) => text.split(/([#@]\w+)/);
-const ago = "((s) => s < 45 ? 'just now' : s < 3600 ? @intl('RelativeTimeFormat', [-Math.round(s / 60), 'minute']) : s < 86400 ? @intl('RelativeTimeFormat', [-Math.round(s / 3600), 'hour']) : @intl('RelativeTimeFormat', [-Math.round(s / 86400), 'day'], { numeric: 'auto' }))(($_now - el.dataset.at) / 1000)";
+const ago =
+  "((s) => s < 45 ? 'just now' : s < 3600 ? @intl('RelativeTimeFormat', [-Math.round(s / 60), 'minute']) : s < 86400 ? @intl('RelativeTimeFormat', [-Math.round(s / 3600), 'hour']) : @intl('RelativeTimeFormat', [-Math.round(s / 86400), 'day'], { numeric: 'auto' }))(($_now - el.dataset.at) / 1000)";
 ---
 {posts.map((p) => {
   const on = liked.has(p.id);

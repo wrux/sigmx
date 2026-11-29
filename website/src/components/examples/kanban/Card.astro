@@ -3,7 +3,7 @@
 // the browser-only `_drag` signal, and the column it is dropped on asks the server to move it.
 // The ⋯ menu is the keyboard way to do the same (and works with a mouse too): a disclosure with
 // `arrows`, so Down opens it, Up and Down move between items and Escape closes it.
-import { COLUMNS, type Card, type ColumnId, label } from '../../../data/kanban';
+import { type Card, COLUMNS, type ColumnId, label } from '../../../data/kanban';
 import Avatar from './Avatar.astro';
 import Priority from './Priority.astro';
 
@@ -26,7 +26,13 @@ const due = card.due
   ? new Date(`${card.due}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
   : '';
 const dueTone =
-  column === 'done' ? 'text-faint' : days < 0 ? 'bg-bad/12 text-[#ff8a8d]' : days <= 2 ? 'bg-warm/12 text-warm' : 'text-muted';
+  column === 'done'
+    ? 'text-faint'
+    : days < 0
+      ? 'bg-bad/12 text-[#ff8a8d]'
+      : days <= 2
+        ? 'bg-warm/12 text-warm'
+        : 'text-muted';
 const dueLabel = column !== 'done' && days < 0 ? 'Overdue' : days === 0 && column !== 'done' ? 'Due today' : 'Due';
 
 const item =

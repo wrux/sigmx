@@ -19,7 +19,9 @@ const luhn = (digits: string) =>
   [...digits].reverse().reduce((sum, d, i) => {
     const n = Number(d) * (i % 2 ? 2 : 1);
     return sum + (n > 9 ? n - 9 : n);
-  }, 0) % 10 === 0;
+  }, 0) %
+    10 ===
+  0;
 const expired = (exp: string) => {
   const [mm, yy] = exp.split('/').map(Number);
   const now = new Date();
@@ -47,9 +49,10 @@ const steps: Record<number, (o: any) => Errors> = {
       street: s('street').length < 5 ? 'Enter a street and house number.' : '',
       city: s('city').length < 2 ? 'Enter a town or city.' : '',
       country: s('country') in countries ? '' : 'We do not deliver there yet.',
-      postcode: POSTCODE[s('country')]?.test(s('postcode')) === false
-        ? `That is not a valid postcode for ${countries[s('country') as keyof typeof countries]}.`
-        : '',
+      postcode:
+        POSTCODE[s('country')]?.test(s('postcode')) === false
+          ? `That is not a valid postcode for ${countries[s('country') as keyof typeof countries]}.`
+          : '',
     };
   },
   3: (o) => {
@@ -75,11 +78,17 @@ export const POST: APIRoute = async ({ request, url }) => {
 
   // The promotion code field has its own button and its own reply.
   if (url.searchParams.get('action') === 'promo') {
-    const code = String(order.promo ?? '').trim().toUpperCase();
+    const code = String(order.promo ?? '')
+      .trim()
+      .toUpperCase();
     const off = promos[code];
     return off
       ? json({ discount: off, errors: { promo: '' }, promoNote: `${code}: ${off * 100}% off the items` })
-      : json({ discount: 0, errors: { promo: code ? `${code} is not a valid code.` : 'Enter a code first.' }, promoNote: '' });
+      : json({
+          discount: 0,
+          errors: { promo: code ? `${code} is not a valid code.` : 'Enter a code first.' },
+          promoNote: '',
+        });
   }
 
   // Validate every step up to the current one, so a URL edited to ?step=3 cannot skip the address.

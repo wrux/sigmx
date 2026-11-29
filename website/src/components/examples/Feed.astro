@@ -1,7 +1,8 @@
 ---
 import Sentinel from './feed/Sentinel.astro';
+
 const MAX = 280;
-const only = "{ filter: { include: /^feedId$/ } }";
+const only = '{ filter: { include: /^feedId$/ } }';
 ---
 <!-- feedId identifies this visitor to the server and is kept in localStorage, so likes and posts
      survive a reload. _now ticks every 15 seconds and every relative time follows it. -->

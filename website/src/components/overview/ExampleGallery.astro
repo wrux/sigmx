@@ -9,10 +9,10 @@ import Icon from '../site/Icon.astro';
 
 const nav = (await getNav()).find((s) => s.section.id === 'examples');
 const docs = await getCollection('docs');
-const apps = (nav?.groups.flatMap((g) => g.links) ?? [])
-  .map((l) => ({ link: l, entry: docs.find((d) => d.id === l.id) }))
-  .filter((a) => a.entry)
-  .map(({ link, entry }) => ({ link, ...exampleSources(entry!) }));
+const apps = (nav?.groups.flatMap((g) => g.links) ?? []).flatMap((link) => {
+  const entry = docs.find((d) => d.id === link.id);
+  return entry ? [{ link, ...exampleSources(entry) }] : [];
+});
 ---
 <ul class="not-prose my-10 grid gap-4 sm:grid-cols-2">
   {

@@ -1,10 +1,31 @@
 // The shop behind the checkout example. The page renders the basket from it, and the endpoint
 // prices the order from it again, so the browser's total is never trusted.
 export const products = [
-  { key: 'kettle', name: 'Stovetop kettle', note: 'Enamel, 1.2 litres', price: 34.5, emoji: '🫖', tint: 'bg-[#2b2417]' },
-  { key: 'teapot', name: 'Ceramic teapot', note: 'Hand glazed, serves four', price: 22, emoji: '🍵', tint: 'bg-[#16291d]' },
+  {
+    key: 'kettle',
+    name: 'Stovetop kettle',
+    note: 'Enamel, 1.2 litres',
+    price: 34.5,
+    emoji: '🫖',
+    tint: 'bg-[#2b2417]',
+  },
+  {
+    key: 'teapot',
+    name: 'Ceramic teapot',
+    note: 'Hand glazed, serves four',
+    price: 22,
+    emoji: '🍵',
+    tint: 'bg-[#16291d]',
+  },
   { key: 'cups', name: 'Cups, set of four', note: 'Stoneware, 250 ml', price: 18, emoji: '☕', tint: 'bg-[#2a1b17]' },
-  { key: 'tea', name: 'Loose-leaf sampler', note: 'Six teas, 50 g each', price: 12.5, emoji: '🌿', tint: 'bg-[#1d2a12]' },
+  {
+    key: 'tea',
+    name: 'Loose-leaf sampler',
+    note: 'Six teas, 50 g each',
+    price: 12.5,
+    emoji: '🌿',
+    tint: 'bg-[#1d2a12]',
+  },
 ] as const;
 
 export const shipping = {

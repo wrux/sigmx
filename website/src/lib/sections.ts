@@ -39,7 +39,12 @@ export const sections: Section[] = [
       { label: 'Guides', dir: 'docs/guides', blurb: 'Errors, testing, and moving over from other libraries.' },
       { label: 'Build tooling', dir: 'docs/tooling', blurb: 'Auto mode, precompiled expressions, the CLI and Vite.' },
       { label: 'Server SDKs', dir: 'docs/sdks', blurb: 'Send patches from Astro, Hono or Rust.' },
-      { label: 'API reference', dir: 'docs/api', mono: true, blurb: 'The JavaScript API: createSigmx, the store, events.' },
+      {
+        label: 'API reference',
+        dir: 'docs/api',
+        mono: true,
+        blurb: 'The JavaScript API: createSigmx, the store, events.',
+      },
       { label: 'Project', dir: 'docs/project', blurb: 'How it is built, and what stays stable.' },
     ],
   },

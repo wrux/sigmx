@@ -22,7 +22,7 @@ const linkClass = (mono: boolean) => [
 ];
 // Search text for the filter: the label plus the title, lower-cased.
 const key = (label: string, extra = '') => `${label} ${extra}`.toLowerCase();
-const show = filterable ? "!$_navq || el.dataset.k.includes($_navq.trim().toLowerCase())" : undefined;
+const show = filterable ? '!$_navq || el.dataset.k.includes($_navq.trim().toLowerCase())' : undefined;
 ---
 <nav
   aria-label={`${nav.section.label} pages`}

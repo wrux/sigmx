@@ -3,8 +3,8 @@ import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
 import sigmx from '@sigmx/astro';
 import tailwindcss from '@tailwindcss/vite';
-import expressiveCode from 'astro-expressive-code';
 import { defineConfig } from 'astro/config';
+import expressiveCode from 'astro-expressive-code';
 import moved from './src/lib/moved.json' with { type: 'json' };
 
 export default defineConfig({

@@ -48,7 +48,11 @@ export const hrefOf = (id: string) => {
 // The glob loader drops `/index` from ids, so an index page is known by its file name.
 const isIndex = (d: Doc) => /(^|\/)index\.mdx?$/.test(d.filePath ?? '');
 /** The directory a page lists under: its own for an index page, else its parent's. */
-const dirOf = (d: Doc) => slugOf(d.id).split('/').slice(0, isIndex(d) ? undefined : -1).join('/');
+const dirOf = (d: Doc) =>
+  slugOf(d.id)
+    .split('/')
+    .slice(0, isIndex(d) ? undefined : -1)
+    .join('/');
 
 const order = (a: Doc, b: Doc) => {
   if (isIndex(a) !== isIndex(b)) return isIndex(a) ? -1 : 1;
@@ -68,12 +72,12 @@ const link = (doc: Doc, overview = false): NavLink => ({
 function buildGroup(docs: Doc[], g: Group, section: Section): NavGroup {
   // A directory whose index is the section overview lists only its other pages here.
   const indexTaken = section.groups.some((o) => o !== g && !o.label && o.dir === g.dir);
-  const pages = docs
-    .filter((d) => dirOf(d) === g.dir && !(indexTaken && isIndex(d)))
-    .sort(order);
+  const pages = docs.filter((d) => dirOf(d) === g.dir && !(indexTaken && isIndex(d))).sort(order);
   const links = pages.map((d) => link(d, isIndex(d)));
   const known = g.categories ?? [];
-  const categories: NavCategory[] = [{ label: '', links: links.filter((l) => !l.category || !known.includes(l.category)) }];
+  const categories: NavCategory[] = [
+    { label: '', links: links.filter((l) => !l.category || !known.includes(l.category)) },
+  ];
   for (const c of known) categories.push({ label: c, links: links.filter((l) => l.category === c) });
   const used = categories.filter((c) => c.links.length > 0);
   return {

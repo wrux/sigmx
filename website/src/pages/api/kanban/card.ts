@@ -68,9 +68,13 @@ export const PUT: APIRoute = async ({ request, url }) => {
   if (!found) return sse(await toast('That card no longer exists'));
   const s = v.signals;
   const card = found.card;
-  const title = String(s.title ?? '').trim().slice(0, 140);
+  const title = String(s.title ?? '')
+    .trim()
+    .slice(0, 140);
   if (title) card.title = title;
-  card.description = String(s.description ?? '').trim().slice(0, 2000);
+  card.description = String(s.description ?? '')
+    .trim()
+    .slice(0, 2000);
   card.assignee = PEOPLE.some((p) => p.id === s.assignee) ? s.assignee : '';
   if (PRIORITIES.some((p) => p.id === s.priority)) card.priority = s.priority as Priority;
   card.due = /^\d{4}-\d{2}-\d{2}$/.test(String(s.due)) ? s.due : '';
@@ -82,7 +86,7 @@ export const PUT: APIRoute = async ({ request, url }) => {
     v.board.columns[found.column].splice(found.index, 1);
     v.board.columns[s.column].push(card);
   }
-  const now = find(v.board, card.id)!;
+  const now = find(v.board, card.id) ?? found;
   return sse(await columns(v, [found.column, now.column]), announce(`Saved ${quote(card.title)}`));
 };
 

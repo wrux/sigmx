@@ -18,7 +18,10 @@ const { entry, nav } = Astro.props;
 const { title, description } = entry.data;
 const current = Astro.url.pathname;
 const { files, endpoints, needs } = exampleSources(entry);
-const plugins = [...needs.builtin.map((b) => ({ label: b.written, href: b.href, mono: true })), ...needs.registry.map((r) => ({ label: r.title, href: r.href, mono: false }))];
+const plugins = [
+  ...needs.builtin.map((b) => ({ label: b.written, href: b.href, mono: true })),
+  ...needs.registry.map((r) => ({ label: r.title, href: r.href, mono: false })),
+];
 const github = `https://github.com/wrux/sigmx/tree/main/website/${files[0]?.split('/').slice(0, -1).join('/') ?? 'src'}`;
 const others = nav.flat.filter((l) => l.id !== entry.id && l.id !== nav.overview?.id);
 const editUrl = `https://github.com/wrux/sigmx/edit/main/website/${entry.filePath}`;

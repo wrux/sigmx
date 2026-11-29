@@ -4,7 +4,7 @@
 // Client-side state is never written into these elements' attributes (the morph would undo it):
 // selection lives in the checkboxes, the keyboard cursor is real focus, and the highlight comes
 // from CSS (:has(:checked), :focus-visible).
-import { type Folder, FOLDERS, highlight, type Message, shortTime, snippet, terms } from '../../../data/inbox';
+import { FOLDERS, type Folder, highlight, type Message, shortTime, snippet, terms } from '../../../data/inbox';
 
 interface Props {
   rows: Message[];

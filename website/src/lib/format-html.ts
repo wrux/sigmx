@@ -2,10 +2,50 @@
 // content kept together, and attribute values unescaped where HTML allows (Astro writes `&&` as
 // `&amp;&amp;`, which is valid but unreadable in an expression).
 
-const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
+const VOID = new Set([
+  'area',
+  'base',
+  'br',
+  'col',
+  'embed',
+  'hr',
+  'img',
+  'input',
+  'link',
+  'meta',
+  'source',
+  'track',
+  'wbr',
+]);
 const INLINE = new Set([
-  'a', 'abbr', 'b', 'bdi', 'code', 'em', 'i', 'kbd', 'mark', 'q', 's', 'small', 'span', 'strong', 'sub',
-  'sup', 'time', 'u', 'var', 'svg', 'path', 'circle', 'rect', 'line', 'polyline', 'polygon', 'g', 'use',
+  'a',
+  'abbr',
+  'b',
+  'bdi',
+  'code',
+  'em',
+  'i',
+  'kbd',
+  'mark',
+  'q',
+  's',
+  'small',
+  'span',
+  'strong',
+  'sub',
+  'sup',
+  'time',
+  'u',
+  'var',
+  'svg',
+  'path',
+  'circle',
+  'rect',
+  'line',
+  'polyline',
+  'polygon',
+  'g',
+  'use',
 ]);
 const RAW = new Set(['script', 'style', 'textarea', 'pre']);
 const WIDTH = 100;
@@ -13,20 +53,22 @@ const WIDTH = 100;
 type Node = { tag: string; attrs: string; children: Node[] } | { text: string } | { comment: string };
 
 const unescapeAttrs = (attrs: string) =>
-  attrs.replace(/="([^"]*)"/g, (_, v: string) =>
-    `="${v
-      .replace(/&amp;(?![a-z]+;|#\d+;|#x[\da-f]+;)/gi, '&')
-      .replace(/&#39;/g, "'")
-      .replace(/&gt;/g, '>')
-      .replace(/&lt;/g, '<')}"`,
+  attrs.replace(
+    /="([^"]*)"/g,
+    (_, v: string) =>
+      `="${v
+        .replace(/&amp;(?![a-z]+;|#\d+;|#x[\da-f]+;)/gi, '&')
+        .replace(/&#39;/g, "'")
+        .replace(/&gt;/g, '>')
+        .replace(/&lt;/g, '<')}"`,
   );
 
 function parse(html: string): Node[] {
   const root: Node = { tag: '#root', attrs: '', children: [] };
   const stack = [root] as { tag: string; attrs: string; children: Node[] }[];
-  const re = /<!--([\s\S]*?)-->|<(\/?)([a-zA-Z][\w:-]*)((?:\s+[^\s=/>]+(?:="[^"]*"|='[^']*'|=[^\s>]+)?)*)\s*(\/?)>|([^<]+)/g;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(html))) {
+  const re =
+    /<!--([\s\S]*?)-->|<(\/?)([a-zA-Z][\w:-]*)((?:\s+[^\s=/>]+(?:="[^"]*"|='[^']*'|=[^\s>]+)?)*)\s*(\/?)>|([^<]+)/g;
+  for (let m = re.exec(html); m; m = re.exec(html)) {
     const top = stack[stack.length - 1];
     if (m[1] !== undefined) top.children.push({ comment: m[1].trim() });
     else if (m[6] !== undefined) top.children.push({ text: m[6] });
@@ -49,8 +91,7 @@ function parse(html: string): Node[] {
   return root.children;
 }
 
-const isInline = (n: Node): boolean =>
-  'text' in n || ('tag' in n && INLINE.has(n.tag) && n.children.every(isInline));
+const isInline = (n: Node): boolean => 'text' in n || ('tag' in n && INLINE.has(n.tag) && n.children.every(isInline));
 
 const inlineText = (n: Node): string => {
   if ('text' in n) return n.text.replace(/\s+/g, ' ');

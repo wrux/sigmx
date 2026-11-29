@@ -1,10 +1,40 @@
 ---
 // Each gauge: what it reads, how to show it, and where its thresholds sit (in the bar's 0–100 scale).
 const gauges = [
-  { label: 'CPU', value: '$metrics.cpu', text: "$metrics.cpu + '%'", bar: '$metrics.cpu', warn: 60, crit: 85, note: 'warn 60% · critical 85%' },
-  { label: 'Memory', value: '$metrics.mem', text: "$metrics.mem + '%'", bar: '$metrics.mem', warn: 80, crit: 92, note: 'warn 80% · critical 92%' },
-  { label: 'Requests / s', text: "@intl('NumberFormat', $metrics.rps)", bar: '@fit($metrics.rps, 0, 900, 0, 100, true)', note: 'capacity 900 / s' },
-  { label: 'Error rate', value: '$metrics.errors', text: "@intl('NumberFormat', $metrics.errors / 100, { style: 'percent', maximumFractionDigits: 1 })", bar: '@fit($metrics.errors, 0, 8, 0, 100, true)', warn: 2, crit: 5, scale: 100 / 8, note: 'warn 2% · critical 5%' },
+  {
+    label: 'CPU',
+    value: '$metrics.cpu',
+    text: "$metrics.cpu + '%'",
+    bar: '$metrics.cpu',
+    warn: 60,
+    crit: 85,
+    note: 'warn 60% · critical 85%',
+  },
+  {
+    label: 'Memory',
+    value: '$metrics.mem',
+    text: "$metrics.mem + '%'",
+    bar: '$metrics.mem',
+    warn: 80,
+    crit: 92,
+    note: 'warn 80% · critical 92%',
+  },
+  {
+    label: 'Requests / s',
+    text: "@intl('NumberFormat', $metrics.rps)",
+    bar: '@fit($metrics.rps, 0, 900, 0, 100, true)',
+    note: 'capacity 900 / s',
+  },
+  {
+    label: 'Error rate',
+    value: '$metrics.errors',
+    text: "@intl('NumberFormat', $metrics.errors / 100, { style: 'percent', maximumFractionDigits: 1 })",
+    bar: '@fit($metrics.errors, 0, 8, 0, 100, true)',
+    warn: 2,
+    crit: 5,
+    scale: 100 / 8,
+    note: 'warn 2% · critical 5%',
+  },
 ];
 const regions = [
   { id: 'eu-west', label: 'EU West' },

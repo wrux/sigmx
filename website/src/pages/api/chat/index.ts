@@ -84,7 +84,10 @@ export const POST: APIRoute = async ({ request }) => {
       s.send({ event: 'sigmx-tool', lines: [...card, 'status running'] });
       const ms = 350 + Math.round(Math.random() * 400);
       await sleep(ms);
-      s.send({ event: 'sigmx-tool', lines: [...card, 'status done', `ms ${ms}`, `result ${tool.result}`, `detail ${tool.detail}`] });
+      s.send({
+        event: 'sigmx-tool',
+        lines: [...card, 'status done', `ms ${ms}`, `result ${tool.result}`, `detail ${tool.detail}`],
+      });
       await sleep(250);
     }
     s.patchElements(await render({ id, role: 'assistant', html: '' }), { selector: '#chat-log', mode: 'append' });
@@ -102,7 +105,9 @@ export const POST: APIRoute = async ({ request }) => {
       await sleep(35 + Math.random() * 55);
     }
     // The finished bubble: the full reply (or what was said before Stop) with its footer.
-    s.patchElements(await render({ id, role: 'assistant', html: formatReply(out), done: true, stopped: stopped.has(chatId) }));
+    s.patchElements(
+      await render({ id, role: 'assistant', html: formatReply(out), done: true, stopped: stopped.has(chatId) }),
+    );
     s.patchSignals({ thinking: false });
     stopped.delete(chatId);
   });

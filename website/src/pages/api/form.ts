@@ -24,6 +24,10 @@ export const POST: APIRoute = async ({ request }) => {
     );
   } catch (e: any) {
     const msgs = (e.issues ?? [{ message: e.message }]).map((i: any) => `<li>${i.message}</li>`).join('');
-    return sse(patchElements(`<div id="form-status" class="error my-[.6rem]"><ul class="m-0 list-disc rounded-[10px] bg-bad/12 py-[.6rem] pr-[.9rem] pl-[1.8rem] text-[.85rem] text-bad">${msgs}</ul></div>`));
+    return sse(
+      patchElements(
+        `<div id="form-status" class="error my-[.6rem]"><ul class="m-0 list-disc rounded-[10px] bg-bad/12 py-[.6rem] pr-[.9rem] pl-[1.8rem] text-[.85rem] text-bad">${msgs}</ul></div>`,
+      ),
+    );
   }
 };

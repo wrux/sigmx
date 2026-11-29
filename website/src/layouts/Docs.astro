@@ -3,11 +3,11 @@
 // right. `wide` drops the right column and widens the article, for pages built around a large
 // figure (the examples). Pagefind indexes only the article (data-pagefind-body).
 import type { MarkdownHeading } from 'astro';
-import sizes from '../data/sizes.json';
 import Icon from '../components/site/Icon.astro';
 import Pager from '../components/site/Pager.astro';
 import Sidebar from '../components/site/Sidebar.astro';
 import Toc from '../components/site/Toc.astro';
+import sizes from '../data/sizes.json';
 import { type Doc, type NavGroup, type SectionNav, slugOf } from '../lib/nav';
 import Base from './Base.astro';
 
