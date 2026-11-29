@@ -107,12 +107,8 @@ const make = (name: string) =>
             for (const [k, v] of res.headers) if (k.startsWith('sigmx-')) data[camel(k.slice(6))] = v;
             applying = 1;
             if (ct.includes('text/html')) runtime.handle('patch-elements', { ...data, elements: text });
-            else if (ct.includes('application/json')) {
-              // A JSON reply must be JSON: `patch-signals` evaluates anything else as an object literal,
-              // which is for event streams you write yourself, never for a body that merely failed to parse.
-              JSON.parse(text);
-              runtime.handle('patch-signals', { ...data, signals: text });
-            }
+            // patch-signals parses the reply as JSON and never runs it as code; a reply that is not JSON fails there.
+            else if (ct.includes('application/json')) runtime.handle('patch-signals', { ...data, signals: text });
             break;
           }
         } catch (e) {

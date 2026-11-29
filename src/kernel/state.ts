@@ -220,8 +220,8 @@ export const createStore = (): Store => {
       px = new Proxy(
         {},
         {
-          get: (_, k) =>
-            !str(k) ? undefined : k === 'toJSON' ? () => snapshot(undefined, { at: p }) : get(join(p, k)),
+          // JSON.stringify($) walks ownKeys and get below, so a namespace needs no toJSON of its own.
+          get: (_, k) => (str(k) ? get(join(p, k)) : undefined),
           set: (_, k, v) => {
             if (str(k)) set(join(p, k), v);
             return true;
