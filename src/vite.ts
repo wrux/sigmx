@@ -143,9 +143,37 @@ export const scanProject = (o: AutoOptions = {}): Selection & { files: string[] 
 export const AUTO_ID = 'virtual:sigmx-plugins';
 export const EXPRESSIONS_ID = 'virtual:sigmx-expressions';
 
+/**
+ * In dev, a file that is added or removed changes the answer too: `sigmx add` drops a plugin into
+ * the plugin directory, or a new page starts using a directive. Watched files already invalidate the
+ * virtual module when they change; this covers files that did not exist when it was last built.
+ */
+const watchNewFiles = (id: string, o: ScanOptions) => (server: any) => {
+  const root = o.root ?? server.config?.root ?? process.cwd();
+  const exts = [...(o.extensions ?? DEFAULT_EXTENSIONS), '.mjs'];
+  const refresh = (file: string) => {
+    const rel = relative(root, file);
+    if (rel.startsWith('..') || isAbsolute(rel) || /(^|[\\/])(node_modules|\.)/.test(rel)) return;
+    if (!exts.some((x) => file.endsWith(x))) return;
+    const graphs = [server.moduleGraph, ...Object.values(server.environments ?? {}).map((e: any) => e.moduleGraph)];
+    let stale = false;
+    for (const graph of graphs) {
+      const mod = graph?.getModuleById?.(`\0${id}`);
+      if (mod) {
+        graph.invalidateModule(mod);
+        stale = true;
+      }
+    }
+    if (stale) server.ws?.send?.({ type: 'full-reload' });
+  };
+  server.watcher?.on('add', refresh);
+  server.watcher?.on('unlink', refresh);
+};
+
 /** Serves `virtual:sigmx-plugins`, exporting the `plugins` array your source actually uses. */
 export const sigmxAuto = (o: AutoOptions = {}) => ({
   name: 'sigmx-auto',
+  configureServer: watchNewFiles(AUTO_ID, o),
   resolveId: (id: string) => (id === AUTO_ID ? `\0${AUTO_ID}` : undefined),
   load(this: any, id: string) {
     if (id !== `\0${AUTO_ID}`) return;
@@ -162,6 +190,7 @@ export const sigmxAuto = (o: AutoOptions = {}) => ({
 /** Serves `virtual:sigmx-expressions`, a table of every attribute expression compiled at build time. */
 export const sigmxPrecompile = (o: PrecompileOptions = {}) => ({
   name: 'sigmx-precompile',
+  configureServer: watchNewFiles(EXPRESSIONS_ID, o),
   resolveId: (id: string) => (id === EXPRESSIONS_ID ? `\0${EXPRESSIONS_ID}` : undefined),
   load(this: any, id: string) {
     if (id !== `\0${EXPRESSIONS_ID}`) return;
