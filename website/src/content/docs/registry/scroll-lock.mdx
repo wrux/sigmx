@@ -1,0 +1,51 @@
+---
+title: "Scroll lock"
+description: "data-scroll-lock: keep the page still behind an open modal, sheet or menu, without a sideways jump."
+category: "Overlays"
+sidebar: { order: 3 }
+---
+
+import Add from '../../../components/registry/Add.astro'
+import Source from '../../../components/registry/Source.astro'
+import Demo from '../../../components/Demo.astro'
+import ScrollLock from '../../../components/registry/demos/ScrollLock.astro'
+import demoSrc from '../../../components/registry/demos/ScrollLock.astro?raw'
+
+A modal `<dialog>` makes the page behind it inert, but not still: the wheel, a trackpad or a touch drag on the backdrop scrolls the document underneath, and closing the modal lands the reader somewhere else. `data-scroll-lock` holds the page in place while an overlay is open.
+
+<Add name="scroll-lock" />
+
+<Demo title="The same dialog, with and without" source={demoSrc}><ScrollLock /></Demo>
+
+## Markup
+
+```html
+<!-- While the dialog is open -->
+<dialog id="cart" data-dialog data-scroll-lock>…</dialog>
+
+<!-- While it has data-open, as a disclosure panel does -->
+<div id="nav" data-scroll-lock>…</div>
+
+<!-- While an expression is truthy -->
+<div data-scroll-lock="$_menu.open">…</div>
+```
+
+| written | locks while |
+|---|---|
+| `data-scroll-lock` on a `<dialog>` | the dialog is `open` |
+| `data-scroll-lock` on anything else | the element has `data-open` ([disclosure](/registry/disclosure/) sets it) |
+| `data-scroll-lock="expr"` | the expression is truthy, re-checked as the signals it reads change |
+
+Locking sets `overflow: hidden` on `<html>` and pads `<body>` by the width of the scrollbar it removes, so the page does not shift sideways. The same width is set as `--scroll-lock-gap` on `<html>` while locked, for fixed-position elements to pad themselves by:
+
+```css
+.site-header { padding-right: var(--scroll-lock-gap, 0px); }
+```
+
+If your root already has `scrollbar-gutter: stable`, the gutter stays when the scrollbar goes, so no padding is added.
+
+Locks are counted across every element on the page: with a sheet open over a dialog, the page stays still until both have closed. An element removed while it holds the lock (morphed away, or the page changing) lets it go, and the inline styles `<html>` and `<body>` had before are put back.
+
+## Source
+
+<Source name="scroll-lock" />

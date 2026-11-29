@@ -1,6 +1,6 @@
 {#
   A filter sheet: a panel that slides in from the right edge with a form of filters. A native modal
-  <dialog> with the registry's dialog plugin; the form uses method="dialog", so submitting it closes
+  <dialog> with the registry's dialog and scroll-lock plugins; the form uses method="dialog", so submitting it closes
   the sheet after `action` has run.
 
   {% include 'components/sheet.html.twig' with {
@@ -47,6 +47,7 @@
 <dialog
   id="{{ id }}"
   data-dialog
+  data-scroll-lock
   aria-labelledby="{{ id }}-title"
   {% if description is defined %}aria-describedby="{{ id }}-description"{% endif %}
   class="m-0 ml-auto h-dvh max-h-none w-[min(24rem,calc(100vw-3rem))] max-w-none flex-col border-l border-line-strong bg-panel p-0 text-ink shadow-card translate-x-full transition-[translate,display,overlay] transition-discrete duration-300 ease-out open:flex open:translate-x-0 starting:open:translate-x-full motion-reduce:transition-none backdrop:bg-black/60 backdrop:backdrop-blur-sm"

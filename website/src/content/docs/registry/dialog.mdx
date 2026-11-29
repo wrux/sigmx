@@ -35,7 +35,7 @@ A modal built on the native `<dialog>` element, so focus trapping, Escape and re
 | `data-dialog-close` | anything inside | closes it |
 | `data-dialog-body` | an element inside | its contents at mount are restored when the dialog closes |
 
-On a link, a click with a modifier key or the middle button is left alone so "open in a new tab" still works, and a plain click is kept from navigating. The opener's own `data-on:click` does any fetching; the server's response morphs into `#tour-body` while the dialog shows its loading state. A click on the backdrop closes the dialog, but a click on the dialog's own padding does not. A modal centres itself with `margin: auto`; if your CSS reset sets every element's margin to 0, give the dialog `margin: auto` back.
+On a link, a click with a modifier key or the middle button is left alone so "open in a new tab" still works, and a plain click is kept from navigating. The opener's own `data-on:click` does any fetching; the server's response morphs into `#tour-body` while the dialog shows its loading state. A click on the backdrop closes the dialog, but a click on the dialog's own padding does not. A modal makes the page behind it inert but still lets it scroll under the backdrop; add [`data-scroll-lock`](/registry/scroll-lock/) to the dialog to hold it still. A modal centres itself with `margin: auto`; if your CSS reset sets every element's margin to 0, give the dialog `margin: auto` back.
 
 ## Source
 

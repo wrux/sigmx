@@ -128,7 +128,7 @@ Every plugin has [a page](https://sigmx.dev/plugins/) with a live example and it
 
 ## Beyond the core
 
-- **[Registry](https://sigmx.dev/registry/)**: plugins you copy into your project with `npx sigmx add` and then own: disclosure (with full keyboard control), dialog, scrollspy, stickfit, announce, focus, location and track.
+- **[Registry](https://sigmx.dev/registry/)**: plugins you copy into your project with `npx sigmx add` and then own: disclosure (with full keyboard control), dialog, scroll lock, scrollspy, stickfit, announce, focus, location and track.
 - **[UI components](https://sigmx.dev/ui/)**: dialogs, sheets, menus, selects, comboboxes, chips, tabs, accordions and toasts, built from HTML, Tailwind classes and sigmx attributes, each as HTML, Astro and Twig, with the plugins it needs listed.
 - **[Example apps](https://sigmx.dev/examples/)**: an inbox, a kanban board, a customer admin, a streaming chat agent, a live dashboard, a checkout and a social feed, each with its server code beside it.
 

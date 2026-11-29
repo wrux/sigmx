@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added: a `scroll-lock` registry plugin (`npx sigmx add scroll-lock`). `data-scroll-lock` keeps the page from scrolling behind an open modal `<dialog>`, a disclosure panel with `data-open`, or while an expression is truthy, padding `<body>` by the scrollbar's width so nothing shifts and counting locks so stacked overlays release only when the last one closes. The Dialog and Sheet UI components and the docs site's mobile menu use it.
+
 ## 0.3.0 (2026-11-29)
 
 Released together: `sigmx` 0.3.0, `@sigmx/astro` 0.3.0 and `@sigmx/hono` 0.3.0 (both SDKs now need `sigmx` ^0.3.0), and the first release of the Rust crate, `sigmx` 0.3.0 on crates.io. Upgrading from 0.2: read the **Removed** and **Changed** entries below; the rest are fixes and additions.

@@ -10,7 +10,7 @@ import Dialog from '../../../components/ui/dialog/Dialog.astro'
 import astro from '../../../components/ui/dialog/Dialog.astro?raw'
 import twig from '../../../components/ui/dialog/dialog.html.twig?raw'
 
-A modal built on the native `<dialog>` element, so the browser traps focus, closes it on <kbd>Escape</kbd> and returns focus to the button that opened it. The registry's dialog plugin adds the openers, the close buttons and closing on a backdrop click.
+A modal built on the native `<dialog>` element, so the browser traps focus, closes it on <kbd>Escape</kbd> and returns focus to the button that opened it. The registry's dialog plugin adds the openers, the close buttons and closing on a backdrop click, and its [scroll-lock](/registry/scroll-lock/) plugin stops the page behind from scrolling while the dialog is open.
 
 <UiExample
   name="dialog"

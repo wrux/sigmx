@@ -7,6 +7,7 @@ import { dialog } from '../../../dist/registry/dialog.js';
 import { disclosure } from '../../../dist/registry/disclosure.js';
 import { focus, focusFunction } from '../../../dist/registry/focus.js';
 import { location, sameOrigin } from '../../../dist/registry/location.js';
+import { scrollLock } from '../../../dist/registry/scroll-lock.js';
 import { scrollspy } from '../../../dist/registry/scrollspy.js';
 import { stickfit } from '../../../dist/registry/stickfit.js';
 import { track, trackFunction, trackHandler } from '../../../dist/registry/track.js';
@@ -20,6 +21,7 @@ const registry = [
   focus,
   focusFunction,
   location,
+  scrollLock,
   scrollspy,
   stickfit,
   track,
@@ -191,6 +193,62 @@ test('dialog: only openers naming this dialog open it, and it must be a <dialog>
   click(stage.querySelector('button'));
   assert.equal(stage.querySelector('dialog').open, false);
   assert.match(errors[0].message, /belongs on a <dialog>/);
+});
+
+// ---------- scroll-lock ----------
+
+const locked = () => document.documentElement.style.overflow === 'hidden';
+
+test('scroll-lock: a dialog locks the page while open and gives back the styles it found', async (t) => {
+  const { stage } = withRegistry(t);
+  document.documentElement.style.overflow = 'clip';
+  t.after(() => document.documentElement.style.removeProperty('overflow'));
+  stage.innerHTML = '<dialog id="sl1" data-scroll-lock></dialog>';
+  await tick();
+  const d = stage.querySelector('dialog');
+  assert.equal(locked(), false);
+  d.showModal();
+  await tick();
+  assert.equal(locked(), true);
+  d.close();
+  await tick();
+  assert.equal(document.documentElement.style.overflow, 'clip');
+});
+
+test('scroll-lock: follows data-open off a dialog, or an expression when given one', async (t) => {
+  const { stage, store } = withRegistry(t);
+  stage.innerHTML =
+    '<div id="sl2" data-scroll-lock></div><div data-signals="{ _sl: false }" data-scroll-lock="$_sl"></div>';
+  await tick();
+  const panel = stage.querySelector('#sl2');
+  panel.toggleAttribute('data-open', true);
+  await tick();
+  assert.equal(locked(), true);
+  panel.toggleAttribute('data-open', false);
+  await tick();
+  assert.equal(locked(), false);
+  store.merge({ _sl: true });
+  await tick();
+  assert.equal(locked(), true);
+  store.merge({ _sl: false });
+  await tick();
+  assert.equal(locked(), false);
+});
+
+test('scroll-lock: stacked locks are counted, and removing a holder lets go', async (t) => {
+  const { stage } = withRegistry(t);
+  stage.innerHTML = '<dialog data-scroll-lock></dialog><dialog data-scroll-lock></dialog>';
+  await tick();
+  const [a, b] = stage.querySelectorAll('dialog');
+  a.showModal();
+  b.showModal();
+  await tick();
+  b.close();
+  await tick();
+  assert.equal(locked(), true, 'still held by the first');
+  a.remove();
+  await tick();
+  assert.equal(locked(), false);
 });
 
 // ---------- scrollspy ----------

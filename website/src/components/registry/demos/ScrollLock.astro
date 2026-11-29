@@ -1,0 +1,41 @@
+<div class="grid gap-3 sm:grid-cols-2">
+  <button
+    type="button"
+    data-dialog-open="reg-lock-on"
+    class="cursor-pointer rounded-xl border border-line bg-panel p-4 text-left transition-colors hover:border-accent/50"
+  >
+    <span class="block font-bold text-bright">With data-scroll-lock</span>
+    <span class="mt-1 block text-sm text-muted">Scroll over the backdrop: the page stays put.</span>
+  </button>
+  <button
+    type="button"
+    data-dialog-open="reg-lock-off"
+    class="cursor-pointer rounded-xl border border-line bg-panel p-4 text-left transition-colors hover:border-accent/50"
+  >
+    <span class="block font-bold text-bright">Without it</span>
+    <span class="mt-1 block text-sm text-muted">The page scrolls away under the modal.</span>
+  </button>
+
+  <dialog
+    id="reg-lock-on"
+    data-dialog
+    data-scroll-lock
+    aria-labelledby="reg-lock-on-title"
+    class="m-auto w-[min(24rem,calc(100vw-2rem))] rounded-2xl border border-line-strong bg-panel p-6 text-ink shadow-card backdrop:bg-black/60 backdrop:backdrop-blur-sm"
+  >
+    <h3 id="reg-lock-on-title" class="text-lg font-bold text-bright">Locked</h3>
+    <p class="mt-2 text-sm leading-relaxed text-soft">Try the wheel or a trackpad on the backdrop. The page behind does not move, and nothing shifts sideways where the scrollbar was.</p>
+    <button type="button" data-dialog-close class="mt-5 cursor-pointer rounded-lg bg-accent px-4 py-2 text-sm font-bold text-on-accent hover:bg-accent-high">Close</button>
+  </dialog>
+
+  <dialog
+    id="reg-lock-off"
+    data-dialog
+    aria-labelledby="reg-lock-off-title"
+    class="m-auto w-[min(24rem,calc(100vw-2rem))] rounded-2xl border border-line-strong bg-panel p-6 text-ink shadow-card backdrop:bg-black/60 backdrop:backdrop-blur-sm"
+  >
+    <h3 id="reg-lock-off-title" class="text-lg font-bold text-bright">Not locked</h3>
+    <p class="mt-2 text-sm leading-relaxed text-soft">Scroll over the backdrop and the page runs on underneath, so closing this lands somewhere else.</p>
+    <button type="button" data-dialog-close class="mt-5 cursor-pointer rounded-lg border border-line px-4 py-2 text-sm font-medium text-soft hover:bg-raised">Close</button>
+  </dialog>
+</div>
