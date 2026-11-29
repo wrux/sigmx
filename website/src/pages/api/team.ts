@@ -1,11 +1,11 @@
 import { readSignals, sseStream } from '@sigmx/astro/server';
 import type { APIRoute } from 'astro';
-import { CAPACITY, type Card, type Col, cardHtml, firstCards, logLine, NEW_TITLES, NOTES } from '../../data/team';
+import { CAPACITY, type Card, type Col, cardHtml, firstCards, NEW_TITLES, NOTES } from '../../data/team';
 
 // The "fake teammates" hero demo. GET streams two made-up teammates working on the board for a couple
 // of minutes, each in their own loop: where their cursor is (a signal naming an element), cards they
 // pick up and carry (removed and appended by id), notes and titles they type (the card morphed a
-// letter at a time), and an activity feed (prepended). They only touch the cards they act on, so
+// letter at a time) and the cards they ship. They only touch the cards they act on, so
 // whatever the visitor does elsewhere on the board stays. Columns are a fixed height, so the
 // teammates never fill one past CAPACITY. POST adds the visitor's own card.
 export const prerender = false;
@@ -15,7 +15,6 @@ const pick = <T>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)];
 // cancels the open one when it scrolls away or the tab is hidden (see HeroTeam.astro).
 const LENGTH = 60_000;
 const NEXT: Record<Col, Col> = { todo: 'doing', doing: 'done', done: 'todo' };
-const NAME: Record<Col, string> = { todo: 'Todo', doing: 'Doing', done: 'Done' };
 
 export const GET: APIRoute = async ({ request }) => {
   const signals = await readSignals(request);
@@ -36,8 +35,6 @@ export const GET: APIRoute = async ({ request }) => {
   return sseStream(async (s) => {
     const end = Date.now() + LENGTH;
     const morph = (c: Card) => s.patchElements(cardHtml(c));
-    const log = (who: 'mira' | 'theo', text: string) =>
-      s.patchElements(logLine(who, text), { selector: '#team-log', mode: 'prepend' });
     // Point a teammate's cursor at an element (by id) and say what they are up to. The idle drift the
     // page adds is zeroed, so grabs and drops land exactly.
     const point = (who: 'mira' | 'theo', at: string, act: string) =>
@@ -80,7 +77,6 @@ export const GET: APIRoute = async ({ request }) => {
       s.patchElements(cardHtml(c), { selector: `#col-${to}`, mode: 'append' });
       s.patchSignals({ [`${who}ghost`]: '' });
       point(who, c.id, 'dropped');
-      log(who, `moved “${c.title}” to ${NAME[to]}`);
     };
 
     const note = async (who: 'mira' | 'theo') => {
@@ -98,7 +94,6 @@ export const GET: APIRoute = async ({ request }) => {
       }
       c.held = undefined;
       morph(c);
-      log(who, `commented on “${c.title}”`);
     };
 
     const add = async (who: 'mira' | 'theo') => {
@@ -116,7 +111,6 @@ export const GET: APIRoute = async ({ request }) => {
       }
       c.held = undefined;
       morph(c);
-      log(who, `added “${title}”`);
     };
 
     // Shipping keeps Done from filling up: the oldest card there is shipped (mint, a check, confetti),
@@ -130,7 +124,6 @@ export const GET: APIRoute = async ({ request }) => {
       c.shipped = true;
       morph(c);
       s.patchSignals({ shipped: ++shipped });
-      log(who, `shipped “${c.title}”`);
       await sleep(1400);
       c.leaving = true;
       morph(c);
@@ -175,8 +168,6 @@ export const GET: APIRoute = async ({ request }) => {
           .join(''),
         { selector: `#col-${col}`, mode: 'inner' },
       );
-    log('mira', 'joined the board');
-    log('theo', 'joined the board');
     await Promise.all([work('mira', 400), work('theo', 1500)]);
     // The page reconnects when it sees online go false, and the next stream starts a new board.
     s.patchSignals({ online: false, miraat: '', theoat: '', miraghost: '', theoghost: '', beat: ++beat });
@@ -193,6 +184,5 @@ export const POST: APIRoute = async ({ request }) => {
     const c: Card = { id: `card-u${Date.now().toString(36)}`, title, tag: 'yours', who: 'you', col: 'todo' };
     s.patchElements(cardHtml(c), { selector: '#col-todo', mode: 'append' });
     s.patchSignals({ newcard: '', beat: Date.now() }); // any new beat makes the cursors re-measure
-    s.patchElements(logLine('you', `added “${title}”`), { selector: '#team-log', mode: 'prepend' });
   });
 };

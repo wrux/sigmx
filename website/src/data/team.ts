@@ -1,5 +1,5 @@
 // The "fake teammates" hero demo: a small task board, the two made-up teammates who work on it, and
-// the markup for cards and feed lines. Shared by HeroTeam.astro (the first render) and /api/team (the
+// the markup for cards. Shared by HeroTeam.astro (the first render) and /api/team (the
 // stream). Styling is Tailwind utilities, written out in full here so Tailwind finds them; a morph
 // replaces an element's classes along with its content, so the server always sends the whole set.
 
@@ -114,6 +114,3 @@ export const cardHtml = (c: Card) =>
   `<span class="min-w-0 flex-1 truncate text-[0.64rem] text-soft italic">${c.note ? esc(c.note) : ''}</span>${avatar(c.who)}</div>` +
   `<button class="absolute top-1 right-1 grid size-5 cursor-pointer place-items-center rounded text-[0.7rem] text-muted opacity-0 transition group-hover:opacity-100 group-data-shipped:hidden hover:bg-accent hover:text-on-accent focus-visible:opacity-100" aria-label="Move ${esc(c.title)} to the next column" data-on:click="const to = document.getElementById(${NEXT_COL}[el.closest('ul').id]); to.children.length < ${CAPACITY} && (to.append(el.closest('li')), $beat++)">→</button>` +
   `${c.shipped ? shippedHtml : ''}</li>`;
-
-export const logLine = (who: Who, text: string) =>
-  `<li class="flex h-[1.1rem] min-w-0 flex-none items-center gap-2 transition duration-300 starting:-translate-y-1 starting:opacity-0 motion-reduce:transition-none">${avatar(who)}<span class="truncate"><b class="font-semibold text-bright">${PEOPLE[who].name}</b> ${esc(text)}</span></li>`;

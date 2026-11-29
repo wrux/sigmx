@@ -2,11 +2,11 @@
 // Hero demo: a small task board with two made-up teammates on it (/api/team). It connects only while
 // the board is on screen and the tab is visible, for a few minutes a visit at most (see `lifecycle`).
 // The server streams where each teammate's cursor is (a signal naming an element), the cards they
-// move, type on and add (morphed, removed and appended by id), and an activity feed (prepended).
+// move, type on, add and ship (morphed, removed and appended by id).
 // You can move cards on and add your own; the teammates only touch the cards they act on.
 // Everything is sigmx attributes and Tailwind utilities, and every part has a fixed height, so the
 // board never changes size however the cards move.
-import { AVATAR, CAPACITY, COLS, cardHtml, firstCards, logLine } from '../../data/team';
+import { AVATAR, CAPACITY, COLS, cardHtml, firstCards } from '../../data/team';
 
 const cards = firstCards();
 const init = {
@@ -123,7 +123,9 @@ const label = 'font-mono text-[0.6rem] tracking-[0.08em] text-muted uppercase';
           ]}
           title="You">Y</i
         >
-        <span class="ml-2 flex w-[4.6rem] items-center gap-1.5 font-mono text-[0.6rem] tracking-[0.06em] text-muted uppercase">
+        <span
+          class="ml-2 flex w-[5.6rem] items-center justify-center gap-1.5 rounded-full border border-line-strong bg-bg/90 py-1 font-mono text-[0.62rem] tracking-[0.06em] text-soft uppercase"
+        >
           <i class="size-1.5 rounded-full" data-class="{ 'bg-accent animate-glow': $online, 'bg-line-strong': !$online }"
           ></i>
           <span data-show={`$online || $streams < ${STREAMS}`} data-text="$online ? '3 here' : 'just you'">just you</span>
@@ -146,7 +148,9 @@ const label = 'font-mono text-[0.6rem] tracking-[0.08em] text-muted uppercase';
     <div class="relative mt-3 grid grid-cols-3 gap-2">
       {
         COLS.map((col) => (
-          <section class="min-w-0 rounded-xl bg-panel/55 p-2">
+          <section
+            class="min-w-0 rounded-xl border border-line-strong/70 bg-panel/75 p-2 shadow-[inset_0_1px_0_rgb(255_255_255/0.04),0_14px_30px_-20px_rgb(0_0_0/0.9)]"
+          >
             <h3 class:list={[label, 'mb-2 ml-0.5']}>{col.name}</h3>
             <ul
               id={`col-${col.id}`}
@@ -224,15 +228,6 @@ const label = 'font-mono text-[0.6rem] tracking-[0.08em] text-muted uppercase';
           </div>
         ))
       }
-    </div>
-
-    <!-- The activity feed: newest on top, exactly two lines (2 × 1.1rem + 0.3rem), never taller. -->
-    <div class="mt-3 border-t border-line py-2.5">
-      <ul
-        id="team-log"
-        class="flex h-[2.5rem] flex-col gap-[0.3rem] overflow-hidden text-[0.72rem] text-soft"
-        set:html={logLine('mira', 'is connecting…')}
-      />
     </div>
 
   </div>
