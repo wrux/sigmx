@@ -16,7 +16,16 @@ createSigmx({
 })
 ```
 
-The default handler is `console.error`. Errors thrown by an expression are the JavaScript errors themselves (`ReferenceError`, `SyntaxError`, …). Errors raised by sigmx are a bare numeric code, to keep the client small; the `info` passed to `onError` names the plugin, element and attribute, which together with the code say what went wrong and where. Errors from plugins are prefixed with the attribute name, so `data-on: 5` means the `on` directive broke its key or value contract.
+The default handler is `console.error`. Errors thrown by an expression are the JavaScript errors themselves (`ReferenceError`, `SyntaxError`, …). Errors raised by sigmx carry a numeric code instead of a sentence, to keep the client small; the code is meant to be looked up, usually by a language model, in the table below. The `info` passed to `onError` names the plugin, element and attribute, which together with the code say what went wrong and where.
+
+## Reading an error
+
+| message | thrown by | example |
+|---|---|---|
+| `<prefix><plugin>: <code>` | a directive or function, while mounting or running | `data-on: 5`: the `on` directive's key or value contract was broken |
+| `<code>` | the kernel, the store, the expression compiler or the request client | `1`: a computed was assigned |
+
+The prefix is the first of the instance's attribute prefixes (`data-` unless you changed it). The same table is published as [`/errors.json`](/errors.json) (`{ "codes": { "5": "…" } }`) and at the top of [`/llms.txt`](/llms.txt); see [docs for language models](/docs/project/llms/).
 
 ## Error codes
 

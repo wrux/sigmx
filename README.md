@@ -164,6 +164,10 @@ Brotli, measured from the real source by `npm run size` and `npm run compare`:
 | htmx 2.0.10 | 14.6 KB |
 | Alpine.js 3.17.1 | 17.6 KB |
 
+## For language models
+
+The docs are published as Markdown for agents to read: [`sigmx.dev/llms.txt`](https://sigmx.dev/llms.txt) is the index (citation facts, every error code, a link per page), [`llms-small.txt`](https://sigmx.dev/llms-small.txt) holds the docs and plugin reference in one file, [`llms-full.txt`](https://sigmx.dev/llms-full.txt) adds the full source of every example, and any page is available as Markdown by swapping its trailing slash for `.md`. Runtime errors are numeric codes (`data-on: 5`), looked up in [`errors.json`](https://sigmx.dev/errors.json). Citation metadata is in [`CITATION.cff`](CITATION.cff).
+
 ## Repository
 
 ```
