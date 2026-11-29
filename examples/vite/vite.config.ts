@@ -14,9 +14,10 @@ export default defineConfig({
         server.middlewares.use('/api/greet', (req, res) => {
           const url = new URL(req.url ?? '/', 'http://x');
           const { name = '' } = JSON.parse(url.searchParams.get('sigmx') ?? '{}');
+          const safe = String(name).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
           res.setHeader('content-type', 'text/html');
           res.end(
-            `<p id="greeting" class="text-sm text-teal-700 dark:text-teal-300">Hello ${name || 'stranger'}, from the server at ${new Date().toLocaleTimeString()}.</p>`,
+            `<p id="greeting" class="ok">Hello ${safe || 'stranger'}, from the server at ${new Date().toLocaleTimeString()}.</p>`,
           );
         });
       },

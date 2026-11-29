@@ -2,9 +2,6 @@
 import '../styles/global.css';
 
 const towns = ['Bath', 'Bristol', 'Cardiff', 'Exeter', 'Oxford'];
-const card =
-  'space-y-3 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900';
-const btn = 'rounded-lg bg-teal-600 px-3 py-1.5 font-semibold text-white hover:bg-teal-500 disabled:opacity-50';
 ---
 
 <html lang="en">
@@ -12,41 +9,52 @@ const btn = 'rounded-lg bg-teal-600 px-3 py-1.5 font-semibold text-white hover:b
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>sigmx + Astro</title>
+    <link rel="preconnect" href="https://api.fontshare.com" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" />
   </head>
-  <body
-    class="min-h-screen bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100"
-  >
-    <main class="mx-auto max-w-2xl space-y-6 px-4 py-12">
-      <header class="space-y-1">
-        <h1 class="text-3xl font-bold tracking-tight">sigmx + Astro</h1>
-        <p class="text-zinc-500 dark:text-zinc-400">
-          Installed from npm. The integration injects the client in auto mode
-          with precompiled expressions. Styled with Tailwind.
-        </p>
+  <body>
+    <main class="mx-auto grid max-w-2xl gap-6 px-4 py-10">
+      <header class="grid gap-8 pb-2">
+        <nav class="flex items-center justify-between">
+          <a href="https://sigmx.dev" class="inline-flex items-center gap-2.5 text-lg font-bold tracking-tight text-bright">
+            <svg class="h-6 w-auto" viewBox="0 0 159.2 152.44" aria-hidden="true">
+              <path
+                fill="#d7ff00"
+                d="M77.77 0L77.77 35.87L20.12 72.96L62 94.31L62 125.89L7.1 97.9A13 13 0 0 1 0 86.32L0 57.14A13 13 0 0 1 5.97 46.2ZM81.44 152.44L81.44 116.58L139.09 79.48L97.21 58.13L97.21 26.55L152.11 54.54A13 13 0 0 1 159.2 66.12L159.2 95.31A13 13 0 0 1 153.24 106.24Z"
+              ></path>
+            </svg>
+            sigmx
+          </a>
+          <a href="https://sigmx.dev" class="text-sm font-medium text-muted transition-colors hover:text-bright">Docs ↗</a>
+        </nav>
+        <div class="grid gap-2">
+          <h1 class="text-4xl font-black tracking-tight text-bright">sigmx <span class="text-accent">+</span> Astro</h1>
+          <p class="max-w-xl text-muted">
+            Installed from npm. The integration injects the client in auto mode with precompiled expressions, so the
+            page never calls <code>new Function</code>.
+          </p>
+        </div>
       </header>
 
-      <section class={card} data-signals="{ count: 0 }">
-        <h2 class="text-lg font-semibold">Signals</h2>
-        <div class="flex items-center gap-3">
-          <button type="button" class={btn} data-on:click="$count--">−</button>
-          <b
-            class="inline-block min-w-[3ch] text-center text-xl tabular-nums"
-            data-text="$count">0</b
+      <section class="card" data-signals="{ count: 0 }">
+        <div class="card-head"><h2>Signals</h2><span class="tag">data-signals</span></div>
+        <div class="row">
+          <button type="button" class="btn-round" data-on:click="$count--" aria-label="Decrease">−</button>
+          <b class="min-w-[3ch] text-center font-mono text-3xl font-medium text-bright tabular-nums" data-text="$count"
+            >0</b
           >
-          <button type="button" class={btn} data-on:click="$count++">+</button>
-          <span
-            class="rounded-full bg-amber-100 px-2.5 py-0.5 text-sm text-amber-800 dark:bg-amber-900/40 dark:text-amber-200"
-            data-cloak
-            data-show="$count > 4">that is a lot of clicks</span
-          >
+          <button type="button" class="btn-round" data-on:click="$count++" aria-label="Increase">+</button>
+          <span class="chip" data-cloak data-show="$count > 4">that is a lot of clicks</span>
         </div>
       </section>
 
-      <section class={card} data-signals="{ q: '', stale: false }">
-        <h2 class="text-lg font-semibold">Server-rendered search</h2>
-        <div class="flex items-center gap-3">
+      <section class="card" data-signals="{ q: '', stale: false }">
+        <div class="card-head"><h2>Server-rendered search</h2><span class="tag">GET /api/towns</span></div>
+        <div class="row">
           <input
-            class="w-full rounded-lg border border-zinc-300 bg-transparent px-3 py-2 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/30 dark:border-zinc-700"
+            class="field"
             type="search"
             placeholder="Filter towns…"
             data-bind:q
@@ -54,41 +62,24 @@ const btn = 'rounded-lg bg-teal-600 px-3 py-1.5 font-semibold text-white hover:b
             data-on:input__debounce.300ms="@get('/api/towns')"
             data-indicator:searching
           />
-          <span class="text-sm text-zinc-500" data-cloak data-show="$searching">
-            searching…
-          </span>
+          <span class="busy" data-cloak data-show="$searching">searching…</span>
         </div>
         <!-- The server patches the list and resets $stale in the same response, which fades the results back in.
              The object form of data-class keeps the class name quoted so Tailwind's scanner still sees it. -->
-        <ul
-          id="towns"
-          class="divide-y divide-zinc-200 transition-opacity duration-200 dark:divide-zinc-800"
-          data-class="{ 'opacity-40': $stale }"
-        >
-          {towns.map((t) => <li class="py-1.5">{t}</li>)}
+        <ul id="towns" class="list" data-class="{ 'opacity-40': $stale }">
+          {towns.map((t) => <li>{t}</li>)}
         </ul>
       </section>
 
-      <section class={card} data-signals="{ progress: 0, running: false }">
-        <h2 class="text-lg font-semibold">Streamed progress</h2>
-        <div class="flex items-center gap-3">
-          <button
-            type="button"
-            class={btn}
-            data-on:click="@get('/api/progress', { openWhenHidden: true })"
-            data-attr:disabled="$running">Start</button
+      <section class="card" data-signals="{ progress: 0, running: false }">
+        <div class="card-head"><h2>Streamed progress</h2><span class="tag">GET /api/progress · event stream</span></div>
+        <div class="row">
+          <button type="button" class="btn" data-on:click="@get('/api/progress')" data-attr:disabled="$running"
+            >Start</button
           >
-          <span class="tabular-nums" data-text="$progress + '%'">0%</span>
+          <span class="font-mono text-sm text-soft tabular-nums" data-text="$progress + '%'">0%</span>
         </div>
-        <div
-          class="h-2 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800"
-        >
-          <div
-            class="h-full bg-teal-500 transition-[width]"
-            data-style:width="$progress + '%'"
-          >
-          </div>
-        </div>
+        <div class="track"><div class="fill" data-style:width="$progress + '%'"></div></div>
       </section>
     </main>
   </body>

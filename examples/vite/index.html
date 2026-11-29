@@ -4,33 +4,46 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>sigmx + Vite</title>
+  <link rel="preconnect" href="https://api.fontshare.com">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap">
 </head>
-<body class="min-h-screen bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100">
-  <main class="mx-auto max-w-2xl space-y-6 px-4 py-12">
-    <header class="space-y-1">
-      <h1 class="text-3xl font-bold tracking-tight">sigmx + Vite</h1>
-      <p class="text-zinc-500 dark:text-zinc-400">Installed from npm, bundled by Vite, plugins chosen by auto mode, styled with Tailwind.</p>
+<body>
+  <main class="mx-auto grid max-w-2xl gap-6 px-4 py-10">
+    <header class="grid gap-8 pb-2">
+      <nav class="flex items-center justify-between">
+        <a href="https://sigmx.dev" class="inline-flex items-center gap-2.5 text-lg font-bold tracking-tight text-bright">
+          <svg class="h-6 w-auto" viewBox="0 0 159.2 152.44" aria-hidden="true"><path fill="#d7ff00" d="M77.77 0L77.77 35.87L20.12 72.96L62 94.31L62 125.89L7.1 97.9A13 13 0 0 1 0 86.32L0 57.14A13 13 0 0 1 5.97 46.2ZM81.44 152.44L81.44 116.58L139.09 79.48L97.21 58.13L97.21 26.55L152.11 54.54A13 13 0 0 1 159.2 66.12L159.2 95.31A13 13 0 0 1 153.24 106.24Z"/></svg>
+          sigmx
+        </a>
+        <a href="https://sigmx.dev" class="text-sm font-medium text-muted transition-colors hover:text-bright">Docs ↗</a>
+      </nav>
+      <div class="grid gap-2">
+        <h1 class="text-4xl font-black tracking-tight text-bright">sigmx <span class="text-accent">+</span> Vite</h1>
+        <p class="max-w-xl text-muted">Installed from npm and bundled by Vite. Auto mode picks the plugins this page uses, including one of our own.</p>
+      </div>
     </header>
 
-    <section class="space-y-3 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900" data-signals="{ count: 0 }">
-      <h2 class="text-lg font-semibold">Signals</h2>
-      <div class="flex items-center gap-3">
-        <button type="button" class="rounded-lg bg-teal-600 px-3 py-1.5 font-semibold text-white hover:bg-teal-500" data-on:click="$count--">−</button>
-        <b class="inline-block min-w-[3ch] text-center text-xl tabular-nums" data-text="$count">0</b>
-        <button type="button" class="rounded-lg bg-teal-600 px-3 py-1.5 font-semibold text-white hover:bg-teal-500" data-on:click="$count++">+</button>
-        <span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-sm text-amber-800 dark:bg-amber-900/40 dark:text-amber-200" data-cloak data-show="$count > 4">that is a lot of clicks</span>
+    <section class="card" data-signals="{ count: 0 }">
+      <div class="card-head"><h2>Signals</h2><span class="tag">data-signals</span></div>
+      <div class="row">
+        <button type="button" class="btn-round" data-on:click="$count--" aria-label="Decrease">−</button>
+        <b class="min-w-[3ch] text-center font-mono text-3xl font-medium text-bright tabular-nums" data-text="$count">0</b>
+        <button type="button" class="btn-round" data-on:click="$count++" aria-label="Increase">+</button>
+        <span class="chip" data-cloak data-show="$count > 4">that is a lot of clicks</span>
       </div>
     </section>
 
-    <section class="space-y-3 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900" data-signals="{ name: '' }">
-      <h2 class="text-lg font-semibold">Binding and a custom plugin</h2>
-      <input class="w-full rounded-lg border border-zinc-300 bg-transparent px-3 py-2 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/30 dark:border-zinc-700" data-bind:name placeholder="Your name">
-      <p data-cloak>Shouted: <b class="tracking-wide" data-upper="$name || 'nobody'"></b></p>
-      <div class="flex items-center gap-3">
-        <button type="button" class="rounded-lg bg-zinc-900 px-3 py-1.5 font-semibold text-white hover:bg-zinc-700 disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900" data-on:click="@get('/api/greet')" data-indicator:loading data-attr:disabled="$loading">Ask the server</button>
-        <span class="text-sm text-zinc-500" data-cloak data-show="$loading">asking…</span>
+    <section class="card" data-signals="{ name: '' }">
+      <div class="card-head"><h2>Binding and a custom plugin</h2><span class="tag">GET /api/greet</span></div>
+      <input class="field" data-bind:name placeholder="Your name">
+      <p class="hint" data-cloak>Shouted by <code>data-upper</code>: <b class="tracking-wide text-bright" data-upper="$name || 'nobody'"></b></p>
+      <div class="row">
+        <button type="button" class="btn" data-on:click="@get('/api/greet')" data-indicator:loading data-attr:disabled="$loading">Ask the server</button>
+        <span class="busy" data-cloak data-show="$loading">asking…</span>
       </div>
-      <p id="greeting" class="text-sm text-zinc-600 dark:text-zinc-300">The server has not been asked yet.</p>
+      <p id="greeting" class="hint">The server has not been asked yet.</p>
     </section>
   </main>
   <script type="module" src="/src/main.ts"></script>

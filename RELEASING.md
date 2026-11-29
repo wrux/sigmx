@@ -27,6 +27,13 @@ git tag sigmx-rs-v0.3.0
 
 # 5. push commits and tags
 git push --follow-tags
+
+# 6. check all three reached npm (0.3.0's core package was once missed while both SDKs went out)
+npm view sigmx version && npm view @sigmx/astro version && npm view @sigmx/hono version
+
+# 7. the GitHub release, with that version's section of CHANGELOG.md as its notes
+awk '/^## /{f=0} /^## 0\.3\.0/{f=1;next} f' CHANGELOG.md > /tmp/notes.md
+gh release create v0.3.0 --verify-tag --title "sigmx 0.3.0" --notes-file /tmp/notes.md --latest
 ```
 
 All three packages are published (`sigmx`, `@sigmx/astro`, `@sigmx/hono`). When the versions were already bumped by hand in the release commit (as for 0.2.0 and 0.3.0), skip `npm version` and tag instead: `git tag v0.3.0 && git push --follow-tags`. The SDKs import `sigmx/server`, so whenever the core gains or changes a server export, release it first and raise the SDKs' `peerDependencies.sigmx` to that version before publishing them. `@sigmx/hono` 0.1.0 was published against the wrong range; after 0.1.1 run `npm deprecate @sigmx/hono@0.1.0 "needs sigmx >= 0.1.1"`.
