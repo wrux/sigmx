@@ -13,7 +13,8 @@
   <a href="https://sigmx.dev/plugins/">Plugins</a> ·
   <a href="https://sigmx.dev/registry/">Registry</a> ·
   <a href="https://sigmx.dev/ui/">UI components</a> ·
-  <a href="https://sigmx.dev/examples/">Examples</a>
+  <a href="https://sigmx.dev/examples/">Examples</a> ·
+  <a href="https://www.npmjs.com/package/sigmx">npm</a>
 </p>
 
 ---
