@@ -76,15 +76,15 @@ const specCls = (i: number) => [
 
   <!-- The demo column. Behind it, a large quiet outline of the mark and two accent stripes; the demo
        itself comes in through the slot (the homepage passes HeroTeam). -->
-  <div class="relative isolate min-w-0">
+  <div class="relative isolate min-w-0 max-[58rem]:py-10">
     <svg
-      class="pointer-events-none absolute top-1/2 left-1/2 -z-2 w-[118%] max-w-none -translate-x-1/2 -translate-y-1/2 fill-none stroke-line-strong stroke-[0.5] opacity-70"
+      class="pointer-events-none absolute top-1/2 left-1/2 -z-2 w-[118%] max-w-none max-[58rem]:w-full -translate-x-1/2 -translate-y-1/2 fill-none stroke-line-strong stroke-[0.5] opacity-70"
       viewBox={MARK_VIEWBOX}
       aria-hidden="true"><path d={MARK_PATH} /></svg
     >
     <!-- Two whole slashes, flat top and bottom, so neither is cut off by the edge of their box. -->
     <svg
-      class="pointer-events-none absolute -top-6 -right-10 -z-1 h-40 w-64 fill-accent max-[58rem]:-right-4"
+      class="pointer-events-none absolute -top-6 -right-10 -z-1 h-40 w-64 fill-accent max-[58rem]:top-4 max-[58rem]:-right-2 max-[58rem]:h-28 max-[58rem]:w-44"
       viewBox="0 0 256 160"
       aria-hidden="true"
       ><path d="M30 160 120 0h46L76 160Z"></path><path d="M120 160 210 0h46l-90 160Z"></path></svg
