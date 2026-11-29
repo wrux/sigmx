@@ -10,7 +10,7 @@ import Sheet from '../../../components/ui/sheet/Sheet.astro'
 import astro from '../../../components/ui/sheet/Sheet.astro?raw'
 import twig from '../../../components/ui/sheet/sheet.html.twig?raw'
 
-A side panel built on the native `<dialog>`, pinned to the right edge at full height and slid in with a CSS transition. Opened as a modal, the page behind it is inert, <kbd>Escape</kbd> closes it, and focus goes back to the button that opened it. The registry's dialog plugin adds the opener, the close button and closing on a backdrop click. This one holds a filter form; swap the body for a cart or a settings form and the rest stays the same.
+A side panel built on the native `<dialog>`, pinned to the right edge at full height and slid in with a CSS transition. Opened as a modal, the page behind it is inert, <kbd>Escape</kbd> closes it, and focus goes back to the button that opened it. The registry's dialog plugin adds the opener, the close button and closing on a backdrop click, and its [scroll-lock](/registry/scroll-lock/) plugin keeps the page behind still while the sheet is open. This one holds a filter form; swap the body for a cart or a settings form and the rest stays the same.
 
 <UiExample
   name="sheet"

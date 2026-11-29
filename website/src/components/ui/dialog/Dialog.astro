@@ -1,7 +1,8 @@
 ---
 // A confirmation dialog: a button that opens a modal asking before something destructive happens.
 // The native <dialog> traps focus, closes on Escape and hands focus back to the button; the
-// registry's dialog plugin wires the openers, close buttons and backdrop clicks.
+// registry's dialog plugin wires the openers, close buttons and backdrop clicks, and its scroll-lock
+// plugin keeps the page behind still while it is open.
 interface Props {
   id: string;
   trigger?: string;
@@ -24,6 +25,7 @@ const { id, trigger = 'Delete', title, message, confirm = 'Delete', action } = A
 <dialog
   id={id}
   data-dialog
+  data-scroll-lock
   aria-labelledby={`${id}-title`}
   aria-describedby={`${id}-message`}
   class="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-2xl border border-line-strong bg-panel p-0 text-ink opacity-0 shadow-card transition-[opacity,scale,display,overlay] transition-discrete duration-200 open:opacity-100 starting:open:scale-95 starting:open:opacity-0 backdrop:bg-black/60 backdrop:backdrop-blur-sm"

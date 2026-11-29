@@ -18,6 +18,14 @@
       "exports": { "dialog": "data-dialog" }
     },
     {
+      "name": "scroll-lock",
+      "title": "Scroll lock",
+      "category": "Overlays",
+      "description": "Keep the page still behind an open modal, sheet or menu, without the layout shifting as the scrollbar goes. Counted, so stacked overlays unlock only when the last one closes.",
+      "file": "scroll-lock.ts",
+      "exports": { "scrollLock": "data-scroll-lock" }
+    },
+    {
       "name": "scrollspy",
       "title": "Scrollspy",
       "category": "Navigation",
