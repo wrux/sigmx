@@ -28,7 +28,7 @@ export const COLS: { id: Col; name: string }[] = [
   { id: 'done', name: 'Done' },
 ];
 /** Cards a column holds before the teammates stop adding to it. Columns have a fixed height. */
-export const CAPACITY = 4;
+export const CAPACITY = 3;
 
 export const PEOPLE: Record<Who, { name: string; initial: string }> = {
   mira: { name: 'Mira', initial: 'M' },

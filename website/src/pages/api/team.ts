@@ -147,14 +147,14 @@ export const GET: APIRoute = async ({ request }) => {
         taken.delete(who); // free last turn's card
         const r = Math.random();
         const done = cards.filter((c) => c.col === 'done').length;
-        // A full Done column always ships; three in it ship often.
-        await (done >= CAPACITY || (done >= 3 && r < 0.45)
+        // A full Done column always ships; one short of full ships often.
+        await (done >= CAPACITY || (done >= CAPACITY - 1 && r < 0.45)
           ? ship(who)
           : r < 0.55
             ? move(who)
             : r < 0.82
               ? note(who)
-              : room('todo') && cards.length < 9
+              : room('todo') && cards.length < CAPACITY * 3 - 1
                 ? add(who)
                 : move(who));
         // Idle between actions. A blank action lets the page's own drift take over (no traffic for

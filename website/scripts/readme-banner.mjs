@@ -65,16 +65,16 @@ const stripes = svg(
 );
 const logo = svg(readFileSync(resolve('src/assets/logo-dark.svg'), 'utf8'));
 
-// --- the example, coloured by part: tags, directive names, signals, actions
+// --- the example, coloured by part: tags, directive names, signals, actions. It is the homepage
+// hero's team board, cut down: the stream, a card the server morphs by id, and a signal.
 const code = [
-  `<div data-signals="{ count: 0 }">`,
-  `  <button data-on:click="$count++">`,
-  `    Clicked <b data-text="$count"></b>`,
-  `  </button>`,
-  `  <button data-on:click="@post('/save')">`,
-  `    Save`,
-  `  </button>`,
-  `</div>`,
+  `<section`,
+  `  data-on-intersect="@get('/api/team')">`,
+  `  <ul id="col-done">`,
+  `    <li id="card-6">Ship 0.3.0</li>`,
+  `  </ul>`,
+  `  <b data-text="$shipped"></b> shipped`,
+  `</section>`,
 ];
 const colour = (line) => {
   const out = [];
@@ -140,12 +140,12 @@ const tree = h(
             letterSpacing: -2.5,
             color: C.bright,
           },
-          [h('div', {}, 'The browser,'), h('div', {}, 'barely noticed.')],
+          [h('div', {}, 'It’s just'), h('div', {}, 'HTML.')],
         ),
         h(
           'div',
           { marginTop: 24, fontWeight: 500, fontSize: 27, lineHeight: 1.4, color: C.soft, maxWidth: 520 },
-          'Server-rendered HTML, signals and streaming patches. The build ships only the plugins your markup uses.',
+          'Your server streams HTML, sigmx morphs it in, and signals handle the rest.',
         ),
         h('div', { display: 'flex', gap: 12, marginTop: 36 }, [
           stat(kb(core), 'core'),

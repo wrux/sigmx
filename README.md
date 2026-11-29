@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://sigmx.dev"><img src=".github/banner.png" alt="sigmx: the browser, barely noticed. Server-rendered HTML, signals and streaming patches from a 4.3 KB core." width="100%"></a>
+  <a href="https://sigmx.dev"><img src=".github/banner.png" alt="sigmx: it’s just HTML. Your server streams HTML, sigmx morphs it in, and signals handle the rest, from a 4.3 KB core." width="100%"></a>
 </p>
 
 <p align="center">
