@@ -1,0 +1,106 @@
+---
+// The add and edit form, rendered into the dialog by /api/customers/form and again by
+// /api/customers/save when a field is wrong. The fields bind into the `draft` signal, so saving is
+// a plain @post: the draft travels with the other signals and the server decides what is valid.
+import { type Draft, type Errors, PLANS, PRICE, STATUSES } from '../../../data/customers';
+import { PLAN_LABEL, STATUS_DOT, STATUS_LABEL } from './format';
+
+interface Props {
+  draft: Draft;
+  errors?: Errors;
+}
+const { draft, errors = {} } = Astro.props;
+const isNew = !draft.id;
+const count = Object.keys(errors).length;
+const field = (name: keyof Draft) => ({
+  id: `crm-f-${name}`,
+  'aria-invalid': errors[name] ? 'true' : undefined,
+  'aria-describedby': errors[name] ? `crm-f-${name}-error` : undefined,
+});
+const input =
+  'block h-10 w-full rounded-lg border bg-bg px-3 text-[.9rem] text-bright transition placeholder:text-faint focus:shadow-[0_0_0_3px_var(--color-accent-low)] focus:outline-none';
+const border = (name: keyof Draft) =>
+  errors[name] ? 'border-bad focus:border-bad' : 'border-line-strong focus:border-accent';
+const label = 'mb-1.5 block text-[.8rem] font-medium text-soft';
+// The revenue preview is the one thing worked out in the browser, as you type: price × seats. The
+// server writes the same text first, so a re-render with errors doesn't blank it.
+const price: Record<string, number> = PRICE;
+const seats = Math.max(0, Math.floor(Number(draft.seats) || 0));
+const initial =
+  draft.status === 'active'
+    ? `€${((price[draft.plan] ?? 0) * seats).toLocaleString('en-IE')} / month`
+    : `No revenue while ${draft.status === 'trial' ? 'on trial' : 'churned'}`;
+---
+<form id="crm-editor-form" novalidate data-on:submit__prevent="@post('/api/customers/save')" data-indicator:_saving class="flex flex-col">
+  <header class="flex items-start gap-4 border-b border-line px-6 py-5">
+    <div class="flex-1">
+      <h2 id="crm-editor-title" class="text-lg font-bold text-bright">{isNew ? 'New customer' : 'Edit customer'}</h2>
+      <p class="mt-0.5 text-[.84rem] text-muted">{isNew ? 'Add an account by hand. Their signup date is today.' : 'Update their details, plan or status.'}</p>
+    </div>
+    <button type="button" data-dialog-close aria-label="Close" class="-mt-1 -mr-2 grid size-9 cursor-pointer place-items-center rounded-lg text-muted transition-colors hover:bg-raised hover:text-bright">
+      <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </header>
+
+  <div class="grid grid-cols-2 gap-x-4 gap-y-4 px-6 py-5">
+    {
+      count > 0 && (
+        <p class="col-span-2 flex items-center gap-2 rounded-lg border border-bad/30 bg-bad/10 px-3 py-2 text-[.84rem] text-bad" role="alert">
+          <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/></svg>
+          {count === 1 ? 'One field needs attention.' : `${count} fields need attention.`}
+        </p>
+      )
+    }
+    <div class="col-span-2">
+      <label for="crm-f-name" class={label}>Name</label>
+      <input {...field('name')} type="text" autocomplete="off" value={draft.name} data-bind:draft.name class={`${input} ${border('name')}`} placeholder="Ada Lovelace" />
+      {errors.name && <p id="crm-f-name-error" class="mt-1.5 text-[.8rem] text-bad">{errors.name}</p>}
+    </div>
+    <div>
+      <label for="crm-f-email" class={label}>Email</label>
+      <input {...field('email')} type="email" autocomplete="off" value={draft.email} data-bind:draft.email class={`${input} ${border('email')}`} placeholder="ada@example.com" />
+      {errors.email && <p id="crm-f-email-error" class="mt-1.5 text-[.8rem] text-bad">{errors.email}</p>}
+    </div>
+    <div>
+      <label for="crm-f-company" class={label}>Company</label>
+      <input {...field('company')} type="text" autocomplete="off" value={draft.company} data-bind:draft.company class={`${input} ${border('company')}`} placeholder="Analytical Engines" />
+      {errors.company && <p id="crm-f-company-error" class="mt-1.5 text-[.8rem] text-bad">{errors.company}</p>}
+    </div>
+    <div>
+      <label for="crm-f-plan" class={label}>Plan</label>
+      <select {...field('plan')} data-bind:draft.plan class={`${input} cursor-pointer ${border('plan')}`}>
+        {PLANS.map((p) => <option value={p} selected={draft.plan === p}>{PLAN_LABEL[p]} · €{PRICE[p]} per seat</option>)}
+      </select>
+      {errors.plan && <p id="crm-f-plan-error" class="mt-1.5 text-[.8rem] text-bad">{errors.plan}</p>}
+    </div>
+    <div>
+      <label for="crm-f-seats" class={label}>Seats</label>
+      <input {...field('seats')} type="number" min="1" max="1000" step="1" value={String(draft.seats)} data-bind:draft.seats class={`${input} num ${border('seats')}`} />
+      {errors.seats && <p id="crm-f-seats-error" class="mt-1.5 text-[.8rem] text-bad">{errors.seats}</p>}
+    </div>
+    <fieldset class="col-span-2">
+      <legend class={label}>Status</legend>
+      <div class="grid grid-cols-3 gap-1 rounded-lg border border-line-strong bg-bg p-1">
+        {
+          STATUSES.map((s) => (
+            <label class="flex cursor-pointer items-center justify-center gap-2 rounded-md py-1.5 text-[.84rem] text-muted transition-colors hover:text-bright has-checked:bg-raised has-checked:text-bright has-checked:ring-1 has-checked:ring-line-strong has-focus-visible:outline-2 has-focus-visible:outline-accent">
+              <input type="radio" name="crm-status" value={s} checked={draft.status === s} data-bind:draft.status class="sr-only" />
+              <i class={`size-1.5 rounded-full ${STATUS_DOT[s]}`} aria-hidden="true"></i>
+              {STATUS_LABEL[s]}
+            </label>
+          ))
+        }
+      </div>
+    </fieldset>
+  </div>
+
+  <footer class="flex items-center gap-2 border-t border-line bg-bg/40 px-6 py-4">
+    <p class="num mr-auto text-[.82rem] text-muted" data-prices={JSON.stringify(PRICE)}
+      data-text="const p = JSON.parse(el.dataset.prices)[$draft.plan] ?? 0, n = Math.max(0, Math.floor(Number($draft.seats) || 0)); $draft.status === 'active' ? '€' + (p * n).toLocaleString('en-IE') + ' / month' : 'No revenue while ' + ($draft.status === 'trial' ? 'on trial' : 'churned')">{initial}</p>
+    <button type="button" data-dialog-close class="cursor-pointer rounded-lg border border-line px-4 py-2 text-[.875rem] font-medium text-soft transition-colors hover:bg-raised">Cancel</button>
+    <button type="submit" class="btn min-w-28 py-2 text-[.875rem]" data-attr:disabled="$_saving">
+      <span data-show="!$_saving">{isNew ? 'Add customer' : 'Save changes'}</span>
+      <span data-show="$_saving" style="display:none" class="inline-flex items-center gap-2"><i class="size-3.5 animate-spin rounded-full border-2 border-on-accent/30 border-t-on-accent"></i>Saving</span>
+    </button>
+  </footer>
+</form>

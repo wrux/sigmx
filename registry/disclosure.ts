@@ -13,6 +13,12 @@
 // one disclosure closes the others. The value is a list of options:
 //   close-on-change  close once a control inside changes (a dropdown of one choice)
 //   focus            move focus into the panel as it opens (a sheet or a dialog-like panel)
+//   arrows           keyboard control for a menu of items: Down or Up on the trigger opens the
+//                    panel and focuses the first or last item; inside, Down and Up move between
+//                    items (wrapping), Home and End jump to the ends, Enter picks a radio or
+//                    checkbox, and Tab out of the panel closes it. Items are the panel's links,
+//                    buttons and form controls; for radios, the arrows move focus without
+//                    choosing, so a close-on-change menu stays open until you pick.
 //
 // The state lives in the DOM and is read afresh each time, so whatever the server's HTML says
 // after a morph is what is true. `data-preserve-attr="data-open"` on the root and the panel, and
@@ -36,6 +42,12 @@ export const disclosure = attribute({
     const isOpen = () => root.hasAttribute('data-open');
     const inside = (node: EventTarget | null) =>
       node instanceof Node && (root.contains(node) || !!panel()?.contains(node));
+    const items = () =>
+      [
+        ...(panel()?.querySelectorAll<HTMLElement>(
+          'a[href], button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
+        ) ?? []),
+      ].filter((el) => !el.closest('[hidden], [inert]'));
 
     const set = (open: boolean, returnFocus = false) => {
       const t = trigger();
@@ -68,10 +80,53 @@ export const disclosure = attribute({
       else if (!inside(target)) set(false);
     });
     ctx.listen(document, 'keydown', (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || !isOpen() || !inside(e.target)) return;
-      e.stopPropagation();
-      set(false, true);
+      if (e.key === 'Escape') {
+        if (!isOpen() || !inside(e.target)) return;
+        e.stopPropagation();
+        return set(false, true);
+      }
+      if (options.has('arrows')) arrows(e);
     });
+
+    // Moves focus among the panel's items. Opening from the trigger waits a frame for the panel
+    // to become visible, since hidden items cannot take focus.
+    const arrows = (e: KeyboardEvent) => {
+      const t = trigger();
+      const target = e.target as HTMLElement | null;
+      const go = (pick: (list: HTMLElement[]) => HTMLElement | undefined) => {
+        e.preventDefault();
+        const move = () => pick(items())?.focus();
+        if (isOpen()) move();
+        else {
+          set(true);
+          requestAnimationFrame(move);
+        }
+      };
+      if (target && t?.contains(target)) {
+        if (e.key === 'ArrowDown') go((l) => l.find((el) => (el as HTMLInputElement).checked) ?? l[0]);
+        else if (e.key === 'ArrowUp') go((l) => l.at(-1));
+        return;
+      }
+      if (!isOpen() || !target || !panel()?.contains(target)) return;
+      const list = items();
+      const at = list.indexOf(target);
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        const step = e.key === 'ArrowDown' ? 1 : -1;
+        list[(at + step + list.length) % list.length]?.focus();
+      } else if (e.key === 'Home' || e.key === 'End') {
+        e.preventDefault();
+        (e.key === 'Home' ? list[0] : list.at(-1))?.focus();
+      } else if (e.key === 'Enter' && target instanceof HTMLInputElement && /^(radio|checkbox)$/.test(target.type)) {
+        e.preventDefault();
+        target.click();
+      }
+    };
+    if (options.has('arrows'))
+      ctx.listen(document, 'focusout', (e: FocusEvent) => {
+        // Tabbing out of the panel (not into the trigger) closes it, as a menu would.
+        if (isOpen() && inside(e.target) && e.relatedTarget && !inside(e.relatedTarget)) set(false);
+      });
     ctx.listen(document, DISCLOSURE_OPEN, (e: CustomEvent<{ root: Element }>) => {
       const other = e.detail.root;
       if (other !== root && !other.contains(root) && isOpen()) set(false);

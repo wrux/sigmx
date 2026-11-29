@@ -1,0 +1,39 @@
+---
+// Every example app as a card: its summary and what it is built from, read from the files its page
+// shows (src/lib/example-sources.ts), in sidebar order.
+import { getCollection } from 'astro:content';
+import { exampleSources } from '../../lib/example-sources';
+import { getNav } from '../../lib/nav';
+import { inlineCode } from '../../lib/text';
+import Icon from '../site/Icon.astro';
+
+const nav = (await getNav()).find((s) => s.section.id === 'examples');
+const docs = await getCollection('docs');
+const apps = (nav?.groups.flatMap((g) => g.links) ?? []).flatMap((link) => {
+  const entry = docs.find((d) => d.id === link.id);
+  return entry ? [{ link, ...exampleSources(entry) }] : [];
+});
+---
+<ul class="not-prose my-10 grid gap-4 sm:grid-cols-2">
+  {
+    apps.map(({ link, files, endpoints, needs }) => (
+      <li>
+        <a
+          href={link.href}
+          class="group flex h-full flex-col rounded-xl border border-line bg-panel/60 p-6 transition-colors hover:border-accent/50 hover:bg-panel"
+        >
+          <span class="flex items-center justify-between text-lg font-bold text-bright">
+            {link.label}
+            <Icon name="arrow-right" class="size-4 text-faint transition-transform group-hover:translate-x-0.5 group-hover:text-accent" />
+          </span>
+          {link.description && <span class="mt-2 flex-1 text-sm leading-relaxed text-muted" set:html={inlineCode(link.description)} />}
+          <span class="mt-5 flex flex-wrap gap-x-4 gap-y-1 border-t border-line pt-4 font-mono text-[0.72rem] text-faint">
+            <span><b class="text-soft">{needs.builtin.length + needs.registry.length}</b> plugins</span>
+            <span><b class="text-soft">{endpoints.length}</b> {endpoints.length === 1 ? 'endpoint' : 'endpoints'}</span>
+            <span><b class="text-soft">{files.length}</b> files</span>
+          </span>
+        </a>
+      </li>
+    ))
+  }
+</ul>

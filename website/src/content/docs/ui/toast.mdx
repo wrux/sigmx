@@ -1,0 +1,85 @@
+---
+title: "Toast"
+description: "Short notifications stacked in a corner that fade away on their own, raised from an expression or by the server, and read out to screen readers."
+category: "Feedback"
+sidebar: { order: 1 }
+---
+
+import UiExample from '../../../components/ui/UiExample.astro'
+import Toast from '../../../components/ui/toast/Toast.astro'
+import astro from '../../../components/ui/toast/Toast.astro?raw'
+import twig from '../../../components/ui/toast/toast.html.twig?raw'
+
+A notification region fixed to the bottom-right corner. Each toast slides in, shows a bar for the time it has left, fades out and removes itself with `data-remove-me`. As it mounts it reads itself out through the registry's announce plugin, politely, or assertively for errors. Press a button below and watch the corner of the window.
+
+<UiExample
+  name="toast"
+  component={Toast}
+  props={{
+    id: 'toasts',
+    buttons: [
+      { label: 'Save changes', title: 'Changes saved', message: 'Your profile is up to date.', tone: 'good' },
+      { label: 'Send invite', title: 'Invite sent', message: 'Ada will get an email with a link to join.' },
+      { label: 'Upload file', title: 'Upload failed', message: 'report.pdf is over the 10 MB limit.', tone: 'bad' },
+    ],
+  }}
+  astro={astro}
+  astroPath="src/components/ui/toast/Toast.astro"
+  twig={twig}
+  twigPath="src/components/ui/toast/toast.html.twig"
+/>
+
+## Props
+
+| prop | | |
+|---|---|---|
+| `id` | required | the region's id, and the name of the event that raises a toast |
+| `duration` | `6000` | how long each toast stays, in milliseconds |
+| `buttons` | none | buttons that raise a toast, each `{ label, title, message?, tone? }`; for trying it out |
+
+`tone` is `info` (the default), `good` or `bad`. It sets the icon and colour, and a `bad` toast is announced assertively, interrupting whatever the screen reader is saying.
+
+Put the region in your layout once. It is empty until something is said.
+
+## Raising one
+
+The region listens on `window` for an event named after its id, and builds a toast from the event's `detail`. Any expression can raise one with `@dispatch`:
+
+```html
+<button data-on:click="@post('/profile'); @dispatch('toasts', { title: 'Saved', tone: 'good' })">Save</button>
+```
+
+## From the server
+
+The server patches in an element that raises the event as it mounts and then removes itself, so the toast's markup stays in one place, the template:
+
+```
+event: sigmx-patch-elements
+data: selector #toasts
+data: mode append
+data: elements <i hidden data-init="@dispatch('toasts', { title: 'Invite sent', message: 'Ada will get an email.' })" data-remove-me="1s"></i>
+```
+
+That works the same from a plain `text/html` response with the `sigmx-selector: #toasts` and `sigmx-mode: append` headers. The server can also append a finished toast instead: the template's `<li>` with its `data-tone` set and the title and message filled in. It announces itself and fades out just the same.
+
+A signal patch is a poor fit for this: the store skips a write that does not change the value, so the same "Saved" twice in a row would show only once. A custom server event such as `sigmx-toast` would need a handler plugin of its own; the element patch needs nothing beyond the built-ins.
+
+## Keyboard
+
+| key | |
+|---|---|
+| <kbd>Alt</kbd> <kbd>T</kbd> | moves focus to the newest toast's dismiss button |
+| <kbd>Enter</kbd> or <kbd>Space</kbd> on dismiss | removes the toast and moves focus to the one above it, if any |
+| <kbd>Escape</kbd> in a toast | dismisses it the same way |
+| <kbd>Tab</kbd> | moves between the toasts' dismiss buttons |
+
+## Screen readers
+
+Each toast calls `@announce()` as it mounts, with its title and message, so screen readers hear it wherever focus is; the region itself is not a live region, which would read everything twice. Put the announce plugin's live regions in your layout so the first message is heard as well:
+
+```html
+<div data-announce="polite" role="status" class="sr-only"></div>
+<div data-announce="assertive" role="alert" class="sr-only"></div>
+```
+
+Toasts disappear on a timer, so keep anything the reader must act on (an undo, a retry) somewhere that stays, such as the page itself or a [Dialog](/ui/dialog/).

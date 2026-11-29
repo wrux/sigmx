@@ -1,13 +1,26 @@
-# sigmx
+<p align="center">
+  <a href="https://sigmx.dev"><img src=".github/banner.png" alt="sigmx: the browser, barely noticed. Server-rendered HTML, signals and streaming patches from a 4.3 KB core." width="100%"></a>
+</p>
 
-[![CI](https://github.com/wrux/sigmx/actions/workflows/ci.yml/badge.svg)](https://github.com/wrux/sigmx/actions/workflows/ci.yml)
-[![npm](https://img.shields.io/npm/v/sigmx)](https://www.npmjs.com/package/sigmx)
+<p align="center">
+  <a href="https://github.com/wrux/sigmx/actions/workflows/ci.yml"><img src="https://github.com/wrux/sigmx/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://www.npmjs.com/package/sigmx"><img src="https://img.shields.io/npm/v/sigmx?color=d7ff00&labelColor=0b0d0d" alt="npm"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-d7ff00?labelColor=0b0d0d" alt="MIT licence"></a>
+</p>
 
-**The power of a modern framework, in a runtime the browser barely notices.**
+<p align="center">
+  <a href="https://sigmx.dev/docs/">Docs</a> ·
+  <a href="https://sigmx.dev/plugins/">Plugins</a> ·
+  <a href="https://sigmx.dev/registry/">Registry</a> ·
+  <a href="https://sigmx.dev/ui/">UI components</a> ·
+  <a href="https://sigmx.dev/examples/">Examples</a>
+</p>
 
-Your server renders HTML, as it always has. The browser asks for more of it with `@get` and `@post`, and sigmx merges the response into the page with a morph that keeps focus, typed input and scroll position. Client state lives in signals declared in markup; two-way binding, computed values and effects keep the page in step. When one request should keep delivering, the same call reads a stream of patches. Everything beyond the 4.5 KB core is a plugin, and a build step reads your markup and registers exactly the plugins it uses.
+---
 
-> **Status: an experiment, nearly 1.0.** sigmx is a personal exploration of what a hypermedia framework looks like when it starts from a tiny, plugin-based core and lets the build do the heavy lifting. It is inspired by [htmx](https://htmx.org) (the server sends HTML, the browser swaps it in), [Alpine.js](https://alpinejs.dev) (declarative `data-*` attributes with a little reactivity) and [Datastar](https://data-star.dev) (which fused the two and whose attribute syntax sigmx keeps for compatibility). The code is original, the public surface follows semantic versioning, and it has not yet been used in production. Try it, break it, and open an issue with what you find.
+Your server renders HTML, as it always has. The browser asks for more of it with `@get` and `@post`, and sigmx morphs the response into the page without losing focus, typed input or scroll position. Client state lives in signals declared in markup; binding, computed values and effects keep the page in step; and when one request should keep delivering, the same call reads a stream of patches.
+
+Everything beyond the **4.3 KB** core is a plugin, and the build reads your markup and ships only the ones it uses.
 
 ```html
 <div data-signals="{ count: 0, name: '' }">
@@ -18,12 +31,16 @@ Your server renders HTML, as it always has. The browser asks for more of it with
 </div>
 ```
 
-- **Tiny.** 4.5 KB core, 9.0 KB with the essentials, 11.5 KB with all 50 plugins (brotli); 3.8 KB core with precompiled expressions. Zero runtime dependencies.
-- **Server-driven.** Return plain HTML from any endpoint and it is morphed into the page by id, or targeted with a header. Return JSON to merge signals, or an event stream to push many patches over one request, with `Last-Event-ID` reconnects.
-- **Reactive where it matters.** Signals declared in markup; `bind`, `show`, `class`, computed values and effects keep the page in step. No component model, no virtual DOM.
-- **The build decides what ships.** Auto mode scans your source and bundles only the plugins it finds; precompilation turns every expression into a function at build time, so the browser never calls `new Function` and a strict CSP needs no exceptions.
-- **Batteries from the ecosystem.** The Alpine plugins (`collapse`, `mask`, `teleport`, …) and htmx extensions (`boost`, `ws`, `remove-me`, …) people bolt on are built in as plugins.
-- **Made to be extended.** Directives, functions and server-event handlers are plain objects made with three helpers; yours are scanned, precompiled and torn down like the built-ins.
+> **Status: an experiment, nearly 1.0.** sigmx is a personal exploration of what a hypermedia framework looks like when it starts from a tiny, plugin-based core and lets the build do the heavy lifting. It draws on [htmx](https://htmx.org) (the server sends HTML, the browser swaps it in), [Alpine.js](https://alpinejs.dev) (declarative attributes with a little reactivity) and [Datastar](https://data-star.dev) (which fused the two, and whose attribute syntax sigmx keeps). The code is original, the public surface follows semantic versioning, and it has not yet run in production. Try it, break it, and [open an issue](https://github.com/wrux/sigmx/issues) with what you find.
+
+## Why sigmx
+
+- **Tiny.** 4.3 KB core, 8.2 KB with the essentials, 10.3 KB with all 50 plugins (brotli). Zero runtime dependencies.
+- **Server-driven.** Return HTML from any endpoint and it is morphed in by id. Return JSON to merge signals, or an event stream to push many patches over one request, with `Last-Event-ID` reconnects.
+- **Reactive where it matters.** Signals declared in markup; `bind`, `show`, `class`, computed values and effects. No component model, no virtual DOM.
+- **The build decides what ships.** Auto mode scans your source and bundles only the plugins it finds. Precompilation turns every expression into a function at build time, so the browser never calls `new Function` and a strict CSP needs no exceptions.
+- **Batteries included.** The Alpine plugins (`collapse`, `mask`, `teleport`…) and htmx extensions (`boost`, `ws`, `remove-me`…) people bolt on are built in.
+- **Made to be extended.** Directives, functions and server-event handlers are plain objects made with three helpers, and yours are scanned, precompiled and torn down like the built-ins.
 - **Datastar-compatible markup.** Existing Datastar templates run unchanged.
 
 ## Install
@@ -39,34 +56,38 @@ import { essentials } from 'sigmx/presets/essentials';
 createSigmx({ plugins: essentials });
 ```
 
-Or pick plugins by hand (`sigmx/plugins` is tree-shakeable), use `sigmx/presets/minimal` or `sigmx/presets/all`, let [auto mode](#the-build) choose, or drop in the script-tag build:
+Or pick plugins by hand (`sigmx/plugins` is tree-shakeable), use the `minimal` or `all` preset, let [auto mode](https://sigmx.dev/docs/tooling/auto-mode/) choose, or drop in the script-tag build:
 
 ```html
 <script type="module" src="/sigmx.standalone.js"></script>
 ```
 
-Astro users: `npm install sigmx @sigmx/astro` and add `sigmx()` to the integrations; see [sdks/astro](sdks/astro). Hono users: `npm install sigmx @sigmx/hono`, then `app.use(sigmx())` gives every handler `c.var.sigmx`; see [sdks/hono](sdks/hono). Rust users: the `sigmx` crate has axum and Cloudflare Workers integrations and embeds the client, so a project without Node can still ship it; see [sdks/rust](sdks/rust). Everyone else: `sigmx/server` has the same event builders, responses, streams and signal reading as plain Fetch-API code.
+| your stack | |
+| --- | --- |
+| **Astro** | `npm install sigmx @sigmx/astro`, add `sigmx()` to the integrations ([sdks/astro](sdks/astro)) |
+| **Hono** | `npm install sigmx @sigmx/hono`; `app.use(sigmx())` gives every handler `c.var.sigmx` ([sdks/hono](sdks/hono)) |
+| **Rust** | the `sigmx` crate for axum and Cloudflare Workers, with the client embedded ([sdks/rust](sdks/rust)) |
+| **Anything else** | `sigmx/server` has the event builders, responses, streams and signal reading as plain Fetch-API code |
 
 ## How it works
 
-Attributes are `data-<plugin>[:key][__modifier.arg]="expression"`. Expressions are plain JavaScript in which `$name` is a signal:
+Attributes are `data-<plugin>[:key][__modifier.arg]="expression"`, and expressions are plain JavaScript in which `$name` is a signal and `@name()` a function:
 
 ```html
 <button data-on:click__debounce.300ms="@get('/search')">Search</button>
 <li data-class:active="$page === 3"></li>
 <input data-bind:user.email />
-<p data-text="`${$items.length} items, ${@intl('NumberFormat', $total, { style: 'currency', currency: 'EUR' })}`"></p>
 ```
 
-State is one JSON-like store addressed by dotted paths and patched with merge-patch semantics: objects merge, `null` removes, arrays notify on `push`. Requests send the store (minus `_`-prefixed paths) and apply whatever comes back, decided by the response's content type:
+State is one JSON-like store addressed by dotted paths. Requests send it (minus `_`-prefixed paths) and apply whatever comes back, by content type:
 
-| the server returns  | sigmx does                                                                                                          |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `text/html`         | morphs it into the page: top-level elements by `id`, or a target from the `sigmx-selector` and `sigmx-mode` headers |
-| `application/json`  | merges it into the signals                                                                                          |
-| `text/event-stream` | applies each event as it arrives: `patch-elements`, `patch-signals`, or your own handlers                           |
+| the server returns | sigmx does |
+| --- | --- |
+| `text/html` | morphs it in: top-level elements by `id`, or a target named in the `sigmx-selector` and `sigmx-mode` headers |
+| `application/json` | merges it into the signals |
+| `text/event-stream` | applies each event as it arrives: `patch-elements`, `patch-signals`, or your own handlers |
 
-The everyday case is the first row: render a partial with whatever templating you already use and return it. The morph keeps every element whose id appears on both sides, so a re-rendered form keeps what the user typed. Streams are there for progress, chat and dashboards, where one request should keep delivering:
+The everyday case is the first row: render a partial with the templating you already use and return it. The morph keeps every element whose id appears on both sides, so a re-rendered form keeps what the user typed. Streams are for progress, chat and dashboards:
 
 ```
 event: sigmx-patch-signals
@@ -78,39 +99,38 @@ data: mode append
 data: elements <li>Validating…</li>
 ```
 
+Nothing on the server needs JavaScript: any language that can write an HTTP response speaks sigmx. The SDKs only save you the formatting.
+
 ## The build
 
-The runtime is small because choosing plugins and compiling expressions happens at build time. Like a CSS framework scanning for class names, sigmx scans your source for the directives and functions you use and bundles only those, with an allowlist and support for your own plugins:
+The runtime stays small because choosing plugins and compiling expressions happens at build time. Like a CSS framework scanning for class names, sigmx scans your source for the directives and functions you use:
 
 ```bash
 npx sigmx scan src --out src/sigmx-plugins.js
 ```
 
-```ts
-import { createSigmx } from 'sigmx';
-import { plugins } from './sigmx-plugins.js';
-createSigmx({ plugins });
-```
-
-The same scanner is a Vite plugin for any framework (`sigmxAuto` from `sigmx/vite`, serving `virtual:sigmx-plugins`), an option of the Astro integration (`sigmx({ plugins: 'auto' })`) and part of the Rust crate for projects without Node. Precompilation goes one step further and ships every expression as a real function (`sigmxPrecompile`, or `precompile: true` in Astro), so `new Function` leaves the bundle. The docs site's "Build tooling" section covers all of it.
-
-## Any server, any language
-
-Nothing on the server needs JavaScript. A backend speaks sigmx by returning HTML with the same ids as the page, JSON to merge into signals, or a text event stream of `event:` and `data:` lines, and any language that can write an HTTP response can do that. `sigmx/server` and the Astro, Hono and Rust SDKs only save you the formatting.
+The same scanner is a Vite plugin for any framework (`sigmxAuto` from `sigmx/vite`), an option of the Astro integration (`plugins: 'auto'`) and part of the Rust crate. [Precompilation](https://sigmx.dev/docs/tooling/precompiled-expressions/) ships every expression as a real function; with Astro, each page gets a table of only its own expressions.
 
 ## Plugins
 
-| kind      | plugins                                                                                                        |
-| --------- | -------------------------------------------------------------------------------------------------------------- |
-| state     | `signals` `computed` `effect` `ref` `persist` `query-string`                                                   |
-| rendering | `text` `html` `show` `class` `style` `attr` `animate` `transition` `collapse` `cloak`                          |
-| forms     | `bind` `custom-validity` `mask`                                                                                |
-| events    | `on` `init` `on-interval` `on-intersect` `on-resize` `on-raf` `on-signal-patch` `match-media`                  |
-| layout    | `teleport` `scroll-into-view` `remove-me`                                                                      |
-| server    | `@get` `@post` `@put` `@patch` `@delete` `@ws` `boost` `indicator` `patch-elements` `patch-signals`            |
-| utilities | `@peek` `@setAll` `@toggleAll` `@fit` `@clipboard` `@intl` `@dispatch` `@confirm` `json-signals` `replace-url` |
+| | |
+| --- | --- |
+| **State** | `signals` `computed` `effect` `ref` `json-signals` |
+| **Rendering** | `text` `show` `class` `style` `attr` `html` `cloak` |
+| **Events** | `on` `init` `on-interval` `on-intersect` `on-signal-patch` `on-resize` `on-raf` `match-media` |
+| **Forms** | `bind` `indicator` `custom-validity` `mask` |
+| **Navigation and storage** | `boost` `replace-url` `query-string` `persist` |
+| **Motion** | `transition` `animate` `collapse` `scroll-into-view` |
+| **DOM** | `teleport` `remove-me` |
+| **Functions** | `@get` `@post` `@put` `@patch` `@delete` `@ws` `@peek` `@setAll` `@toggleAll` `@clipboard` `@confirm` `@dispatch` `@intl` `@fit` |
 
-Every plugin has a page in the docs with a live example and its measured size.
+Every plugin has [a page](https://sigmx.dev/plugins/) with a live example and its measured size.
+
+## Beyond the core
+
+- **[Registry](https://sigmx.dev/registry/)**: plugins you copy into your project with `npx sigmx add` and then own: disclosure (with full keyboard control), dialog, scrollspy, stickfit, announce, focus, location and track.
+- **[UI components](https://sigmx.dev/ui/)**: dialogs, sheets, menus, selects, comboboxes, chips, tabs, accordions and toasts, built from HTML, Tailwind classes and sigmx attributes, each as HTML, Astro and Twig, with the plugins it needs listed.
+- **[Example apps](https://sigmx.dev/examples/)**: an inbox, a kanban board, a customer admin, a streaming chat agent, a live dashboard, a checkout and a social feed, each with its server code beside it.
 
 ## Writing a plugin
 
@@ -128,62 +148,47 @@ export const upper = attribute({
 });
 ```
 
-Plugins are plain objects; nothing registers on import. The mount context gives you `evaluate`, `effect`, `listen`, `cleanup`, the store and the runtime, and everything registered through it is torn down when the attribute or element goes away. Functions (`@name()`) and server-event handlers work the same way with `action()` and `handler()`. The docs site's "Extending" section walks through all three and ends with a complete Plausible analytics plugin.
+Plugins are plain objects; nothing registers on import. The mount context gives you `evaluate`, `effect`, `listen`, `cleanup`, the store and the runtime, and everything registered through it is torn down when the element goes away. Functions and server-event handlers work the same way with `action()` and `handler()`; see [Writing plugins](https://sigmx.dev/plugins/writing/).
 
 ## Sizes
 
-Brotli, measured from the real source by `npm run size` and `npm run compare` (nothing is quoted from memory):
+Brotli, measured from the real source by `npm run size` and `npm run compare`:
 
-|                                                             |  brotli |
-| ----------------------------------------------------------- | ------: |
-| sigmx core                                                  |  4.5 KB |
-| sigmx core, precompiled expressions                         |  3.8 KB |
-| sigmx essentials (state, rendering, forms, requests, morph) |  9.0 KB |
-| sigmx everything, 50 plugins                                | 11.5 KB |
-| htmx 2.0.10                                                 | 14.6 KB |
-| Datastar 1.0.3 (23 plugins)                                 | 11.8 KB |
-| Alpine.js 3.17.1                                            | 17.6 KB |
-
-## Documentation
-
-The full documentation, guides, the build tooling and extending sections, and live examples with their server code live in [`website/`](website), built with Astro and Starlight:
-
-```bash
-cd website && npm install && npm run dev
-```
+| | brotli |
+| --- | ---: |
+| **sigmx** core | **4.3 KB** |
+| **sigmx** core, precompiled expressions | **3.6 KB** |
+| **sigmx** essentials (state, rendering, forms, requests, morph) | **8.2 KB** |
+| **sigmx** everything, 50 plugins | **10.3 KB** |
+| Datastar 1.0.3 | 11.8 KB |
+| htmx 2.0.10 | 14.6 KB |
+| Alpine.js 3.17.1 | 17.6 KB |
 
 ## Repository
 
 ```
-src/kernel/        reactive graph, store, expression compiler, runtime, scanner, precompiler (DOM-free core)
-src/server.ts      sigmx/server: event builders, sse/sseStream/html/json responses, readSignals
-src/plugins/       directives, functions, server-event handlers, the morph
-src/presets/       minimal, essentials, all
-src/vite.ts        sigmx/vite: sigmxAuto and sigmxPrecompile plugins; src/cli.ts is `npx sigmx scan`
-sdks/astro/        @sigmx/astro: integration, server helpers, auto mode, precompilation
-sdks/hono/         @sigmx/hono: middleware with signals(), html(), events(), stream(); serveClient()
-sdks/rust/         sigmx crate: axum and Workers integrations, embedded client, the scanner in Rust
-examples/          standalone Vite, Express, Hono and Astro projects using the published packages
-website/           documentation site
-scripts/           build, size and comparison measurements, dev server
-tests/             unit (node:test), dom (happy-dom) and browser (Playwright) suites
+src/kernel/     reactive graph, store, expression compiler, runtime, scanner, precompiler (DOM-free core)
+src/plugins/    directives, functions, server-event handlers, the morph
+src/presets/    minimal, essentials, all
+src/server.ts   sigmx/server: event builders, sse/html/json responses, readSignals
+src/vite.ts     sigmx/vite: auto mode and precompilation; src/cli.ts is `npx sigmx`
+registry/       plugins for `npx sigmx add`
+sdks/           @sigmx/astro, @sigmx/hono and the Rust crate
+examples/       standalone Vite, Express, Hono and Astro projects
+website/        sigmx.dev: docs, UI components and example apps (Astro, Tailwind)
+tests/          unit (node:test), dom (happy-dom) and browser (Playwright) suites
 ```
 
 ```bash
 npm install
-npm run check    # type-check
-npm run lint     # biome: formatting and lint rules
-npm run format   # biome: rewrite files in the house style
-npm test         # build, then unit tests and happy-dom tests for every plugin
+npm test              # build, then unit and happy-dom tests for every plugin
 npm run test:browser  # Playwright: transitions, observers, WebSocket, the standalone build
-npm run test:all # everything above plus the SDK suites
-cd sdks/rust && cargo test --all-features   # the Rust SDK (after npm run build, which embeds the client)
-npm run dev      # dev server with SSE and WebSocket endpoints; open /tests/browser/index.html
-npm run size     # bundle sizes for representative plugin sets
-npm run compare  # sizes of htmx, Datastar and Alpine at pinned versions
+npm run lint          # Biome
+npm run size          # bundle sizes for representative plugin sets
+cd website && pnpm install && pnpm dev  # the docs site
 ```
 
-Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). Open an issue first for anything larger than a fix, keep plugins as small as their reference-page size table suggests, and run `npm run lint` and both test suites before a pull request.
+Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). Open an issue first for anything larger than a fix.
 
 ## Licence
 

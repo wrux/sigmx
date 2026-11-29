@@ -1,0 +1,25 @@
+---
+// One homepage section: a hairline on top, a two-column header (headline, lede) and the figure below it.
+interface Props {
+  id: string;
+  title: string;
+}
+const { id, title } = Astro.props;
+---
+<section id={id} class="relative border-t border-line py-[clamp(4.5rem,9vw,7.5rem)]">
+  <div
+    class="grid grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] items-end gap-x-[clamp(2rem,6vw,5rem)] gap-y-5 max-[54rem]:grid-cols-1 max-[54rem]:items-start"
+  >
+    <h2
+      class="max-w-[16ch] text-[clamp(2rem,1.3rem+2.6vw,3.35rem)] leading-[1.02] font-bold tracking-[-0.045em] text-balance text-bright max-[54rem]:max-w-[20ch]"
+    >
+      {title}
+    </h2>
+    <p
+      class="max-w-[54ch] text-[1.02rem] leading-[1.68] text-pretty text-soft [&_a]:text-accent-high [&_a]:underline [&_a]:decoration-accent/45 [&_a]:underline-offset-[0.2em] [&_code]:rounded-[4px] [&_code]:bg-raised [&_code]:px-[0.35em] [&_code]:py-[0.1em] [&_code]:font-mono [&_code]:text-[0.85em] [&_code]:text-bright"
+    >
+      <slot name="lede" />
+    </p>
+  </div>
+  <slot />
+</section>

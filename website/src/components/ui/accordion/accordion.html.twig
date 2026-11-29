@@ -1,0 +1,32 @@
+{#
+  An accordion: stacked sections that open and close, built on native <details>. With `exclusive`
+  every section shares a `name`, so the browser keeps at most one open.
+
+  {% include 'components/accordion.html.twig' with {
+    id: 'faq',
+    exclusive: true,
+    items: [
+      { title: 'Can I cancel at any time?', content: '<p>…</p>', open: true },
+      { title: 'Do you offer refunds?', content: '<p>…</p>' },
+    ],
+  } %}
+
+  `content` is markup and is printed unescaped; escape anything that came from a user.
+#}
+{% set exclusive = exclusive|default(false) %}
+
+<div id="{{ id }}" class="w-full divide-y divide-line overflow-hidden rounded-xl border border-line bg-panel">
+  {% for item in items %}
+    <details
+      {% if exclusive %}name="{{ id }}"{% endif %}
+      {% if item.open|default(false) %}open{% endif %}
+      class="group [interpolate-size:allow-keywords] details-content:h-0 details-content:overflow-clip details-content:transition-[height,content-visibility] details-content:transition-discrete details-content:duration-300 details-content:ease-out open:details-content:h-auto motion-reduce:details-content:transition-none"
+    >
+      <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-sm font-semibold text-soft transition-colors select-none group-open:text-bright hover:bg-raised/60 hover:text-bright focus-visible:bg-raised/60 focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden">
+        {{ item.title }}
+        <svg class="size-4 shrink-0 text-faint transition-transform duration-300 group-open:rotate-180 group-open:text-accent motion-reduce:transition-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </summary>
+      <div class="px-5 pb-5 text-sm leading-relaxed text-muted">{{ item.content|raw }}</div>
+    </details>
+  {% endfor %}
+</div>

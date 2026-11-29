@@ -1,0 +1,38 @@
+---
+// An accordion: stacked sections that open and close. Each is a native <details>, so the browser
+// handles the keyboard, find-in-page opens a section holding a match, and it works before any
+// script runs. `exclusive` gives every section the same `name`, which the browser uses to keep at
+// most one open. The height animates with CSS (::details-content and interpolate-size) where the
+// browser supports it, and simply snaps open elsewhere.
+interface Item {
+  title: string;
+  /** The section's markup. */
+  content: string;
+  open?: boolean;
+}
+interface Props {
+  /** The wrapper's id, and the group name when `exclusive`. */
+  id: string;
+  items: Item[];
+  /** Only one section open at a time. */
+  exclusive?: boolean;
+}
+const { id, items, exclusive = false } = Astro.props;
+---
+<div id={id} class="w-full divide-y divide-line overflow-hidden rounded-xl border border-line bg-panel">
+  {
+    items.map((item) => (
+      <details
+        name={exclusive ? id : undefined}
+        open={item.open}
+        class="group [interpolate-size:allow-keywords] details-content:h-0 details-content:overflow-clip details-content:transition-[height,content-visibility] details-content:transition-discrete details-content:duration-300 details-content:ease-out open:details-content:h-auto motion-reduce:details-content:transition-none"
+      >
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-sm font-semibold text-soft transition-colors select-none group-open:text-bright hover:bg-raised/60 hover:text-bright focus-visible:bg-raised/60 focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden">
+          {item.title}
+          <svg class="size-4 shrink-0 text-faint transition-transform duration-300 group-open:rotate-180 group-open:text-accent motion-reduce:transition-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <div class="px-5 pb-5 text-sm leading-relaxed text-muted" set:html={item.content} />
+      </details>
+    ))
+  }
+</div>

@@ -1,31 +1,40 @@
 ---
 title: "Checkout wizard"
-description: "A three-step checkout validated on the server, with URL history, a computed total and a persisted draft."
-sidebar: { order: 3 }
+description: "A three-step checkout validated field by field on the server, with URL history, a live order summary, card formatting and a confirmation."
+sidebar: { order: 6 }
 ---
 
-import Demo from '../../../components/Demo.astro'
+import Workbench from '../../../components/Workbench.astro'
 import Checkout from '../../../components/examples/Checkout.astro'
 import src from '../../../components/examples/Checkout.astro?raw'
 import ep0 from '../../../pages/api/checkout.ts?raw'
-import { Code } from '@astrojs/starlight/components'
+import ep1 from '../../../components/examples/checkout/Receipt.astro?raw'
+import ep2 from '../../../data/checkout.ts?raw'
 
-Each **Continue** posts the whole order to one endpoint together with the current step. The server validates just that step and answers with either an `errors` object or the next step number; on the last step it renders a receipt and removes the card number from the store. The step lives in the query string with history entries, so the browser's back button goes back a step, and the items and address survive a reload.
+Each **Continue** posts the whole order to one endpoint together with the current step. The server validates every step up to that one and answers with an `errors` object holding a message, or an empty string, for each field, plus the step to show; the messages appear under their fields and the first invalid field takes focus. On the last step the server checks the card number's checksum and expiry, prices the order from its own catalogue, renders the confirmation and removes the card details from the store.
 
-<Demo title="Live" app source={src}><Checkout /></Demo>
+The step lives in the query string with history entries, so the browser's back button goes back a step. The basket, delivery choice and address survive a reload. The order summary is computed in the browser from the same prices and stays beside the form; a promotion code is checked by the server, which answers with the discount.
+
+<Workbench
+  name="checkout"
+  stacked
+  files={[
+    { path: 'src/components/examples/Checkout.astro', code: src, lang: 'astro' },
+    { path: 'src/pages/api/checkout.ts', code: ep0, lang: 'ts' },
+    { path: 'src/components/examples/checkout/Receipt.astro', code: ep1, lang: 'astro' },
+    { path: 'src/data/checkout.ts', code: ep2, lang: 'ts' },
+  ]}
+>
+  <Checkout />
+</Workbench>
 
 ## What it uses
 
 - `data-signals__ifmissing` for defaults that must not overwrite restored state, plus `data-persist` and `data-query-string`
-- `data-computed:total` and `@intl` currency formatting in the button label
-- `data-show` per step, `data-class` for the progress indicator and invalid fields
-- `data-custom-validity` for immediate feedback before the server is asked
-- `json()` responses merged as signals, then an `sse()` response combining a rendered receipt with a signal patch that sets `card` to `null`
-- `data-indicator` disabling the button while the request runs
-
-## Server side
-
-### `src/pages/api/checkout.ts`
-
-<Code code={ep0} lang="ts" />
-
+- `data-computed` for the subtotal, discount, delivery and total, and `@intl` currency formatting in the button label
+- `data-mask` to format the card number, expiry and CVC as they are typed
+- `data-show` per step, `data-class` for the progress indicator and invalid fields, `data-attr:aria-invalid` paired with `aria-describedby` for each message
+- `json()` responses merged as signals: every field of the step comes back, so a message the user has fixed is cleared too
+- an `sse()` stream on the last step, combining a rendered receipt with a signal patch that blanks the card fields
+- the promise from `@post` to focus the first invalid field once the reply has been applied
+- `data-indicator` disabling the button and switching its label while a request runs

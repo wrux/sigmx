@@ -4,14 +4,14 @@ interface Props {
 }
 const { todos } = Astro.props;
 ---
-<ul id="todo-list">
-  {todos.length === 0 && <li class="empty">Nothing to do. Enjoy it.</li>}
+<ul id="todo-list" class="m-0 list-none px-0 py-[.4rem]">
+  {todos.length === 0 && <li class="empty animate-msg-in p-[1.2rem] text-center text-muted">Nothing to do. Enjoy it.</li>}
   {todos.map((t) => (
-    <li id={`todo-${t.id}`}>
-      <span class="tick" aria-hidden="true"></span>
+    <li id={`todo-${t.id}`} class="grid animate-msg-in grid-cols-[auto_1fr_minmax(8rem,14rem)_auto] items-center gap-[.7rem] border-b border-line px-4 py-[.55rem] last:border-b-0 max-[30rem]:grid-cols-[auto_1fr_auto]">
+      <span class="inline-block size-[1.1rem] rounded-full border-2 border-accent" aria-hidden="true"></span>
       <span>{t.text}</span>
-      <input class="field note" placeholder="note (kept across patches)">
-      <button type="button" class="remove" title="Remove" data-on:click={`@delete('/api/todos?id=${t.id}')`}>×</button>
+      <input class="field px-[.6rem] py-[.35rem] text-[.85rem] max-[30rem]:col-span-full" placeholder="note (kept across patches)">
+      <button type="button" class="size-8 cursor-pointer rounded-full border-0 bg-transparent text-[1.1rem] leading-none text-muted hover:bg-bad/14 hover:text-bad" title="Remove" data-on:click={`@delete('/api/todos?id=${t.id}')`}>×</button>
     </li>
   ))}
 </ul>

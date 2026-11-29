@@ -1,0 +1,160 @@
+---
+// One card. Dragging it is plain HTML drag and drop: dragstart records which card is moving in
+// the browser-only `_drag` signal, and the column it is dropped on asks the server to move it.
+// The ⋯ menu is the keyboard way to do the same (and works with a mouse too): a disclosure with
+// `arrows`, so Down opens it, Up and Down move between items and Escape closes it.
+import { type Card, COLUMNS, type ColumnId, label } from '../../../data/kanban';
+import Avatar from './Avatar.astro';
+import Priority from './Priority.astro';
+
+interface Props {
+  card: Card;
+  column: ColumnId;
+  /** First and last among the visible cards of its column, to disable Move up and Move down. */
+  first?: boolean;
+  last?: boolean;
+  /** Today as yyyy-mm-dd, for overdue and due-soon colours. */
+  today: string;
+  /** Just added: scroll it into view and flash it once. */
+  fresh?: boolean;
+}
+const { card, column, first = false, last = false, today, fresh = false } = Astro.props;
+const id = card.id;
+
+const days = card.due ? Math.round((Date.parse(card.due) - Date.parse(today)) / 864e5) : 0;
+const due = card.due
+  ? new Date(`${card.due}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+  : '';
+const dueTone =
+  column === 'done'
+    ? 'text-faint'
+    : days < 0
+      ? 'bg-bad/12 text-[#ff8a8d]'
+      : days <= 2
+        ? 'bg-warm/12 text-warm'
+        : 'text-muted';
+const dueLabel = column !== 'done' && days < 0 ? 'Overdue' : days === 0 && column !== 'done' ? 'Due today' : 'Due';
+
+const item =
+  'flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-[0.8rem] text-soft outline-none transition-colors hover:bg-raised hover:text-bright focus-visible:bg-raised focus-visible:text-bright focus-visible:ring-1 focus-visible:ring-accent/50 disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent';
+const move = `const id = el.closest('[data-card]').dataset.id; @post('/api/kanban/move?card=' + id + '&to=' + el.dataset.to).then(() => @focus('#kb-trigger-' + id))`;
+const nudge = `const id = el.closest('[data-card]').dataset.id; @post('/api/kanban/move?card=' + id + '&dir=' + el.dataset.dir).then(() => @focus('#kb-trigger-' + id))`;
+---
+<li
+  id={`kb-card-${id}`}
+  data-card
+  data-id={id}
+  draggable="true"
+  data-scroll-into-view__smooth__vnearest={fresh ? "" : undefined}
+  class:list={[fresh && "animate-post-in", "group/card relative cursor-grab rounded-lg border border-line bg-panel p-3 shadow-[0_1px_2px_rgb(0_0_0/0.35)] transition-[border-color,opacity,box-shadow] hover:border-line-strong hover:shadow-card has-focus-visible:border-line-strong active:cursor-grabbing"]}
+  data-on:dragstart="$_drag = el.dataset.id; evt.dataTransfer.effectAllowed = 'move'; evt.dataTransfer.setData('text/plain', el.dataset.id); setTimeout(() => $_lift = el.dataset.id)"
+  data-on:dragend="$_drag = ''; $_lift = ''; $_over = ''; $_before = ''"
+  data-class="{ 'opacity-35 border-dashed border-line-strong shadow-none': $_lift === el.dataset.id }"
+>
+  <!-- The drop indicator: a line in the gap above this card while a dragged card would land here. -->
+  <span
+    aria-hidden="true"
+    data-for={id}
+    data-show="$_drag && $_before === el.dataset.for"
+    data-preserve-attr="style"
+    style="display:none"
+    class="pointer-events-none absolute inset-x-0 -top-[6px] h-0.5 rounded-full bg-accent shadow-[0_0_0_3px_var(--color-accent-low)] before:absolute before:-top-[3px] before:-left-1 before:size-2 before:rounded-full before:border-2 before:border-accent before:bg-bg"
+  ></span>
+
+  {
+    card.labels.length > 0 && (
+      <div class="mb-1.5 flex flex-wrap items-center gap-1 pr-7">
+        {card.labels.map((l) => {
+          const lb = label(l);
+          return lb && <span class:list={["rounded px-1.5 py-px text-[0.66rem] font-semibold tracking-wide", lb.tone]}>{lb.name}</span>;
+        })}
+      </div>
+    )
+  }
+
+  <div data-disclosure="arrows" class="absolute top-2 right-2 z-10 data-open:z-30">
+    <button
+      type="button"
+      id={`kb-trigger-${id}`}
+      aria-expanded="false"
+      aria-controls={`kb-menu-${id}`}
+      aria-label={`Actions for ${card.title}`}
+      style={`anchor-name: --kb-${id}`}
+      class="grid size-7 cursor-pointer place-items-center rounded-md text-faint opacity-0 transition group-hover/card:opacity-100 hover:bg-raised hover:text-bright focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none aria-expanded:bg-raised aria-expanded:text-bright aria-expanded:opacity-100 pointer-coarse:opacity-100"
+    >
+      <svg class="size-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.75"/><circle cx="12" cy="12" r="1.75"/><circle cx="19" cy="12" r="1.75"/></svg>
+    </button>
+    <!-- Fixed and anchored to its button, so the column's scroll box does not clip it. -->
+    <div
+      id={`kb-menu-${id}`}
+      role="group"
+      aria-label={`Actions for ${card.title}`}
+      style={`position-anchor: --kb-${id}; position-area: bottom span-left; position-try-fallbacks: flip-block`}
+      class="fixed z-30 my-1 hidden w-48 cursor-default rounded-xl border border-line-strong bg-panel p-1 opacity-0 shadow-card transition-[opacity,display] transition-discrete duration-150 data-open:block data-open:opacity-100 starting:data-open:opacity-0 motion-reduce:transition-none"
+    >
+      <button type="button" data-disclosure-close data-dialog-open="kb-sheet" data-on:click="@get('/api/kanban/card?id=' + el.closest('[data-card]').dataset.id)" class={item}>
+        <svg class="size-3.5 shrink-0 opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        Open card
+      </button>
+      <div role="separator" class="mx-1 my-1 h-px bg-line"></div>
+      <p class="px-2 pt-1 pb-0.5 font-mono text-[0.62rem] tracking-[0.14em] text-faint uppercase" aria-hidden="true">Move to</p>
+      {
+        COLUMNS.filter((c) => c.id !== column).map((c) => (
+          <button type="button" data-disclosure-close data-to={c.id} data-on:click={move} class={item} aria-label={`Move to ${c.name}`}>
+            <span class:list={['size-2 shrink-0 rounded-full', c.dot]} aria-hidden="true" />
+            {c.name}
+          </button>
+        ))
+      }
+      <div role="separator" class="mx-1 my-1 h-px bg-line"></div>
+      <button type="button" data-disclosure-close data-dir="up" data-on:click={nudge} disabled={first} class={item}>
+        <svg class="size-3.5 shrink-0 opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+        Move up
+      </button>
+      <button type="button" data-disclosure-close data-dir="down" data-on:click={nudge} disabled={last} class={item}>
+        <svg class="size-3.5 shrink-0 opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+        Move down
+      </button>
+      <div role="separator" class="mx-1 my-1 h-px bg-line"></div>
+      <button
+        type="button"
+        data-disclosure-close
+        data-on:click="@dispatch('kb-delete', { id: el.closest('[data-card]').dataset.id })"
+        class="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-[0.8rem] text-[#ff8a8d] outline-none transition-colors hover:bg-bad/12 focus-visible:bg-bad/12 focus-visible:ring-1 focus-visible:ring-bad/50"
+      >
+        <svg class="size-3.5 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>
+        Delete
+      </button>
+    </div>
+  </div>
+
+  <!-- The title opens the card; its ::after stretches over the whole card, so a click anywhere does. -->
+  <h4 class="pr-6 text-[0.84rem] leading-snug font-medium text-ink">
+    <button
+      type="button"
+      data-id={id}
+      data-dialog-open="kb-sheet"
+      data-on:click="@get('/api/kanban/card?id=' + el.dataset.id)"
+      class="cursor-pointer rounded-sm text-left outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-accent/60"
+    >{card.title}</button>
+  </h4>
+
+  <div class="mt-2.5 flex items-center gap-2 text-[0.7rem]">
+    <Priority priority={card.priority} />
+    <span class="font-mono text-faint">ATL-{card.n}</span>
+    {
+      card.description && (
+        <svg class="size-3.5 text-faint" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" role="img" aria-label="Has a description"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+      )
+    }
+    {
+      due && (
+        <span class:list={['inline-flex items-center gap-1 rounded px-1 py-px font-medium', dueTone]} title={`${dueLabel} ${due}`}>
+          <svg class="size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+          <span class="sr-only">{dueLabel}</span>{due}
+        </span>
+      )
+    }
+    <span class="ml-auto"><Avatar id={card.assignee} /></span>
+  </div>
+</li>

@@ -1,0 +1,118 @@
+---
+// A column: its header and count, the cards, and the inline "Add card" form. The whole column is
+// the drop zone. dragover works out which card the pointer is above (by comparing it with each
+// card's midpoint) and keeps the answer in `_before`, which draws the indicator; drop posts the
+// move, and the server answers with this column and the one the card left, morphed by id.
+// The server always renders the indicator and the add form hidden, so those keep the visibility
+// data-show gave them through a morph (data-preserve-attr="style"). Adding a card closes the form,
+// and the server moves focus to the new card.
+import type { Card as CardData, ColumnId } from '../../../data/kanban';
+import Card from './Card.astro';
+
+interface Props {
+  column: { id: ColumnId; name: string; dot: string };
+  /** The cards that pass the filter, in order. */
+  cards: CardData[];
+  /** How many cards the column holds before filtering. */
+  total: number;
+  today: string;
+  /** A card that was just added, to scroll it into view and flash it. */
+  fresh?: string;
+}
+const { column, cards, total, today, fresh } = Astro.props;
+const filtered = cards.length !== total;
+---
+<section
+  id={`kb-col-${column.id}`}
+  data-col={column.id}
+  aria-labelledby={`kb-col-${column.id}-name`}
+  class="flex max-h-full w-68 shrink-0 flex-col rounded-xl border border-line bg-panel/55 transition-colors"
+  data-class="{ 'border-accent/45 bg-accent-low/25': $_over === el.dataset.col }"
+  data-on:dragover="if ($_drag) { evt.preventDefault(); evt.dataTransfer.dropEffect = 'move'; const next = [...el.querySelectorAll('[data-card]')].find((c) => { const r = c.getBoundingClientRect(); return evt.clientY < r.top + r.height / 2 }); $_over = el.dataset.col; $_before = next ? next.dataset.id : '' }"
+  data-on:dragleave="if (!el.contains(evt.relatedTarget)) { $_over = ''; $_before = '' }"
+  data-on:drop="evt.preventDefault(); const id = $_drag, before = $_before; $_over = ''; $_before = ''; $_lift = ''; if (id) @post('/api/kanban/move?card=' + id + '&to=' + el.dataset.col + '&before=' + before)"
+>
+  <header class="flex h-11 shrink-0 items-center gap-2 pr-1.5 pl-3.5">
+    <span class:list={['size-2 rounded-full', column.dot]} aria-hidden="true"></span>
+    <h3 id={`kb-col-${column.id}-name`} class="text-[0.8rem] font-semibold text-bright">{column.name}</h3>
+    <span class="rounded-full bg-raised px-1.5 py-px font-mono text-[0.68rem] text-muted tabular-nums" aria-label={filtered ? `${cards.length} of ${total} cards` : `${total} cards`}>
+      {filtered ? `${cards.length} / ${total}` : total}
+    </span>
+    <button
+      type="button"
+      id={`kb-add-${column.id}`}
+      aria-label={`Add a card to ${column.name}`}
+      data-col={column.id}
+      data-on:click="$_adding = el.dataset.col; requestAnimationFrame(() => document.getElementById('kb-new-' + el.dataset.col)?.focus())"
+      class="ml-auto grid size-7 cursor-pointer place-items-center rounded-md text-faint transition-colors hover:bg-raised hover:text-bright focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
+    >
+      <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+  </header>
+
+  <ol id={`kb-list-${column.id}`} class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2 pt-2.5 pb-2 [scrollbar-width:thin]" aria-label={`${column.name} cards`}>
+    {
+      cards.map((card, i) => (
+        <Card card={card} column={column.id} first={i === 0} last={i === cards.length - 1} today={today} fresh={card.id === fresh} />
+      ))
+    }
+    {
+      cards.length === 0 ? (
+        <li
+          data-col={column.id}
+          class="grid h-24 shrink-0 place-items-center rounded-lg border border-dashed border-line-strong text-[0.75rem] text-faint transition-colors"
+          data-class="{ 'border-accent/60 text-accent bg-accent-low/30': $_over === el.dataset.col }"
+        >
+          {filtered ? 'No matching cards' : 'Drop cards here'}
+        </li>
+      ) : (
+        <li
+          aria-hidden="true"
+          data-col={column.id}
+          data-show="$_over === el.dataset.col && !$_before"
+          data-preserve-attr="style"
+          style="display:none"
+          class="-mt-1 h-0.5 shrink-0 rounded-full bg-accent shadow-[0_0_0_3px_var(--color-accent-low)]"
+        ></li>
+      )
+    }
+  </ol>
+
+  <footer class="shrink-0 px-2 pb-2">
+    <button
+      type="button"
+      data-col={column.id}
+      data-show="$_adding !== el.dataset.col"
+      data-preserve-attr="style"
+      data-on:click="$_adding = el.dataset.col; requestAnimationFrame(() => document.getElementById('kb-new-' + el.dataset.col)?.focus())"
+      class="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-[0.78rem] text-muted transition-colors hover:bg-raised hover:text-bright focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
+    >
+      <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      Add card
+    </button>
+    <form
+      data-col={column.id}
+      data-show="$_adding === el.dataset.col"
+      data-preserve-attr="style"
+      style="display:none"
+      data-on:submit="const t = el.elements.title.value.trim(); if (t) { @post('/api/kanban/card?column=' + el.dataset.col + '&title=' + encodeURIComponent(t)); el.reset(); $_adding = '' }"
+      class="rounded-lg border border-line-strong bg-panel p-2 shadow-card"
+    >
+      <label for={`kb-new-${column.id}`} class="sr-only">New card title in {column.name}</label>
+      <textarea
+        id={`kb-new-${column.id}`}
+        name="title"
+        rows="2"
+        maxlength="140"
+        placeholder="What needs doing?"
+        data-on:keydown="if (evt.key === 'Enter' && !evt.shiftKey) { evt.preventDefault(); el.form.requestSubmit() } else if (evt.key === 'Escape') { evt.stopPropagation(); el.form.reset(); $_adding = '' }"
+        class="block w-full resize-none bg-transparent text-[0.82rem] leading-snug text-bright placeholder:text-faint focus:outline-none"
+      ></textarea>
+      <div class="mt-1.5 flex items-center gap-1.5">
+        <span class="mr-auto text-[0.66rem] text-faint">Enter to add · Esc to close</span>
+        <button type="button" data-on:click="el.form.reset(); $_adding = ''" class="cursor-pointer rounded-md px-2 py-1 text-[0.72rem] text-muted hover:bg-raised hover:text-bright focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none">Cancel</button>
+        <button class="cursor-pointer rounded-md bg-accent px-2.5 py-1 text-[0.72rem] font-bold text-on-accent hover:bg-accent-high focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:ring-offset-2 focus-visible:ring-offset-panel focus-visible:outline-none">Add</button>
+      </div>
+    </form>
+  </footer>
+</section>

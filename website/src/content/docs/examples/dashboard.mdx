@@ -1,33 +1,41 @@
 ---
 title: "Live dashboard"
-description: "A long-lived metrics stream with animated gauges, thresholds and reconnection."
-sidebar: { order: 2 }
+description: "A long-lived metrics stream with thresholds, a region switch, a server-rendered event log and endpoint table, and reconnection."
+sidebar: { order: 5 }
 ---
 
-import Demo from '../../../components/Demo.astro'
+import Workbench from '../../../components/Workbench.astro'
 import Dashboard from '../../../components/examples/Dashboard.astro'
 import src from '../../../components/examples/Dashboard.astro?raw'
 import ep0 from '../../../pages/api/metrics.ts?raw'
-import { Code } from '@astrojs/starlight/components'
 
-On mount, `data-init` opens a GET stream that never closes on its own: the endpoint emits one `patch-signals` event per tick with an `id`. If the connection drops, the client reconnects with `Last-Event-ID` and the server resumes the tick counter from there. The bars animate towards each new value, thresholds switch classes, and a rolling history is maintained on the client by `data-on-signal-patch`.
+On mount, `data-init` opens a GET stream that never closes on its own: the endpoint emits one `patch-signals` event per tick with an `id`. If the connection drops, the client reconnects with `Last-Event-ID` and the server resumes the tick counter from there. The gauges animate towards each new value and switch class at their thresholds, which are drawn on the bars and on the chart; a rolling history is kept on the client by `data-on-signal-patch`.
 
-<Demo title="Live" app source={src}><Dashboard /></Demo>
+The same stream also carries **HTML**. Every third tick the server re-renders the slowest-endpoints table into its `tbody`, and when a metric crosses a threshold it prepends a row to the event log and trims the log to six with `removeElements`. Switching region sends one signal, `region`, and opens a new stream to the same URL, which replaces the old one; the new stream starts with that region's recent history so nothing opens empty.
+
+<Workbench
+  name="dashboard"
+  stacked
+  files={[
+    { path: 'src/components/examples/Dashboard.astro', code: src, lang: 'astro' },
+    { path: 'src/pages/api/metrics.ts', code: ep0, lang: 'ts' },
+  ]}
+>
+  <Dashboard />
+</Workbench>
 
 ## What it uses
 
-- `data-init="@get('/api/metrics', { reconnect: true })"` for a stream that outlives any single request
+- `data-init="@get('/api/metrics', { reconnect: true, filter: { include: /^region$/ } })"` for a stream that outlives any single request and sends only the region
 - `id:` on every event and `Last-Event-ID` on reconnect (see the endpoint's first line)
+- radio buttons bound with `data-bind:region` that call the same `@get`; a request to the same URL replaces the one in flight
+- `patchElements` with `mode: inner` for the table, `mode: prepend` plus `removeElements` for the event log, all on the one stream
 - `data-animate:width__duration.700ms` for the gauges, `@fit` to map ranges onto percentages
-- `data-class` with an object of thresholds, `@intl` for numbers, percentages and times
+- `data-class` with an object of thresholds, and `data-computed` for the overall status
+- `data-on-interval` ticking a browser-only `_now`, so the header says *reconnecting…* when updates stop arriving
+- `@intl` for numbers, percentages and times; event times are formatted in the visitor's time zone
 - `data-on-signal-patch:metrics.cpu` keeping a bounded history array with `push` and `shift`
 - the stream ends when the client disconnects (`stream.closed`) or after a bounded number of ticks
-
-## Server side
-
-### `src/pages/api/metrics.ts`
-
-<Code code={ep0} lang="ts" />
 
 ## Notes
 

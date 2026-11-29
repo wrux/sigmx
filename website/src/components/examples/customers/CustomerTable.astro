@@ -1,0 +1,90 @@
+---
+// The table: a sticky header whose buttons sort on the server, one row per customer on this page,
+// and an empty state. Every list response re-renders it and the morph keeps what it can by id.
+import type { Customer, View } from '../../../data/customers';
+import CustomerRow from './CustomerRow.astro';
+
+interface Props {
+  rows: Customer[];
+  view: View;
+  selected: string[];
+  /** The id of a customer just added, so its row can fade in. */
+  fresh?: string;
+}
+const { rows, view, selected, fresh } = Astro.props;
+const ids = JSON.stringify(rows.map((c) => c.id));
+const cols: [key: string, label: string, align?: string][] = [
+  ['name', 'Customer'],
+  ['company', 'Company'],
+  ['plan', 'Plan'],
+  ['status', 'Status'],
+  ['mrr', 'MRR', 'justify-end'],
+  ['signup', 'Signed up'],
+];
+// Clicking the sorted column flips the direction; another column sorts by it, newest or largest first for numbers and dates.
+const sortBy = (key: string) =>
+  `$sort === '${key}' ? ($dir = $dir === 'asc' ? 'desc' : 'asc') : ($sort = '${key}', $dir = ${['mrr', 'signup'].includes(key) ? "'desc'" : "'asc'"}); $page = 1; @get('/api/customers')`;
+const filtered = view.q || view.status.length || view.plan.length;
+---
+<table id="crm-table" class="w-full min-w-[56rem] table-fixed border-separate border-spacing-0 text-[.875rem] leading-snug">
+  <colgroup>
+    <col class="w-11" /><col /><col class="w-[15%]" /><col class="w-[11%]" /><col class="w-[11%]" /><col class="w-[12%]" /><col class="w-[12%]" /><col class="w-14" />
+  </colgroup>
+  <thead>
+    <tr class="[&>th]:sticky [&>th]:top-0 [&>th]:z-10 [&>th]:border-b [&>th]:border-line [&>th]:bg-panel [&>th]:py-2 [&>th]:text-left [&>th]:text-[.7rem] [&>th]:font-semibold [&>th]:tracking-[.07em] [&>th]:text-muted [&>th]:uppercase">
+      <th class="pr-1 pl-4">
+        <input
+          type="checkbox"
+          aria-label="Select every customer on this page"
+          disabled={rows.length === 0}
+          class="block size-4 cursor-pointer accent-accent disabled:cursor-default disabled:opacity-40"
+          data-effect={`const ids = ${ids}, n = ids.filter((i) => $selected.includes(i)).length; el.checked = n > 0 && n === ids.length; el.indeterminate = n > 0 && n < ids.length`}
+          data-on:change={`const ids = ${ids}; $selected = el.checked ? [...new Set([...$selected, ...ids])] : $selected.filter((i) => !ids.includes(i))`}
+        />
+      </th>
+      {
+        cols.map(([key, label, align]) => {
+          const on = view.sort === key;
+          return (
+            <th class:list={['pr-3', key === 'mrr' && 'pr-5']} aria-sort={on ? (view.dir === 'asc' ? 'ascending' : 'descending') : undefined}>
+              <button
+                type="button"
+                data-on:click={sortBy(key)}
+                class:list={[
+                  'group/sort -mx-1.5 flex w-[calc(100%+.75rem)] cursor-pointer items-center gap-1 rounded px-1.5 py-1 uppercase transition-colors hover:text-bright',
+                  align,
+                  on && 'text-bright',
+                ]}
+              >
+                {label}
+                <svg class:list={['size-3 shrink-0 transition', on ? 'text-accent' : 'opacity-0 group-hover/sort:opacity-60', on && view.dir === 'asc' && 'rotate-180']} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14m-6-6 6 6 6-6"/></svg>
+              </button>
+            </th>
+          );
+        })
+      }
+      <th><span class="sr-only">Actions</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    {
+      rows.length === 0 && (
+        <tr>
+          <td colspan="8" class="px-6 py-20 text-center">
+            <div class="mx-auto mb-4 grid size-12 place-items-center rounded-full border border-line bg-panel text-muted" aria-hidden="true">
+              <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            </div>
+            <p class="font-semibold text-bright">{filtered ? 'No customers match' : 'No customers yet'}</p>
+            <p class="mt-1 text-[.84rem] text-muted">{filtered ? 'Try another search, or clear the filters.' : 'Add your first customer to get started.'}</p>
+            {filtered && (
+              <button type="button" class="btn ghost mt-4 px-3 py-1.5 text-[.84rem]" data-on:click="$q = ''; $status = []; $plan = []; $page = 1; @get('/api/customers')">
+                Clear search and filters
+              </button>
+            )}
+          </td>
+        </tr>
+      )
+    }
+    {rows.map((c, i) => <CustomerRow c={c} selected={selected.includes(c.id)} up={i >= 5} fresh={c.id === fresh} />)}
+  </tbody>
+</table>

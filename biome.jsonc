@@ -24,6 +24,10 @@
   "json": {
     "formatter": { "trailingCommas": "none" }
   },
+  "css": {
+    // The website's stylesheet is Tailwind v4: @theme, @plugin, @utility and @apply.
+    "parser": { "tailwindDirectives": true }
+  },
   "linter": {
     "enabled": true,
     "rules": {

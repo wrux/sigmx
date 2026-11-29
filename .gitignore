@@ -10,6 +10,11 @@ examples/*/node_modules
 examples/*/dist
 examples/*/.astro
 .DS_Store
+Thumbs.db
+*.log
+.env
+.env.*
+.dev.vars
 test-results
 playwright-report
 .audit-baseline/

@@ -1,46 +1,56 @@
 ---
 // The plugin registry on the homepage: the one command, and the plugins it can copy, by category.
-import { Code } from '@astrojs/starlight/components';
+import { Code } from 'astro-expressive-code/components';
 import registry from '../../sigmx/registry.json';
+import Button from './Button.astro';
+import Section from './Section.astro';
+import { figure } from './ui';
 
 const categories = [...new Set(registry.items.map((i) => i.category))];
 const out = `$ npx sigmx add disclosure dialog
   added   src/sigmx/disclosure.ts  data-disclosure
   added   src/sigmx/dialog.ts      data-dialog`;
+const code = 'rounded-[4px] bg-raised px-[0.35em] py-[0.1em] text-[0.85em] text-bright';
+const step = 'text-[0.92rem] leading-[1.55] text-soft';
+const stepName = 'block font-bold text-bright';
 ---
-<section class="home-s not-content" id="registry">
-  <div class="home-head">
-    <h2>Copy the plugin. Own the code.</h2>
-    <p class="lede">
-      Dropdowns, dialogs, tables of contents and announcements differ in every project, so the registry does not
-      install them: <code>npx sigmx add</code> copies the source into your codebase, where it is yours to read and
-      change. Auto mode finds what you added and ships it only when your markup uses it.
-    </p>
-  </div>
+<Section id="registry" title="Copy the plugin. Own the code.">
+  <Fragment slot="lede">
+    Dropdowns, dialogs, tables of contents and announcements differ in every project, so the registry does not
+    install them: <code>npx sigmx add</code> copies the source into your codebase, where it is yours to read and
+    change. Auto mode finds what you added and ships it only when your markup uses it.
+  </Fragment>
 
-  <div class="reg home-figure">
-    <div class="how">
+  <div
+    class:list={[
+      'grid grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] items-start gap-[clamp(2rem,5vw,4.5rem)] max-[58rem]:grid-cols-1',
+      figure,
+    ]}
+  >
+    <div class="[&_.expressive-code]:m-0">
       <Code code={out} lang="txt" title="terminal" />
-      <ol class="steps">
-        <li><b>Add</b> One file per plugin lands in <code>src/sigmx</code>, with its documentation in the comment at the top.</li>
-        <li><b>Use</b> Write the markup; auto mode picks the plugin up with no config and no import.</li>
-        <li><b>Own</b> Rename an attribute, change the markup it expects, delete what you do not need. Nothing to update.</li>
+      <ol class="my-7 grid gap-[0.9rem]">
+        <li class={step}><b class={stepName}>Add</b> One file per plugin lands in <code class={code}>src/sigmx</code>, with its documentation in the comment at the top.</li>
+        <li class={step}><b class={stepName}>Use</b> Write the markup; auto mode picks the plugin up with no config and no import.</li>
+        <li class={step}><b class={stepName}>Own</b> Rename an attribute, change the markup it expects, delete what you do not need. Nothing to update.</li>
       </ol>
-      <a class="home-btn" href="/registry/">
+      <Button href="/registry/">
         Browse the registry
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg>
-      </a>
+      </Button>
     </div>
 
-    <div class="list">
+    <div class="grid gap-7">
       {categories.map((category) => (
-        <div class="group">
-          <p class="cat">{category}</p>
-          <ul>
+        <div>
+          <p class="mb-[0.35rem] font-mono text-[0.7rem] leading-normal font-medium tracking-[0.12em] text-muted uppercase">{category}</p>
+          <ul class="border-t border-line-strong">
             {registry.items.filter((i) => i.category === category).map((i) => (
-              <li>
-                <a href={`/registry/${i.name}/`}><code>{i.name}</code></a>
-                <span>{i.description}</span>
+              <li class="grid grid-cols-[8rem_minmax(0,1fr)] gap-4 border-b border-line py-3 max-[36rem]:grid-cols-1 max-[36rem]:gap-[0.2rem]">
+                <a class="group" href={`/registry/${i.name}/`}>
+                  <code class="bg-transparent p-0 font-mono text-[0.92rem] font-semibold text-accent-high group-hover:underline group-hover:underline-offset-[0.2em]">{i.name}</code>
+                </a>
+                <span class="text-[0.86rem] leading-[1.5] text-soft">{i.description}</span>
               </li>
             ))}
           </ul>
@@ -48,101 +58,4 @@ const out = `$ npx sigmx add disclosure dialog
       ))}
     </div>
   </div>
-</section>
-
-<style>
-  .reg {
-    display: grid;
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-    gap: clamp(2rem, 5vw, 4.5rem);
-    align-items: start;
-  }
-  .how :global(.expressive-code) {
-    margin: 0;
-  }
-  .steps {
-    display: grid;
-    gap: 0.9rem;
-    margin: 1.75rem 0;
-    padding: 0;
-    list-style: none;
-    counter-reset: step;
-  }
-  .steps li {
-    margin: 0;
-    color: var(--sl-color-gray-2);
-    font-size: 0.92rem;
-    line-height: 1.55;
-  }
-  .steps b {
-    display: block;
-    color: var(--sl-color-white);
-    font-weight: 700;
-  }
-  .steps code,
-  .lede code {
-    padding: 0.1em 0.35em;
-    border-radius: 4px;
-    background: var(--sl-color-gray-6);
-    color: var(--sl-color-white);
-    font-size: 0.85em;
-  }
-
-  .list {
-    display: grid;
-    gap: 1.75rem;
-  }
-  .cat {
-    margin: 0 0 0.35rem;
-    color: var(--sl-color-gray-3);
-    font: 500 0.7rem var(--sl-font-mono);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-  }
-  .group ul {
-    margin: 0;
-    padding: 0;
-    border-top: 1px solid var(--home-line-strong);
-    list-style: none;
-  }
-  .group li {
-    display: grid;
-    grid-template-columns: 8rem minmax(0, 1fr);
-    gap: 1rem;
-    margin: 0;
-    padding: 0.75rem 0;
-    border-bottom: 1px solid var(--home-line);
-  }
-  .group a {
-    text-decoration: none;
-  }
-  .group a code {
-    padding: 0;
-    background: transparent;
-    color: var(--sl-color-accent-high);
-    font-family: var(--sl-font-mono);
-    font-size: 0.92rem;
-    font-weight: 600;
-  }
-  .group a:hover code {
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
-  }
-  .group li span {
-    color: var(--sl-color-gray-2);
-    font-size: 0.86rem;
-    line-height: 1.5;
-  }
-
-  @media (max-width: 58rem) {
-    .reg {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
-  @media (max-width: 36rem) {
-    .group li {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 0.2rem;
-    }
-  }
-</style>
+</Section>

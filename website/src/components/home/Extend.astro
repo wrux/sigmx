@@ -1,7 +1,9 @@
 ---
 // The three plugin helpers as a define → use → result walk-through, one tab per helper. The code is the same
 // as the Extending guides, so the homepage never drifts from what the docs teach.
-import { Code } from '@astrojs/starlight/components';
+import { Code } from 'astro-expressive-code/components';
+import Section from './Section.astro';
+import { figure } from './ui';
 
 const kinds = [
   {
@@ -72,19 +74,20 @@ data: tone good`,
     resultKind: 'toast',
   },
 ];
+const step = 'min-w-0 [&_.expressive-code]:m-0 [&_.expressive-code_pre]:text-[0.8rem]';
+const stepH = 'mb-[0.7rem] flex flex-wrap items-baseline gap-[0.6rem]';
+const stepTitle = 'font-bold text-bright';
+const stepAside = 'text-[0.82rem] text-muted not-italic';
 ---
-<section class="home-s not-content" id="extend">
-  <div class="home-head">
-    <h2>Every built-in is twenty lines you could have written.</h2>
-    <p class="lede">
-      Three helpers make every directive, function and server-event handler in the library, and they are the same three
-      you get. Nothing registers on import, so your plugins tree-shake, teardown is automatic, and auto mode scans them
-      like the built-ins.
-    </p>
-  </div>
+<Section id="extend" title="Every built-in is twenty lines you could have written.">
+  <Fragment slot="lede">
+    Three helpers make every directive, function and server-event handler in the library, and they are the same three
+    you get. Nothing registers on import, so your plugins tree-shake, teardown is automatic, and auto mode scans them
+    like the built-ins.
+  </Fragment>
 
-  <div class="explain home-figure">
-    <div class="tabs" role="tablist" aria-label="Plugin helpers">
+  <div class:list={['explain', figure]}>
+    <div class="grid grid-cols-3 border-b border-line-strong" role="tablist" aria-label="Plugin helpers">
       {kinds.map((k, i) => (
         <button
           type="button"
@@ -93,46 +96,69 @@ data: tone good`,
           aria-controls={`ext-panel-${k.id}`}
           aria-selected={i === 0 ? 'true' : 'false'}
           tabindex={i === 0 ? 0 : -1}
+          class="-mb-px grid cursor-pointer justify-items-start gap-[0.2rem] border-b-2 border-transparent bg-transparent pr-5 pb-[1.15rem] text-left opacity-50 transition-[opacity,border-color] duration-150 ease-[ease] hover:opacity-80 focus-visible:rounded-[0.25rem] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent aria-selected:border-accent aria-selected:opacity-100 motion-reduce:transition-none max-[40rem]:pr-[0.6rem]"
         >
-          <code>{k.helper}</code>
-          <b>{k.kind}</b>
-          <small>{k.eg}</small>
+          <code
+            class="bg-transparent p-0 font-mono text-[clamp(1.05rem,0.9rem+0.6vw,1.35rem)] font-semibold text-accent-high max-[40rem]:text-[0.86rem]"
+            >{k.helper}</code
+          >
+          <b class="font-bold text-bright max-[40rem]:text-[0.8rem]">{k.kind}</b>
+          <small class="font-mono text-[0.72rem] text-muted max-[40rem]:hidden">{k.eg}</small>
         </button>
       ))}
     </div>
 
     {kinds.map((k, i) => (
-      <div class="panel" role="tabpanel" id={`ext-panel-${k.id}`} aria-labelledby={`ext-tab-${k.id}`} hidden={i !== 0}>
-        <div class="step define">
-          <p class="step-h"><span>Define it</span><em>once, in any module</em></p>
+      <div
+        class="grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-6 pt-8 max-[58rem]:grid-cols-1"
+        role="tabpanel"
+        id={`ext-panel-${k.id}`}
+        aria-labelledby={`ext-tab-${k.id}`}
+        hidden={i !== 0}
+      >
+        <div class={step}>
+          <p class={stepH}><span class={stepTitle}>Define it</span><em class={stepAside}>once, in any module</em></p>
           <Code code={k.define} lang="ts" title={k.file} />
         </div>
-        <div class="side">
-          <div class="step">
-            <p class="step-h"><span>Use it</span><em>written as <code>{k.written}</code></em></p>
+        <div class="grid content-start gap-6">
+          <div class={step}>
+            <p class={stepH}>
+              <span class={stepTitle}>Use it</span><em class={stepAside}
+                >written as <code
+                  class="rounded-[4px] bg-raised px-[0.35em] py-[0.05em] text-[0.78rem] text-bright">{k.written}</code
+                ></em
+              >
+            </p>
             <Code code={k.use} lang={k.useLang} title={k.useTitle} />
           </div>
-          <div class="step">
-            <p class="step-h"><span>What you get</span></p>
-            <div class:list={['result', k.resultKind]}>
+          <div class={step}>
+            <p class={stepH}><span class={stepTitle}>What you get</span></p>
+            <div class="flex min-h-22 items-center rounded-[0.6rem] border border-dashed border-line-strong px-[1.4rem] py-5">
               {k.resultKind === 'toast' ? (
-                <span class="toast"><i aria-hidden="true"></i>{k.result}</span>
+                <span class="inline-flex items-center gap-[0.6rem] rounded-lg border border-line-strong bg-panel px-4 py-[0.65rem] font-semibold text-bright shadow-[0_12px_30px_-18px_rgb(0_0_0/0.7)]">
+                  <i class="size-[0.55rem] rounded-full bg-[#4fd1a5]" aria-hidden="true"></i>
+                  {k.result}
+                </span>
+              ) : k.resultKind === 'heading' ? (
+                <span class="text-[1.9rem] font-bold tracking-[-0.03em] text-bright">{k.result}</span>
               ) : (
-                <span>{k.result}</span>
+                <span class="font-mono text-[1.05rem] text-accent-high">{k.result}</span>
               )}
             </div>
-            <p class="note">{k.resultNote}</p>
+            <p class="mt-[0.6rem] text-[0.8rem] leading-[1.5] text-muted">{k.resultNote}</p>
           </div>
         </div>
       </div>
     ))}
 
-    <p class="more">
+    <p
+      class="mt-8 max-w-[75ch] text-[0.92rem] leading-[1.65] text-soft [&_a]:text-accent-high [&_a]:underline [&_code]:rounded-[4px] [&_code]:bg-raised [&_code]:px-[0.35em] [&_code]:py-[0.1em] [&_code]:text-[0.8rem] [&_code]:text-bright"
+    >
       Register it with the built-ins, <code>createSigmx(&#123; plugins: [...essentials, upper, shout, toast] &#125;)</code>, or let auto
-      mode find it. <a href="/extending/">Extending</a> walks through all three and ends with a complete{" "}<a href="/extending/plausible/">Plausible analytics plugin</a> in one small file.
+      mode find it. <a href="/plugins/writing/">Extending</a> walks through all three and ends with a complete{" "}<a href="/plugins/writing/plausible/">Plausible analytics plugin</a> in one small file.
     </p>
   </div>
-</section>
+</Section>
 
 <script>
   // A standard tablist: click or arrow keys switch the panel.
@@ -167,190 +193,3 @@ data: tone good`,
     }
   }
 </script>
-
-<style>
-  .tabs {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    border-bottom: 1px solid var(--home-line-strong);
-  }
-  .tabs button {
-    display: grid;
-    justify-items: start;
-    gap: 0.2rem;
-    padding: 0 1.25rem 1.15rem 0;
-    border: 0;
-    border-bottom: 2px solid transparent;
-    margin-bottom: -1px;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-    opacity: 0.5;
-    transition: opacity 150ms ease, border-color 150ms ease;
-  }
-  .tabs button:hover {
-    opacity: 0.8;
-  }
-  .tabs button[aria-selected='true'] {
-    border-bottom-color: var(--sl-color-accent);
-    opacity: 1;
-  }
-  .tabs button:focus-visible {
-    outline: 2px solid var(--sl-color-accent);
-    outline-offset: 4px;
-    border-radius: 0.25rem;
-  }
-  .tabs code {
-    padding: 0;
-    background: transparent;
-    color: var(--sl-color-accent-high);
-    font-family: var(--sl-font-mono);
-    font-size: clamp(1.05rem, 0.9rem + 0.6vw, 1.35rem);
-    font-weight: 600;
-  }
-  .tabs b {
-    color: var(--sl-color-white);
-    font-weight: 700;
-  }
-  .tabs small {
-    color: var(--sl-color-gray-3);
-    font-family: var(--sl-font-mono);
-    font-size: 0.72rem;
-  }
-
-  .panel {
-    display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-    gap: 1.5rem;
-    padding-top: 2rem;
-  }
-  .panel[hidden] {
-    display: none;
-  }
-  .side {
-    display: grid;
-    align-content: start;
-    gap: 1.5rem;
-  }
-  .step {
-    min-width: 0;
-  }
-  .step-h {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.6rem;
-    margin: 0 0 0.7rem;
-  }
-  .step-h span {
-    color: var(--sl-color-white);
-    font-weight: 700;
-  }
-  .step-h em {
-    color: var(--sl-color-gray-3);
-    font-size: 0.82rem;
-    font-style: normal;
-  }
-  .step-h code {
-    padding: 0.05em 0.35em;
-    border-radius: 4px;
-    background: var(--sl-color-gray-6);
-    color: var(--sl-color-white);
-    font-size: 0.78rem;
-  }
-  .step :global(.expressive-code) {
-    margin: 0;
-  }
-  .step :global(.expressive-code pre) {
-    font-size: 0.8rem;
-  }
-
-  .result {
-    display: flex;
-    align-items: center;
-    min-height: 5.5rem;
-    padding: 1.25rem 1.4rem;
-    border: 1px dashed var(--home-line-strong);
-    border-radius: 0.6rem;
-  }
-  .result.heading span {
-    color: var(--sl-color-white);
-    font-size: 1.9rem;
-    font-weight: 700;
-    letter-spacing: -0.03em;
-  }
-  .result.value span {
-    color: var(--sl-color-accent-high);
-    font-family: var(--sl-font-mono);
-    font-size: 1.05rem;
-  }
-  .toast {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.6rem;
-    padding: 0.65rem 1rem;
-    border: 1px solid var(--home-line-strong);
-    border-radius: 0.5rem;
-    background: var(--home-panel);
-    box-shadow: 0 12px 30px -18px rgb(0 0 0 / 0.7);
-    color: var(--sl-color-white);
-    font-weight: 600;
-  }
-  .toast i {
-    width: 0.55rem;
-    height: 0.55rem;
-    border-radius: 50%;
-    background: #4fd1a5;
-  }
-  .note {
-    margin: 0.6rem 0 0;
-    color: var(--sl-color-gray-3);
-    font-size: 0.8rem;
-    line-height: 1.5;
-  }
-
-  .more {
-    max-width: 75ch;
-    margin: 2rem 0 0;
-    color: var(--sl-color-gray-2);
-    font-size: 0.92rem;
-    line-height: 1.65;
-  }
-  .more a {
-    color: var(--sl-color-accent-high);
-  }
-  .more code {
-    padding: 0.1em 0.35em;
-    border-radius: 4px;
-    background: var(--sl-color-gray-6);
-    color: var(--sl-color-white);
-    font-size: 0.8rem;
-  }
-
-  @media (max-width: 58rem) {
-    .panel {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
-  @media (max-width: 40rem) {
-    .tabs button {
-      padding-right: 0.6rem;
-    }
-    .tabs small {
-      display: none;
-    }
-    .tabs code {
-      font-size: 0.86rem;
-    }
-    .tabs b {
-      font-size: 0.8rem;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .tabs button {
-      transition: none;
-    }
-  }
-</style>

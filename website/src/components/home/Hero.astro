@@ -1,9 +1,0 @@
----
-// Starlight's Hero override. The homepage gets the full hero; Starlight's 404 page (which also has a
-// hero) gets its own layout instead of a copy of the homepage.
-import HomeHero from './HomeHero.astro';
-import NotFound from './NotFound.astro';
-
-const notFound = Astro.locals.starlightRoute.entry.id === '404';
----
-{notFound ? <NotFound /> : <HomeHero />}

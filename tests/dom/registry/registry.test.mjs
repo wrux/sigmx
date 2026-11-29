@@ -87,6 +87,56 @@ test('disclosure: opening one closes another; close-on-change closes after a cho
   assert.equal(document.getElementById('root-b').hasAttribute('data-open'), false);
 });
 
+test('disclosure: arrows opens from the trigger, moves between items, picks with Enter and closes on Tab out', async (t) => {
+  const { stage } = withRegistry(t);
+  stage.innerHTML = `<div data-disclosure="close-on-change arrows" id="root-k"><button aria-expanded="false" aria-controls="k">Sort</button><div id="k">${[
+    'a',
+    'b',
+    'c',
+  ]
+    .map((v) => `<label><input type="radio" name="k" value="${v}"${v === 'b' ? ' checked' : ''}> ${v}</label>`)
+    .join('')}</div></div><button id="after">after</button>`;
+  await tick();
+  const root = document.getElementById('root-k');
+  const trigger = root.querySelector('button');
+  const radios = [...root.querySelectorAll('input')];
+  const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
+
+  // Down on the closed trigger opens it and focuses the checked item.
+  trigger.focus();
+  key(trigger, 'ArrowDown');
+  await frame();
+  assert.equal(root.hasAttribute('data-open'), true);
+  assert.equal(document.activeElement, radios[1]);
+
+  // Down and Up move focus, wrapping, without choosing; Home and End jump.
+  assert.equal(key(radios[1], 'ArrowDown'), false, 'the default (choosing the next radio) is prevented');
+  assert.equal(document.activeElement, radios[2]);
+  key(radios[2], 'ArrowDown');
+  assert.equal(document.activeElement, radios[0]);
+  key(radios[0], 'ArrowUp');
+  assert.equal(document.activeElement, radios[2]);
+  key(radios[2], 'Home');
+  assert.equal(document.activeElement, radios[0]);
+  assert.equal(radios[1].checked, true, 'moving never changes the choice');
+  assert.equal(root.hasAttribute('data-open'), true);
+
+  // Enter picks; close-on-change then closes and returns focus to the trigger.
+  key(radios[0], 'Enter');
+  assert.equal(radios[0].checked, true);
+  assert.equal(root.hasAttribute('data-open'), false);
+  assert.equal(document.activeElement, trigger);
+
+  // Up on the trigger opens on the last item; moving focus out of the panel closes it.
+  key(trigger, 'ArrowUp');
+  await frame();
+  assert.equal(document.activeElement, radios[2]);
+  radios[2].dispatchEvent(
+    new FocusEvent('focusout', { bubbles: true, relatedTarget: document.getElementById('after') }),
+  );
+  assert.equal(root.hasAttribute('data-open'), false);
+});
+
 test('disclosure: a panel outside the root still hears Escape and its close buttons', async (t) => {
   const { stage } = withRegistry(t);
   stage.innerHTML =

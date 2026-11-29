@@ -1,0 +1,34 @@
+---
+// The board's toast: one message at a time, morphed into #kb-toast by the server. data-remove-me
+// takes it away after a few seconds; Undo asks the server to put the deleted card back.
+interface Props {
+  message?: string;
+  undo?: boolean;
+}
+const { message, undo = false } = Astro.props;
+// A fresh id for every toast, so the morph replaces the old one (and its timer) instead of reusing it.
+const key = `kb-toast-${Date.now().toString(36)}`;
+---
+<div id="kb-toast" class="pointer-events-none absolute inset-x-0 bottom-4 z-20 flex justify-center px-4">
+  {
+    message && (
+      <div
+        id={key}
+        data-remove-me="6s"
+        class="pointer-events-auto flex animate-msg-in items-center gap-3 rounded-xl border border-line-strong bg-raised py-2 pr-2 pl-4 text-[0.8rem] text-ink shadow-card"
+      >
+        <span>{message}</span>
+        {undo && (
+          <button
+            type="button"
+            id="kb-undo"
+            data-on:click="@post('/api/kanban/card?restore=1')"
+            class="cursor-pointer rounded-lg px-2.5 py-1 text-[0.78rem] font-bold text-accent transition-colors hover:bg-accent-low focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
+          >
+            Undo
+          </button>
+        )}
+      </div>
+    )
+  }
+</div>

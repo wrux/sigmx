@@ -1,0 +1,30 @@
+---
+// The line under the title: how many cards, how many are showing, how many are overdue.
+import { type Board, COLUMNS, type Filter, visible } from '../../../data/kanban';
+
+interface Props {
+  board: Board;
+  filter?: Filter;
+}
+const { board, filter = { q: '', who: '' } } = Astro.props;
+const today = new Date().toISOString().slice(0, 10);
+const all = COLUMNS.flatMap((c) => board.columns[c.id]);
+const shown = COLUMNS.reduce((n, c) => n + visible(board, c.id, filter).length, 0);
+const overdue = COLUMNS.filter((c) => c.id !== 'done')
+  .flatMap((c) => board.columns[c.id])
+  .filter((c) => c.due && c.due < today).length;
+const done = board.columns.done.length;
+---
+<p id="kb-summary" class="flex items-center gap-2 text-[0.72rem] text-muted tabular-nums">
+  <span>{shown === all.length ? `${all.length} cards` : `${shown} of ${all.length} cards`}</span>
+  <span class="text-faint" aria-hidden="true">·</span>
+  <span>{done} done</span>
+  {
+    overdue > 0 && (
+      <>
+        <span class="text-faint" aria-hidden="true">·</span>
+        <span class="text-[#ff8a8d]">{overdue} overdue</span>
+      </>
+    )
+  }
+</p>

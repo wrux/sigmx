@@ -1,6 +1,8 @@
+import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { isAbsolute, join, relative } from 'node:path';
-import { extractExpressions, generateTable, lintSource } from './kernel/precompile.js';
+import { type Extracted, extractExpressions, generateTable, lintSource } from './kernel/precompile.js';
+import { expressionKey } from './kernel/precompiled.js';
 import {
   builtinPlugins,
   customPluginMeta,
@@ -207,3 +209,51 @@ export const sigmxPrecompile = (o: PrecompileOptions = {}) => ({
     return generateTable(items);
   },
 });
+
+export type PageTables = {
+  /** Module file name → its source (`export const table = {…}`). Pages with the same set share one. */
+  modules: Map<string, string>;
+  /** Each page's `file` → the name of the module it loads. */
+  pages: Map<string, string>;
+  /** How many expressions appear in source but on no page; every table carries them. */
+  shared: number;
+};
+
+/**
+ * Split the precompiled table by page, for a static or prerendered build. Each page gets the
+ * expressions in its own HTML, plus every expression that appears in your source but on no built
+ * page: those arrive later, in HTML the server sends or that scripts build, and could turn up on any
+ * page. So no page loses an expression it can reach, and none carries another page's.
+ *
+ * Reading the built HTML also catches expressions put together at render time, which the source
+ * scan cannot see, so a per-page table usually covers more than the whole-site one.
+ */
+export const splitExpressionTables = (
+  pages: { file: string; html: string }[],
+  o: PrecompileOptions = {},
+): PageTables => {
+  const root = o.root ?? process.cwd();
+  const prefixes = o.prefixes ?? ['data-'];
+  const own = ownPlugins(root, o);
+  const meta = [...builtinPlugins(), ...own.meta].filter((p) => p.type === 'attribute');
+  const onPages = pages.map((p) => extractExpressions(p.html, meta, prefixes));
+  const seen = new Set(onPages.flat().map((e) => expressionKey(e.src)));
+  const unseen = files(o)
+    .filter((f) => !own.files.has(f))
+    .flatMap((f) => extractExpressions(readFileSync(f, 'utf8'), meta, prefixes))
+    .filter((e) => !seen.has(expressionKey(e.src)));
+  // Sorted by key, so two pages with the same expressions produce the same module.
+  const byKey = (list: Extracted[]) =>
+    [...new Map(list.map((e) => [expressionKey(e.src), e])).entries()]
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(([, e]) => e);
+  const modules = new Map<string, string>();
+  const map = new Map<string, string>();
+  pages.forEach((p, i) => {
+    const code = generateTable(byKey([...onPages[i], ...unseen]));
+    const name = `sigmx-expressions.${createHash('sha256').update(code).digest('base64url').slice(0, 10)}.js`;
+    modules.set(name, code);
+    map.set(p.file, name);
+  });
+  return { modules, pages: map, shared: new Set(unseen.map((e) => expressionKey(e.src))).size };
+};

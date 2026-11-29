@@ -1,0 +1,82 @@
+---
+title: "data-collapse"
+description: "Animate an element open and closed by height (Alpine's x-collapse)."
+category: "Motion"
+sidebar: {"order": 29, "label": "collapse"}
+---
+import Live from '../../../../components/Live.astro'
+import Cost from '../../../../components/Cost.astro'
+
+Animate an element open and closed by height (Alpine's x-collapse). The height transitions from zero to the content's natural height and back; once open, the inline height is cleared so the content can grow freely.
+
+## Syntax
+
+```html
+data-collapse="$open"
+data-collapse__duration.400ms="$open"
+```
+
+| part | |
+|---|---|
+| key | forbidden |
+| value | required: truthy means open |
+
+## Modifiers
+
+| modifier | effect |
+|---|---|
+| `__duration.ms\|s` | animation length, default 250ms |
+
+## Toggle
+
+<Live title="default duration" html={`
+<div data-signals="{ open: false }">
+  <button data-on:click="$open = !$open" data-text="$open ? 'Collapse' : 'Expand'">Expand</button>
+  <div data-collapse="$open" class="mt-2 rounded-md border border-line"><p class="m-0 p-3">The height animates from zero to the content's natural height and back. After the animation, height is cleared so the content can grow freely.</p></div>
+</div>
+`} />
+
+## Duration
+
+<Live title="__duration.800ms" html={`
+<div data-signals="{ slow: false }">
+  <button data-on:click="$slow = !$slow">toggle slowly</button>
+  <div data-collapse__duration.800ms="$slow" class="mt-2 rounded-md border border-line"><p class="m-0 p-3">Eight hundred milliseconds each way.</p></div>
+</div>
+`} />
+
+## Accordion
+
+Several collapses driven by one signal make an accordion with no extra code.
+
+<Live title="one open at a time" html={`
+<div data-signals="{ which: 1 }">
+  <button data-on:click="$which = $which === 1 ? 0 : 1" class="block w-full text-left">Section one</button>
+  <div data-collapse="$which === 1"><p class="muted m-0 p-2.5">Contents of section one.</p></div>
+  <button data-on:click="$which = $which === 2 ? 0 : 2" class="mt-1 block w-full text-left">Section two</button>
+  <div data-collapse="$which === 2"><p class="muted m-0 p-2.5">Contents of section two.</p></div>
+</div>
+`} />
+
+## Starts in its initial state without animating
+
+The first evaluation applies the state instantly, so a collapsed section does not flash open on page load.
+
+<Live title="initially open, then animated" html={`
+<div data-signals="{ shown: true }">
+  <button data-on:click="$shown = !$shown">toggle</button>
+  <div data-collapse="$shown" class="mt-2 rounded-md border border-line"><p class="m-0 p-3">Open from the start, no animation on mount.</p></div>
+</div>
+`} />
+
+## Notes
+
+Overflow is hidden while collapsed and during the animation. A change that does not flip the outcome (a dependency changed, the truthiness did not) does nothing. `prefers-reduced-motion: reduce` makes the change instant.
+
+## Register
+
+```ts
+import { collapse } from 'sigmx/plugins'
+```
+
+<Cost name="collapse" />

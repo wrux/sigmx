@@ -1,0 +1,97 @@
+---
+title: "Combobox"
+description: "A searchable select: type to filter the options, move through the matches with the arrow keys, and pick one with Enter."
+category: "Forms"
+sidebar: { order: 3 }
+---
+
+import UiExample from '../../../components/ui/UiExample.astro'
+import Combobox from '../../../components/ui/combobox/Combobox.astro'
+import astro from '../../../components/ui/combobox/Combobox.astro?raw'
+import twig from '../../../components/ui/combobox/combobox.html.twig?raw'
+
+A searchable select, for lists too long to scroll: type to narrow the options, move through the matches with the arrow keys and pick one with <kbd>Enter</kbd>. It follows the WAI-ARIA combobox pattern, so focus never leaves the text field. The highlighted option is announced through `aria-activedescendant`, and the chosen value submits from a hidden input.
+
+Unlike the select and the multiselect, it needs no registry plugin: everything is sigmx attributes over one browser-only signal, `_<id>`, holding the text typed (`q`), the choice (`value` and `label`), whether the list is open (`open`) and which option is highlighted (`active`).
+
+<UiExample
+  name="combobox"
+  component={Combobox}
+  props={{
+    id: 'city',
+    name: 'city',
+    label: 'City',
+    placeholder: 'Search cities…',
+    options: [
+      { value: 'ams', label: 'Amsterdam' },
+      { value: 'ath', label: 'Athens' },
+      { value: 'bcn', label: 'Barcelona' },
+      { value: 'ber', label: 'Berlin' },
+      { value: 'bru', label: 'Brussels' },
+      { value: 'cph', label: 'Copenhagen' },
+      { value: 'dub', label: 'Dublin' },
+      { value: 'edi', label: 'Edinburgh' },
+      { value: 'hel', label: 'Helsinki' },
+      { value: 'lis', label: 'Lisbon' },
+      { value: 'lon', label: 'London' },
+      { value: 'mad', label: 'Madrid' },
+      { value: 'osl', label: 'Oslo' },
+      { value: 'par', label: 'Paris' },
+      { value: 'pra', label: 'Prague' },
+      { value: 'rom', label: 'Rome' },
+      { value: 'sto', label: 'Stockholm' },
+      { value: 'vie', label: 'Vienna' },
+    ],
+  }}
+  astro={astro}
+  astroPath="src/components/ui/combobox/Combobox.astro"
+  twig={twig}
+  twigPath="src/components/ui/combobox/combobox.html.twig"
+/>
+
+## Props
+
+| prop | | |
+|---|---|---|
+| `id` | required | prefix for the element ids, and the signal `_<id>` (dashes become underscores); give each instance its own |
+| `name` | required | the field name the chosen value submits under |
+| `label` | required | the visible `<label>` of the text field, which also names the list |
+| `options` | required | `{ value, label }` for each choice, in order |
+| `value` | none | the value chosen at first; its label fills the field |
+| `placeholder` | `Search…` | the field's placeholder |
+| `empty` | `No matches` | shown in the list when nothing matches |
+
+## Keyboard
+
+| key | |
+|---|---|
+| typing | opens the list and narrows it to the options whose label contains the text, ignoring case |
+| <kbd>↓</kbd> | opens the list with the current choice highlighted, or the first option; once open, highlights the next match, wrapping at the end |
+| <kbd>↑</kbd> | the same upwards: opens on the current choice or the last option, then highlights the previous match |
+| <kbd>Enter</kbd> | picks the highlighted option, or the first match if nothing is highlighted, and closes the list; with the list closed it submits the form as any text field would |
+| <kbd>Escape</kbd> | closes the list and puts the chosen label back in the field; with the list closed, clears the field and the choice |
+| <kbd>Tab</kbd> | leaves the field and closes the list, putting the chosen label back |
+
+Focus stays in the text field throughout. With a mouse, clicking the field or the chevron opens the list, hovering highlights an option and clicking picks it.
+
+## How it is built
+
+The list is a `role="listbox"` of `role="option"` items that never take focus. The field's `data-on:keydown` finds the visible options, moves `active` to the next one's id, and the field reflects it with `data-attr:aria-activedescendant`; the option reflects it with `data-class`. The list opens and closes by toggling `data-open` with `data-attr`, so it animates with the same `data-open:` and `starting:` classes as the other dropdowns.
+
+Each option filters itself: `data-attr:hidden` hides it when its own `data-label` does not contain the text. The filter is off (`typed` is false) until the user types, so after a pick, reopening the list shows every option rather than only the one whose label is in the field. Pressing the mouse on the list calls `preventDefault()`, so the field keeps focus and does not blur before the click picks.
+
+Leaving the field (`data-on:blur`) or pressing <kbd>Escape</kbd> settles it: the text goes back to the chosen label, or if the field was emptied, the choice is cleared. So the field never shows text that is not what the form will submit.
+
+## Searching on the server
+
+Filtering on the client suits a list that fits in the page. For a long or live list, let the server do the search: drop the `data-attr:hidden` filter from the options, and have the field ask for new options as the user types, waiting for a pause:
+
+```html
+<input … data-on:input__debounce.250ms="@get('/cities?q=' + encodeURIComponent($_city.q))">
+```
+
+The server answers with the `<ul id="city-list">` holding only the matches, each option keeping its id, `role="option"`, `data-value` and `data-label`, and the morph swaps them in. The keyboard code reads the options from the DOM each time a key is pressed, so it works on whatever the server sent. Keep the existing `data-on:input` that opens the list and resets the highlight; an element can carry both listeners because the debounced one is a different attribute (`data-on:input__debounce.250ms`). Since `_city` starts with an underscore it is not sent with the request, which is why the text goes in the query string.
+
+## Gaps
+
+The registry's disclosure plugin does not fit here. Its `arrows` option moves real focus into the panel, which is right for a menu of radios or checkboxes but wrong for a combobox, where focus has to stay in the text field so typing keeps working. So the keyboard handling is written out in the field's `data-on:keydown`, which is the longest expression on this page. A registry plugin for the combobox pattern (`aria-activedescendant` movement over the visible options) would shrink it to an attribute.

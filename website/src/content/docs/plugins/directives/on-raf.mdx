@@ -1,0 +1,65 @@
+---
+title: "data-on-raf"
+description: "Run an expression on every animation frame."
+category: "Events"
+sidebar: {"order": 19, "label": "on-raf"}
+---
+import Live from '../../../../components/Live.astro'
+import Cost from '../../../../components/Cost.astro'
+
+Run an expression on every animation frame, until the element unmounts.
+
+## Syntax
+
+```html
+data-on-raf="$t = performance.now()"
+data-on-raf__throttle.100ms="…"
+```
+
+| part | |
+|---|---|
+| key | forbidden |
+| value | required: statements |
+
+## Modifiers
+
+| modifier | effect |
+|---|---|
+| `__throttle.ms` | skip frames, running at most once per window |
+| `__debounce.ms` | run only after frames stop (rarely useful; frames never stop while visible) |
+
+## Every frame
+
+<Live title="raw frame counter" html={`
+<div data-signals="{ frames: 0 }" data-on-raf="$frames++">frames since mount: <b data-text="$frames"></b></div>
+`} />
+
+## Throttled
+
+Most work does not need 60 updates a second; throttle to what the eye needs.
+
+<Live title="__throttle.100ms" html={`
+<div data-signals="{ t: 0 }" data-on-raf__throttle.100ms="$t = Math.round(performance.now() / 100) / 10">seconds since page load: <b data-text="$t.toFixed(1)"></b></div>
+`} />
+
+## Animate with a clock
+
+Compute positions from time rather than incrementing, so the motion stays smooth when frames are dropped.
+
+<Live title="orbit" html={`
+<div data-signals="{ x: 0 }" data-on-raf="$x = 50 + 45 * Math.sin(performance.now() / 500)" class="relative h-6">
+  <div class="box hot absolute top-0 size-6 rounded-full" data-style:left="$x + '%'"></div>
+</div>
+`} />
+
+## Notes
+
+Browsers pause animation frames in background tabs and reduce them for hidden elements. Prefer `data-animate` or CSS for simple property tweens; use `on-raf` for canvases, physics and anything that needs the frame clock.
+
+## Register
+
+```ts
+import { onRaf } from 'sigmx/plugins'
+```
+
+<Cost name="onRaf" />

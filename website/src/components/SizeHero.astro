@@ -3,6 +3,9 @@
 // plugins on top of it; the other libraries, measured the same way, are grey.
 import compare from '../data/compare.json';
 import sizes from '../data/sizes.json';
+import Note from './home/Note.astro';
+import Section from './home/Section.astro';
+import { figure } from './home/ui';
 
 const kb = (n: number) => (n / 1024).toFixed(1);
 const bytes = (n: number) => n.toLocaleString('en-GB');
@@ -43,258 +46,104 @@ const datastarLine =
     : vsDatastar <= -2
       ? `${-vsDatastar}% larger than Datastar`
       : 'within 2% of Datastar';
----
-<section class="home-s not-content" id="size">
-  <div class="home-head">
-    <h2>Every kilobyte, counted.</h2>
-    <p class="lede">
-      Every size here is brotli-compressed the way a CDN serves it. The solid part of each sigmx bar is the core;
-      everything after it is plugins, and you only ship the ones you register. All {sizes.perPlugin.length} of them
-      together, including the Alpine and htmx extensions, come to {vsHtmx}% less than htmx alone and {datastarLine}.
-    </p>
-  </div>
 
-  <figure class="chart home-figure">
-    <div class="legend" aria-hidden="true">
-      <span><i class="core"></i>sigmx core</span>
-      <span><i class="plug"></i>sigmx plugins</span>
-      <span><i class="other"></i>other libraries, measured the same way</span>
+// Bar fills, shared by the legend and the plot.
+const fill = {
+  core: 'bg-accent',
+  plug: 'bg-[color-mix(in_srgb,var(--color-accent)_38%,var(--color-bg))]',
+  other: 'bg-line-strong',
+};
+const seg = 'h-[1.15rem] flex-none group-hover:brightness-112 max-[52rem]:h-[0.8rem]';
+const swatch = 'mr-2 inline-block size-3 rounded-[2px] align-[-0.08em]';
+const axis = 'absolute -top-[1.35rem] font-mono text-[0.68rem] leading-normal font-normal text-faint';
+---
+<Section id="size" title="Every kilobyte, counted.">
+  <Fragment slot="lede">
+    Every size here is brotli-compressed the way a CDN serves it. The solid part of each sigmx bar is the core;
+    everything after it is plugins, and you only ship the ones you register. All {sizes.perPlugin.length} of them
+    together, including the Alpine and htmx extensions, come to {vsHtmx}% less than htmx alone and {datastarLine}.
+  </Fragment>
+
+  <figure class:list={['[--label-w:15rem] max-[52rem]:[--label-w:0rem]', figure]}>
+    <div class="mb-6 flex flex-wrap gap-x-6 gap-y-[0.4rem] text-[0.8rem] text-muted" aria-hidden="true">
+      <span><i class:list={[swatch, fill.core]}></i>sigmx core</span>
+      <span><i class:list={[swatch, fill.plug]}></i>sigmx plugins</span>
+      <span><i class:list={[swatch, fill.other]}></i>other libraries, measured the same way</span>
     </div>
 
-    <div class="plot">
-      <div class="grid" aria-hidden="true">
-        {ticks.map((t) => <span style={`left:${pctOf(t)}`}><b>{t / 1024}</b></span>)}
-        <em>KB</em>
+    <div class="relative">
+      <!-- Recessive vertical gridlines, labelled once at the top. -->
+      <div
+        class="pointer-events-none absolute inset-y-0 right-22 left-[calc(var(--label-w)+1.5rem)] max-[52rem]:hidden"
+        aria-hidden="true"
+      >
+        {ticks.map((t, i) => (
+          <span class="absolute inset-y-0 border-l border-line" style={`left:${pctOf(t)}`}>
+            <b class:list={[axis, i > 0 && '-translate-x-1/2']}>{t / 1024}</b>
+          </span>
+        ))}
+        <em class:list={[axis, '-right-10 not-italic']}>KB</em>
       </div>
-      <table>
-        <caption class="sr">Bundle sizes, brotli-compressed, smallest first</caption>
-        <thead class="sr"><tr><th scope="col">Bundle</th><th scope="col">Size</th></tr></thead>
-        <tbody>
-          {rows.map((r, i) => (
-            <tr class:list={{ mine: r.mine, split: i > 0 && rows[i - 1].mine !== r.mine }}>
-              <th scope="row"><b>{r.name}</b><small>{r.sub}</small></th>
-              <td>
-                <span class="track">
-                  {r.mine ? (
-                    <>
-                      <i class="seg core" style={`width:${pctOf(Math.min(core, r.size))}`} />
-                      {r.size > core && <i class="seg plug" style={`width:${pctOf(r.size - core)}`} />}
-                    </>
-                  ) : (
-                    <i class="seg other" style={`width:${pctOf(r.size)}`} />
-                  )}
-                  <span class="val">
-                    <span class="kb">{kb(r.size)} KB</span>
-                    <span class="b">{bytes(r.size)} bytes{r.mine && r.size > core ? ` · core ${bytes(core)} + plugins ${bytes(r.size - core)}` : ''}</span>
+      <table class="block w-full border-collapse">
+        <caption class="sr-only">Bundle sizes, brotli-compressed, smallest first</caption>
+        <thead class="sr-only"><tr><th scope="col">Bundle</th><th scope="col">Size</th></tr></thead>
+        <tbody class="grid">
+          {rows.map((r, i) => {
+            const plugins = r.mine && r.size > core;
+            return (
+              <tr
+                class:list={[
+                  'group grid grid-cols-[var(--label-w)_minmax(0,1fr)] items-center gap-6 py-[0.55rem] max-[52rem]:grid-cols-1 max-[52rem]:gap-[0.45rem]',
+                  i > 0 && rows[i - 1].mine !== r.mine && 'mt-[0.9rem] border-t border-dashed border-line-strong pt-[1.45rem]',
+                ]}
+              >
+                <th scope="row" class="grid text-left leading-[1.25] font-normal">
+                  <b
+                    class:list={[
+                      'text-[0.92rem]',
+                      r.mine ? 'font-bold text-bright' : 'font-medium text-soft group-hover:text-bright',
+                    ]}>{r.name}</b
+                  >
+                  <small class="overflow-hidden text-[0.74rem] text-ellipsis whitespace-nowrap text-muted">{r.sub}</small>
+                </th>
+                <td class="text-left">
+                  <span class="relative mr-22 flex items-center gap-[2px]">
+                    {r.mine ? (
+                      <>
+                        <i
+                          class:list={[seg, fill.core, 'rounded-l-[2px]', !plugins && 'rounded-r-[4px]']}
+                          style={`width:${pctOf(Math.min(core, r.size))}`}
+                        />
+                        {plugins && (
+                          <i class:list={[seg, fill.plug, 'rounded-r-[4px]']} style={`width:${pctOf(r.size - core)}`} />
+                        )}
+                      </>
+                    ) : (
+                      <i class:list={[seg, fill.other, 'rounded-l-[2px] rounded-r-[4px]']} style={`width:${pctOf(r.size)}`} />
+                    )}
+                    <span class="relative ml-[0.6rem] whitespace-nowrap">
+                      <span
+                        class:list={[
+                          'font-mono text-[0.82rem] leading-normal tabular-nums group-hover:hidden',
+                          r.mine ? 'font-semibold text-bright' : 'text-soft',
+                        ]}>{kb(r.size)} KB</span
+                      >
+                      <span class="hidden font-mono text-[0.74rem] leading-normal text-soft group-hover:inline"
+                        >{bytes(r.size)} bytes{plugins ? ` · core ${bytes(core)} + plugins ${bytes(r.size - core)}` : ''}</span
+                      >
+                    </span>
                   </span>
-                </span>
-              </td>
-            </tr>
-          ))}
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
   </figure>
 
-  <p class="home-note">
+  <Note>
     Measured {compare.measuredAt}: {compare.libraries.map((l: any) => `${l.name} ${l.version} (${l.note})`).join(', ')},
-    with <code>npm run size</code> and <code>npm run compare</code> at brotli quality 11. Per-plugin figures and every preset are in <a class="home-link" href="/tooling/bundle-sizes/">bundle sizes</a>.
-  </p>
-</section>
-
-<style>
-  .chart {
-    --label-w: 15rem;
-    margin-inline: 0;
-  }
-  .sr {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem 1.5rem;
-    margin-bottom: 1.5rem;
-    color: var(--sl-color-gray-3);
-    font-size: 0.8rem;
-  }
-  .legend i {
-    display: inline-block;
-    width: 0.75rem;
-    height: 0.75rem;
-    margin-right: 0.5rem;
-    border-radius: 2px;
-    vertical-align: -0.08em;
-  }
-
-  /* bar fills, shared by the legend and the plot */
-  .core {
-    background: var(--sl-color-accent);
-  }
-  .plug {
-    background: color-mix(in srgb, var(--sl-color-accent) 38%, var(--sl-color-bg));
-  }
-  .other {
-    background: var(--sl-color-gray-5);
-  }
-
-  .plot {
-    position: relative;
-  }
-  /* recessive vertical gridlines, labelled once at the top */
-  .grid {
-    position: absolute;
-    inset: 0 5.5rem 0 calc(var(--label-w) + 1.5rem);
-    pointer-events: none;
-  }
-  .grid span {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    border-left: 1px solid var(--home-line);
-  }
-  .grid b {
-    position: absolute;
-    top: -1.35rem;
-    color: var(--sl-color-gray-4);
-    font: 400 0.68rem var(--sl-font-mono);
-    translate: -50% 0;
-  }
-  .grid span:first-child b {
-    translate: 0 0;
-  }
-  .grid em {
-    position: absolute;
-    top: -1.35rem;
-    right: -2.5rem;
-    color: var(--sl-color-gray-4);
-    font: normal 0.68rem var(--sl-font-mono);
-  }
-
-  table {
-    display: block;
-    width: 100%;
-    margin: 0;
-    border: 0;
-    border-collapse: collapse;
-  }
-  tbody {
-    display: grid;
-  }
-  tr {
-    display: grid;
-    grid-template-columns: var(--label-w) minmax(0, 1fr);
-    gap: 1.5rem;
-    align-items: center;
-    padding: 0.55rem 0;
-    border: 0;
-    background: transparent !important;
-  }
-  tr.split {
-    margin-top: 0.9rem;
-    padding-top: 1.45rem;
-    border-top: 1px dashed var(--home-line-strong);
-  }
-  th,
-  td {
-    padding: 0;
-    border: 0;
-    background: transparent;
-    text-align: left;
-  }
-  th {
-    display: grid;
-    font-weight: 400;
-    line-height: 1.25;
-  }
-  th b {
-    color: var(--sl-color-gray-2);
-    font-size: 0.92rem;
-    font-weight: 500;
-  }
-  tr.mine th b {
-    color: var(--sl-color-white);
-    font-weight: 700;
-  }
-  th small {
-    overflow: hidden;
-    color: var(--sl-color-gray-3);
-    font-size: 0.74rem;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .track {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 2px;
-    margin-right: 5.5rem;
-  }
-  .seg {
-    height: 1.15rem;
-    flex: 0 0 auto;
-  }
-  .seg:first-child {
-    border-radius: 2px 0 0 2px;
-  }
-  .seg:last-of-type {
-    border-radius: 0 4px 4px 0;
-  }
-  .seg:only-of-type {
-    border-radius: 2px 4px 4px 2px;
-  }
-  .val {
-    position: relative;
-    margin-left: 0.6rem;
-    white-space: nowrap;
-  }
-  .kb {
-    color: var(--sl-color-gray-2);
-    font: 0.82rem var(--sl-font-mono);
-    font-variant-numeric: tabular-nums;
-  }
-  tr.mine .kb {
-    color: var(--sl-color-white);
-    font-weight: 600;
-  }
-  .b {
-    display: none;
-    color: var(--sl-color-gray-2);
-    font: 0.74rem var(--sl-font-mono);
-  }
-  tr:hover .kb {
-    display: none;
-  }
-  tr:hover .b {
-    display: inline;
-  }
-  tr:hover .seg {
-    filter: brightness(1.12);
-  }
-  tr:hover th b {
-    color: var(--sl-color-white);
-  }
-
-  @media (max-width: 52rem) {
-    .chart {
-      --label-w: 0rem;
-    }
-    .grid {
-      display: none;
-    }
-    tr {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 0.45rem;
-    }
-    .seg {
-      height: 0.8rem;
-    }
-  }
-</style>
+    with <code>npm run size</code> and <code>npm run compare</code> at brotli quality 11. Per-plugin figures and every preset are in <a href="/docs/tooling/bundle-sizes/">bundle sizes</a>.
+  </Note>
+</Section>

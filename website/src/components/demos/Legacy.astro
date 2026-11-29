@@ -1,10 +1,5 @@
-<div class="ex legacy" data-signals="{ legacy: 'not yet' }">
-  <div><b>Datastar-style endpoint</b><small class="muted">emits <code>datastar-patch-signals</code>; accepted through <code>eventPrefix</code></small></div>
+<div class="ex not-prose flex flex-wrap items-center gap-4 bg-bg px-4 py-[.9rem]" data-signals="{ legacy: 'not yet' }">
+  <div class="flex-1"><b class="block">Datastar-style endpoint</b><small class="muted block text-[.78rem]">emits <code>datastar-patch-signals</code>; accepted through <code>eventPrefix</code></small></div>
   <button class="btn ghost" data-on:click="@get('/api/legacy')">Call it</button>
   <span class="chip" data-class:good="$legacy === 'accepted'" data-text="$legacy"></span>
 </div>
-<style is:global>
-  .legacy { padding: .9rem 1rem; display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; background: var(--ex-surface); }
-  .legacy b { display: block; } .legacy small { font-size: .78rem; display: block; }
-  .legacy > div { flex: 1; }
-</style>

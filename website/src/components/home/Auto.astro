@@ -4,6 +4,9 @@
 // per-plugin bytes are the measured ones, and the total is the measured bundle for exactly this set.
 import { selectPlugins } from 'sigmx/scan';
 import sizes from '../../data/sizes.json';
+import Note from './Note.astro';
+import Section from './Section.astro';
+import { figure } from './ui';
 
 const sample = `<form data-signals="{ open: false, sent: false }"
       data-on:submit__prevent="@post('/subscribe')">
@@ -83,6 +86,18 @@ const report: Row[] = [
 ];
 const beat = (i: number) => `${(0.25 + i * 0.2).toFixed(2)}s`;
 const delayOf = new Map(report.flatMap((r, i) => ('p' in r ? [[r.p, beat(i)] as const] : [])));
+// The script adds .armed (hide the report), .play (print it) and .pointing to the figure, and .hot to the pointed
+// plugin's mark and report line.
+const markCls =
+  '-mx-[0.15em] rounded-[3px] bg-transparent px-[0.15em] py-[0.05em] text-ink transition-[background-color,color,opacity] duration-160 ease-[ease] in-[.play]:animate-find in-[.play]:[animation-delay:var(--t)] in-[.pointing]:[&:not(.hot)]:opacity-35 [&.hot]:bg-accent [&.hot]:text-on-accent motion-reduce:text-accent motion-reduce:in-[.play]:animate-none';
+const row =
+  'm-0 gap-[0.9rem] whitespace-nowrap in-[.play]:animate-print in-[.play]:[animation-delay:var(--t)] in-[.armed:not(.play)]:invisible motion-reduce:in-[.play]:animate-none motion-reduce:in-[.armed:not(.play)]:visible';
+const line = `${row} flex min-h-[1.95em]`;
+const tag = 'flex-[0_0_3.25rem] text-[#6f756b]';
+const pane = 'min-w-0 overflow-hidden rounded-[0.8rem] border border-line bg-panel text-soft';
+const bar =
+  'm-0 flex min-h-10 items-center gap-[0.9rem] border-b border-[#222722] bg-panel-bar px-4 font-mono text-[0.68rem] leading-normal text-muted';
+const dot = 'size-2 rounded-full bg-line-strong';
 const marked = lines
   .map((l, i) => {
     let html = escapeHtml(l);
@@ -92,57 +107,75 @@ const marked = lines
         p.type === 'action'
           ? new RegExp(`${rx(`@${p.name}`)}(?=\\()`, 'g')
           : new RegExp(`${rx(`data-${p.name}`)}(?=[\\s=:_>"'/]|$)`, 'g');
-      html = html.replace(re, (m) => `<mark data-p="${p.export}" style="--t:${delayOf.get(p.export)}">${m}</mark>`);
+      html = html.replace(
+        re,
+        (m) => `<mark class="${markCls}" data-p="${p.export}" style="--t:${delayOf.get(p.export)}">${m}</mark>`,
+      );
     }
-    return `<span class="ln"><i>${i + 1}</i>${html}</span>`;
+    return `<span class="block whitespace-pre"><i class="mr-4 inline-block w-7 text-right text-[#454b45] not-italic">${i + 1}</i>${html}</span>`;
   })
   .join('');
 ---
-<section class="home-s not-content" id="auto">
-  <div class="home-head">
-    <h2>You write the markup. The scanner writes the bundle.</h2>
-    <p class="lede">
-      Auto mode reads your source the way a CSS framework scans for class names. Every attribute and action it finds
-      drops its plugin into the bundle, along with the plugins that one needs; the other
-      {sizes.perPlugin.length - sel.plugins.length} never leave the bundler. Nothing to maintain, nothing to forget,
-      nothing shipped by accident.
-    </p>
-  </div>
+<Section id="auto" title="You write the markup. The scanner writes the bundle.">
+  <Fragment slot="lede">
+    Auto mode reads your source the way a CSS framework scans for class names. Every attribute and action it finds
+    drops its plugin into the bundle, along with the plugins that one needs; the other
+    {sizes.perPlugin.length - sel.plugins.length} never leave the bundler. Nothing to maintain, nothing to forget,
+    nothing shipped by accident.
+  </Fragment>
 
-  <div class="run home-figure">
-    <div class="pane src">
-      <p class="bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>src/pages/subscribe.html</p>
-      <pre><code set:html={marked} /></pre>
+  <div class:list={['run grid grid-cols-2 items-stretch gap-4 max-[60rem]:grid-cols-1', figure]}>
+    <div class={pane}>
+      <p class={bar}><span class="flex gap-[0.35rem]" aria-hidden="true"><i class={dot}></i><i class={dot}></i><i class={dot}></i></span>src/pages/subscribe.html</p>
+      <pre class="m-0 overflow-x-auto bg-transparent pt-[1.1rem] pr-5 pb-5 pl-2 font-mono text-[0.74rem] leading-[1.95] text-muted"><code class="block" set:html={marked} /></pre>
     </div>
 
-    <div class="pane term" role="log" aria-label="Build output">
-      <p class="bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>terminal</p>
-      <div class="out">
+    <div class:list={['term', pane]} role="log" aria-label="Build output">
+      <p class={bar}><span class="flex gap-[0.35rem]" aria-hidden="true"><i class={dot}></i><i class={dot}></i><i class={dot}></i></span>terminal</p>
+      <div class="px-5 pt-[1.1rem] pb-[1.3rem] font-mono text-[0.74rem] leading-[1.95] max-[30rem]:text-[0.68rem]">
         {report.map((r, i) => {
           const t = `--t:${beat(i)}`;
-          if (r.kind === 'cmd') return <p class="row cmd" style={t}><b>$</b> sigmx build --auto</p>;
-          if (r.kind === 'read') return <p class="row read" style={t}>{r.text}</p>;
-          if (r.kind === 'gap') return <p class="row gap" style={t} aria-hidden="true"></p>;
+          if (r.kind === 'cmd')
+            return (
+              <p class:list={[line, 'text-ink']} style={t}>
+                <b class="font-medium text-accent">$</b> sigmx build --auto
+              </p>
+            );
+          if (r.kind === 'read') return <p class:list={[line, 'text-[#6f756b]']} style={t}>{r.text}</p>;
+          if (r.kind === 'gap') return <p class:list={[row, 'flex min-h-[0.9em]']} style={t} aria-hidden="true"></p>;
           if (r.kind === 'skip')
             return (
-              <p class="row skip" style={t}>
-                <span class="tag">skip</span>
-                <span>{skipped.length} plugins: {skipped.slice(0, 4).join(', ')} and {skipped.length - 4} more</span>
+              <p class:list={[line, 'text-[#6f756b]']} style={t}>
+                <span class={tag}>skip</span>
+                <span class="overflow-hidden text-ellipsis">
+                  {skipped.length} plugins: {skipped.slice(0, 4).join(', ')} and {skipped.length - 4} more
+                </span>
               </p>
             );
           if (r.kind === 'done')
             return (
-              <p class="row done" style={t}>
-                <span class="tag">done</span>
-                <span>dist/app.js <b>{kb(bundle.brotli)} KB</b> brotli, {found.length} plugins</span>
+              <p class={line} style={t}>
+                <span class:list={[tag, 'text-accent']}>done</span>
+                <span>dist/app.js <b class="rounded-[3px] bg-accent px-[0.4em] py-[0.1em] font-semibold text-on-accent">{kb(bundle.brotli)} KB</b> brotli, {found.length} plugins</span>
               </p>
             );
           return (
-            <p class:list={['row', 'plugin', r.kind]} style={t} data-p={r.p}>
-              <span class="tag">{r.kind === 'found' ? 'found' : 'needs'}</span>
-              <span class="name">{r.name}</span>
-              <span class="where">{r.where}</span>
-              <span class="bytes">{r.bytes}</span>
+            <p
+              class:list={[
+                row,
+                '-mx-2 grid min-h-[1.95em] cursor-default grid-cols-[3.25rem_minmax(0,1fr)_5.5rem_4.75rem] rounded-[4px] px-2 transition-[background-color,opacity] duration-160 ease-[ease] in-[.pointing]:[&:not(.hot)]:opacity-35 max-[30rem]:grid-cols-[3rem_minmax(0,1fr)_4.5rem] [&.hot]:bg-[#1d2318]',
+              ]}
+              style={t}
+              data-p={r.p}
+            >
+              <span class:list={[tag, r.kind === 'found' ? 'text-accent' : 'text-[#a7b56d]']}>
+                {r.kind === 'found' ? 'found' : 'needs'}
+              </span>
+              <span class:list={['overflow-hidden text-ellipsis', r.kind === 'found' ? 'text-ink' : 'text-[#b9bdb0]']}>
+                {r.name}
+              </span>
+              <span class="text-[#6f756b] max-[30rem]:hidden">{r.where}</span>
+              <span class="text-right text-[#a7ad9c] tabular-nums">{r.bytes}</span>
             </p>
           );
         })}
@@ -150,13 +183,13 @@ const marked = lines
     </div>
   </div>
 
-  <p class="home-note">
+  <Note>
     Sizes per line are each plugin measured on its own; together they compress to the total at the end. The same
     scanner runs as a CLI for any build, a Vite plugin for any framework, an Astro integration, and inside the Rust crate
     for projects without Node. Turn on precompilation as well and every expression becomes a real function in a table, so
-    the runtime compiler leaves the bundle and a strict Content-Security-Policy needs no exceptions. <a class="home-link" href="/tooling/auto-mode/">How auto mode works</a>.
-  </p>
-</section>
+    the runtime compiler leaves the bundle and a strict Content-Security-Policy needs no exceptions. <a href="/docs/tooling/auto-mode/">How auto mode works</a>.
+  </Note>
+</Section>
 
 <script>
   // Prints once when the terminal scrolls into view; pointing at a report line lights its attribute.
@@ -185,227 +218,3 @@ const marked = lines
     }
   }
 </script>
-
-<style>
-  .run {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 1rem;
-    align-items: stretch;
-  }
-  /* Both panes are always dark, like the editor in the hero. */
-  .pane {
-    min-width: 0;
-    overflow: hidden;
-    border: 1px solid #2c312c;
-    border-radius: 0.8rem;
-    background: #0f1210;
-    color: #c9cdbf;
-  }
-  .bar {
-    display: flex;
-    align-items: center;
-    gap: 0.9rem;
-    margin: 0;
-    padding: 0 1rem;
-    min-height: 2.5rem;
-    border-bottom: 1px solid #222722;
-    background: #141815;
-    color: #8f958a;
-    font: 0.68rem var(--sl-font-mono);
-  }
-  .dots {
-    display: flex;
-    gap: 0.35rem;
-  }
-  .dots i {
-    width: 0.5rem;
-    height: 0.5rem;
-    border-radius: 50%;
-    background: #363c36;
-  }
-
-  /* ---------- the markup ---------- */
-  .src pre {
-    margin: 0;
-    padding: 1.1rem 1.25rem 1.25rem 0.5rem;
-    overflow-x: auto;
-    background: transparent;
-    color: #8f958a;
-    font: 0.74rem/1.95 var(--sl-font-mono);
-  }
-  .src pre code {
-    display: block;
-  }
-  .src :global(.ln) {
-    display: block;
-    white-space: pre;
-  }
-  .src :global(.ln i) {
-    display: inline-block;
-    width: 1.75rem;
-    margin-right: 1rem;
-    color: #454b45;
-    font-style: normal;
-    text-align: right;
-  }
-  .src :global(mark) {
-    margin: 0 -0.15em;
-    padding: 0.05em 0.15em;
-    border-radius: 3px;
-    background: transparent;
-    color: #e4e7da;
-    transition: background 160ms ease, color 160ms ease, opacity 160ms ease;
-  }
-  .play .src :global(mark) {
-    animation: find 0.7s ease-out both;
-    animation-delay: var(--t);
-  }
-  @keyframes find {
-    from {
-      color: #e4e7da;
-    }
-    30% {
-      background: #d7ff00;
-      color: #13160a;
-    }
-    to {
-      background: transparent;
-      color: #d7ff00;
-    }
-  }
-  .src :global(mark.hot) {
-    background: #d7ff00;
-    color: #13160a;
-  }
-
-  /* ---------- the terminal ---------- */
-  .out {
-    padding: 1.1rem 1.25rem 1.3rem;
-    font: 0.74rem/1.95 var(--sl-font-mono);
-  }
-  .row {
-    display: flex;
-    gap: 0.9rem;
-    min-height: 1.95em;
-    margin: 0;
-    white-space: nowrap;
-  }
-  .play .row {
-    animation: print 0.18s steps(1, end) both;
-    animation-delay: var(--t);
-  }
-  .armed:not(.play) .row {
-    visibility: hidden;
-  }
-  @keyframes print {
-    from {
-      visibility: hidden;
-    }
-    to {
-      visibility: visible;
-    }
-  }
-  .gap {
-    min-height: 0.9em;
-  }
-  .cmd {
-    color: #e4e7da;
-  }
-  .cmd b {
-    color: #d7ff00;
-    font-weight: 500;
-  }
-  .read {
-    color: #6f756b;
-  }
-  .tag {
-    flex: 0 0 3.25rem;
-    color: #6f756b;
-  }
-  .plugin {
-    display: grid;
-    grid-template-columns: 3.25rem minmax(0, 1fr) 5.5rem 4.75rem;
-    gap: 0.9rem;
-    margin: 0 -0.5rem;
-    padding: 0 0.5rem;
-    border-radius: 4px;
-    cursor: default;
-    transition: background 160ms ease, opacity 160ms ease;
-  }
-  .found .tag {
-    color: #d7ff00;
-  }
-  .needs .tag {
-    color: #a7b56d;
-  }
-  .name {
-    overflow: hidden;
-    color: #e4e7da;
-    text-overflow: ellipsis;
-  }
-  .needs .name {
-    color: #b9bdb0;
-  }
-  .where {
-    color: #6f756b;
-  }
-  .bytes {
-    color: #a7ad9c;
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-  }
-  .skip {
-    color: #6f756b;
-  }
-  .skip span:last-child {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .done .tag {
-    color: #d7ff00;
-  }
-  .done b {
-    color: #13160a;
-    background: #d7ff00;
-    padding: 0.1em 0.4em;
-    border-radius: 3px;
-    font-weight: 600;
-  }
-  .plugin.hot {
-    background: #1d2318;
-  }
-  .pointing .plugin:not(.hot),
-  .pointing .src :global(mark:not(.hot)) {
-    opacity: 0.35;
-  }
-
-  @media (max-width: 60rem) {
-    .run {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
-  @media (max-width: 30rem) {
-    .plugin {
-      grid-template-columns: 3rem minmax(0, 1fr) 4.5rem;
-    }
-    .where {
-      display: none;
-    }
-    .out {
-      font-size: 0.68rem;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .play .row,
-    .play .src :global(mark) {
-      animation: none;
-    }
-    .armed:not(.play) .row {
-      visibility: visible;
-    }
-    .src :global(mark) {
-      color: #d7ff00;
-    }
-  }
-</style>

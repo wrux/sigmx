@@ -1,0 +1,14 @@
+---
+// The agent's avatar: the sigmx mark on a dark disc. Used in the chat header and on every reply,
+// including the ones the server renders.
+import { MARK_PATH, MARK_VIEWBOX } from '../../home/mark';
+
+interface Props {
+  /** Diameter, as a Tailwind size class. */
+  size?: string;
+}
+const { size = 'size-7' } = Astro.props;
+---
+<span class:list={['grid flex-none place-items-center rounded-full bg-bg ring-1 ring-accent/35', size]} aria-hidden="true">
+  <svg class="w-[55%] fill-accent" viewBox={MARK_VIEWBOX}><path d={MARK_PATH} /></svg>
+</span>

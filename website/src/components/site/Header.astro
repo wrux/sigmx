@@ -1,0 +1,70 @@
+---
+// The site header: brand, one tab per section, search and GitHub. Below lg the section tabs and the
+// sidebar move into the menu dialog (MobileNav), opened by the menu button.
+import Logo from '../../assets/logo-dark.svg';
+import { getNav } from '../../lib/nav';
+import Icon from './Icon.astro';
+
+interface Props {
+  section?: string;
+}
+const { section } = Astro.props;
+const nav = await getNav();
+---
+<header class="sticky top-0 z-30 h-header border-b border-line bg-panel/85 backdrop-blur-md">
+  <div class="mx-auto flex h-full max-w-[96rem] items-center gap-6 px-4 sm:px-6">
+    <a href="/" class="shrink-0 rounded-md" aria-label="sigmx home">
+      <Logo class="h-7 w-auto" aria-hidden="true" />
+    </a>
+
+    <nav aria-label="Sections" class="hidden h-full lg:block">
+      <ul class="flex h-full items-stretch gap-1">
+        {
+          nav.map(({ section: s, href }) => (
+            <li class="flex">
+              <a
+                href={href}
+                aria-current={s.id === section ? 'true' : undefined}
+                class="relative flex items-center px-3 text-sm font-medium text-muted transition-colors hover:text-bright aria-[current]:text-bright after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:rounded-full after:bg-accent after:opacity-0 aria-[current]:after:opacity-100"
+              >
+                {s.label}
+                {s.id === 'ui' && (
+                  <span class="ml-1.5 rounded-full bg-accent-low px-1.5 py-px font-mono text-[0.6rem] tracking-wider text-accent uppercase">
+                    new
+                  </span>
+                )}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div class="ml-auto flex items-center gap-2">
+      <button
+        type="button"
+        data-dialog-open="search"
+        class="group flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-line bg-bg/60 pr-1.5 pl-3 text-sm text-muted transition-colors hover:border-line-strong hover:text-soft sm:w-56"
+      >
+        <Icon name="search" class="size-4" />
+        <span class="max-sm:sr-only">Search</span>
+        <kbd class="ml-auto hidden rounded border border-line px-1.5 py-0.5 font-mono text-[0.68rem] text-faint sm:block">⌘K</kbd>
+      </button>
+      <a
+        href="https://github.com/wrux/sigmx"
+        class="grid size-9 place-items-center rounded-lg text-muted transition-colors hover:bg-raised hover:text-bright"
+        aria-label="sigmx on GitHub"
+      >
+        <Icon name="github" class="size-5" />
+      </a>
+      <button
+        type="button"
+        data-dialog-open="menu"
+        class="grid size-9 cursor-pointer place-items-center rounded-lg text-muted transition-colors hover:bg-raised hover:text-bright lg:hidden"
+        aria-label="Menu"
+      >
+        <Icon name="menu" class="size-5" />
+      </button>
+    </div>
+  </div>
+</header>

@@ -1,0 +1,51 @@
+{#
+  A confirmation dialog: a button that opens a modal asking before something destructive happens.
+
+  {% include 'components/dialog.html.twig' with {
+    id: 'delete-project',
+    title: 'Delete this project?',
+    message: 'Its pages and history go with it. This cannot be undone.',
+    action: "@delete('/projects/7')",
+  } %}
+#}
+{% set trigger = trigger|default('Delete') %}
+{% set confirm = confirm|default('Delete') %}
+
+<button
+  type="button"
+  data-dialog-open="{{ id }}"
+  class="rounded-lg border border-bad/40 bg-bad/10 px-4 py-2 text-sm font-semibold text-bad hover:bg-bad/20"
+>
+  {{ trigger }}
+</button>
+
+<dialog
+  id="{{ id }}"
+  data-dialog
+  aria-labelledby="{{ id }}-title"
+  aria-describedby="{{ id }}-message"
+  class="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-2xl border border-line-strong bg-panel p-0 text-ink opacity-0 shadow-card transition-[opacity,scale,display,overlay] transition-discrete duration-200 open:opacity-100 starting:open:scale-95 starting:open:opacity-0 backdrop:bg-black/60 backdrop:backdrop-blur-sm"
+>
+  <div class="flex gap-4 p-6">
+    <span class="grid size-10 shrink-0 place-items-center rounded-full bg-bad/15 text-bad" aria-hidden="true">
+      <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+    </span>
+    <div>
+      <h2 id="{{ id }}-title" class="text-lg font-bold text-bright">{{ title }}</h2>
+      <p id="{{ id }}-message" class="mt-1.5 text-sm leading-relaxed text-muted">{{ message }}</p>
+    </div>
+  </div>
+  <footer class="flex justify-end gap-2 border-t border-line bg-bg/40 px-6 py-4">
+    <button type="button" data-dialog-close autofocus class="rounded-lg border border-line px-4 py-2 text-sm font-medium text-soft hover:bg-raised">
+      Cancel
+    </button>
+    <button
+      type="button"
+      data-dialog-close
+      {% if action is defined %}data-on:click="{{ action }}"{% endif %}
+      class="rounded-lg bg-bad px-4 py-2 text-sm font-semibold text-white hover:bg-bad/85"
+    >
+      {{ confirm }}
+    </button>
+  </footer>
+</dialog>

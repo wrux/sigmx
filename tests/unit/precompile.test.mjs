@@ -53,3 +53,35 @@ test('extractExpressions + generateTable + precompiled round trip', async () => 
     'data-bind:firstName: attribute names are lowercased by HTML; write the key in kebab-case',
   ]);
 });
+
+test('splitExpressionTables: each page gets its own expressions plus the ones no page shows', async (t) => {
+  const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { splitExpressionTables } = await import('../../dist/vite.js');
+  const root = mkdtempSync(join(tmpdir(), 'sigmx-pages-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, 'src'));
+  // Source: one expression shared with a page, and one that only the server sends later.
+  writeFileSync(join(root, 'src', 'Row.astro'), `<li data-text="$a"></li><li data-on:click="@post('/later')"></li>`);
+  const pages = [
+    { file: 'a.html', html: `<b data-text="$a"></b><i data-show="$onlyA &amp;&amp; $x"></i>` },
+    { file: 'b.html', html: `<b data-text="$b"></b>` },
+    { file: 'c.html', html: `<b data-text="$b"></b>` },
+  ];
+  const split = splitExpressionTables(pages, { root, dir: false });
+  const tableOf = async (file) => {
+    const url = `data:text/javascript,${encodeURIComponent(split.modules.get(split.pages.get(file)))}`;
+    return Object.keys((await import(url)).table).sort();
+  };
+  assert.equal(split.shared, 1, 'only the server-sent expression is on no page');
+  assert.deepEqual(
+    await tableOf('a.html'),
+    ['$a', '$onlyA && $x', "@post('/later')"],
+    'entities decoded, shared one added',
+  );
+  assert.deepEqual(await tableOf('b.html'), ['$b', "@post('/later')"], "no other page's expressions");
+  assert.equal(split.pages.get('b.html'), split.pages.get('c.html'), 'pages with the same set share one module');
+  assert.equal(split.modules.size, 2);
+  assert.match(split.pages.get('a.html'), /^sigmx-expressions\.[\w-]{10}\.js$/);
+});

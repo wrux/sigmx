@@ -11,7 +11,7 @@ export const GET: APIRoute = async () => {
   const container = await AstroContainer.create();
   return sseStream(async (s) => {
     s.patchSignals({ running: true, progress: 0 });
-    s.patchElements('<ul id="job-log"></ul>');
+    s.patchElements('<ul id="job-log" class="m-0 grid list-none gap-[.3rem] p-0 font-mono text-[.8rem]"></ul>');
     for (const [i, step] of steps.entries()) {
       await sleep(400);
       s.patchSignals({ progress: Math.round(((i + 1) / steps.length) * 100) });
