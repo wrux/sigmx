@@ -82,7 +82,7 @@ export const sections: Section[] = [
     groups: [
       { label: '', dir: 'registry' },
       {
-        label: 'Plugins',
+        label: 'Catalog',
         dir: 'registry',
         categories: ['Overlays', 'Navigation', 'Accessibility', 'Server events', 'Analytics'],
       },

@@ -1,5 +1,5 @@
 ---
-// One section's navigation. The section's name and blurb head it, its overview link sits above the
+// One section's navigation (the header tab already names the section). Its overview link sits above the
 // groups, and groups with categories get small sub-headings. Long sections get a filter box: it is
 // a sigmx signal (`_navq`, browser-only by its leading underscore) that hides links that do not
 // match and opens every group while it has text.
@@ -30,11 +30,6 @@ const show = filterable ? '!$_navq || el.dataset.k.includes($_navq.trim().toLowe
   data-sidebar
   data-signals={filterable ? "{ _navq: '' }" : undefined}
 >
-  <div class="mb-5 px-2">
-    <p class="font-semibold text-bright">{nav.section.label}</p>
-    <p class="mt-0.5 text-[0.8rem] leading-snug text-faint">{nav.section.blurb}</p>
-  </div>
-
   {
     filterable && (
       <label class="relative mb-5 block px-1">

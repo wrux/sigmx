@@ -37,8 +37,8 @@ const exportName = (() => {
 })();
 const size = kind ? sizes.perPlugin.find((p) => p.export === exportName) : undefined;
 
+// The header tab already names the section, so the trail starts at the group; an overview page has none.
 const crumbs = [
-  { label: nav.section.label, href: nav.href },
   ...(group ? [{ label: group.label, href: group.links[0]?.href }] : []),
   ...(category ? [{ label: category }] : []),
 ];
@@ -56,7 +56,7 @@ const crumbs = [
       <main id="main" class:list={['w-full min-w-0', wide ? 'max-w-[88rem]' : 'max-w-prose']}>
         <article data-pagefind-body>
           <header class="mb-10">
-            <nav aria-label="Breadcrumb" class="mb-4" data-pagefind-ignore>
+            <nav aria-label="Breadcrumb" class:list={['mb-4', !crumbs.length && 'hidden']} data-pagefind-ignore>
               <ol class="flex flex-wrap items-center gap-1.5 font-mono text-[0.7rem] tracking-[0.14em] uppercase">
                 {crumbs.map((c, i) => (
                   <li class="flex items-center gap-1.5">
