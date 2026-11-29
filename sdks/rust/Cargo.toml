@@ -1,6 +1,6 @@
 [package]
 name = "sigmx"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 rust-version = "1.80"
 description = "Rust SDK for sigmx: read signals from a request, answer with HTML, JSON or a stream of patches, and ship the client from a Rust-only build. Works on native servers and Cloudflare Workers (wasm32)."

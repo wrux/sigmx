@@ -4,7 +4,7 @@ The Rust SDK for [sigmx](https://github.com/wrux/sigmx): read the signals a requ
 
 ```toml
 [dependencies]
-sigmx = { version = "0.2", features = ["axum"] }
+sigmx = { version = "0.3", features = ["axum"] }
 ```
 
 ```rust

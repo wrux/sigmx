@@ -23,13 +23,13 @@ cd ../rust
 # bump version in Cargo.toml to match; the tests assert the crate and the embedded client agree
 cargo test --all-features && cargo publish --dry-run --allow-dirty
 cargo publish --allow-dirty     # client/ is generated and untracked, which cargo otherwise counts as dirty
-git tag sigmx-rs-v0.2.0
+git tag sigmx-rs-v0.3.0
 
 # 5. push commits and tags
 git push --follow-tags
 ```
 
-All three packages are published (`sigmx`, `@sigmx/astro`, `@sigmx/hono`). When the versions were already bumped by hand in the release commit (as for 0.2.0), skip `npm version` and tag instead: `git tag v0.2.0 && git push --follow-tags`. The SDKs import `sigmx/server`, so whenever the core gains or changes a server export, release it first and raise the SDKs' `peerDependencies.sigmx` to that version before publishing them. `@sigmx/hono` 0.1.0 was published against the wrong range; after 0.1.1 run `npm deprecate @sigmx/hono@0.1.0 "needs sigmx >= 0.1.1"`.
+All three packages are published (`sigmx`, `@sigmx/astro`, `@sigmx/hono`). When the versions were already bumped by hand in the release commit (as for 0.2.0 and 0.3.0), skip `npm version` and tag instead: `git tag v0.3.0 && git push --follow-tags`. The SDKs import `sigmx/server`, so whenever the core gains or changes a server export, release it first and raise the SDKs' `peerDependencies.sigmx` to that version before publishing them. `@sigmx/hono` 0.1.0 was published against the wrong range; after 0.1.1 run `npm deprecate @sigmx/hono@0.1.0 "needs sigmx >= 0.1.1"`.
 
 After a release that the examples depend on, run `npm install` in `examples/hono` and `examples/express` so their lockfiles pick up the published version.
 
