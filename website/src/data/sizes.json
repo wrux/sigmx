@@ -47,13 +47,13 @@
       "name": "everything (standalone build)",
       "raw": 28567,
       "gzip": 12249,
-      "brotli": 11206
+      "brotli": 11215
     },
     {
       "name": "everything, shipped dist/sigmx.standalone.js (esbuild + terser)",
       "raw": 28001,
-      "gzip": 11582,
-      "brotli": 10558
+      "gzip": 11577,
+      "brotli": 10536
     }
   ],
   "perPlugin": [

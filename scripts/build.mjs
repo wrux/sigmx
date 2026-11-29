@@ -50,7 +50,7 @@ const { brotliCompressSync, constants } = await import('node:zlib');
 // Terser names variables by how often each letter appears, which suits gzip. The alphabet below was
 // found by searching for the order brotli compresses best on this bundle; the build tries both and
 // ships the smaller, so a later change to the code can never make the tuned order a loss.
-const ALPHABET = 'etlisnrovmbhxjVpdkcwafUXgyKHTzOPLRCAMIBDFGqJSQEuNWYZ_$0123456789';
+const ALPHABET = 'eslintrokmbQxjgMdvcwafUXuyVHTzOPLRCApIBDFGqJShEKNWYZ_$0123456789';
 const names = () => {
   const first = ALPHABET.replace(/\d/g, '');
   const list = [];
