@@ -4,14 +4,15 @@
   "type": "module",
   "packageManager": "pnpm@10.14.0",
   "scripts": {
-    "predev": "node scripts/sync-registry.mjs",
+    "predev": "node scripts/prepare-packages.mjs && node scripts/sync-registry.mjs",
     "dev": "astro dev",
-    "prebuild": "node scripts/sync-registry.mjs",
+    "prebuild": "node scripts/prepare-packages.mjs && node scripts/sync-registry.mjs",
     "build": "astro build && pagefind --site dist/client",
     "preview": "astro preview",
     "build:workers": "npm --prefix .. ci && npm --prefix .. run build && npm --prefix ../sdks/astro ci && npm --prefix ../sdks/astro run build && node scripts/sync-registry.mjs && astro build && pagefind --site dist/client",
     "deploy": "pnpm run build:workers && wrangler deploy",
-    "sizes": "node ../scripts/size.mjs --json src/data/sizes.json"
+    "sizes": "node ../scripts/size.mjs --json src/data/sizes.json",
+    "banner": "node scripts/readme-banner.mjs"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.3.0",
