@@ -1,0 +1,11 @@
+---
+// Numbered steps: wraps one Markdown ordered list and draws each item as a numbered node on a rail.
+---
+<div
+  class="my-6 [&>ol]:list-none [&>ol]:pl-0 [&>ol]:[counter-reset:step] [&>ol>li]:relative [&>ol>li]:pb-6 [&>ol>li]:pl-12 [&>ol>li]:[counter-increment:step]
+    [&>ol>li]:before:absolute [&>ol>li]:before:top-0 [&>ol>li]:before:left-0 [&>ol>li]:before:grid [&>ol>li]:before:size-8 [&>ol>li]:before:place-items-center [&>ol>li]:before:rounded-full [&>ol>li]:before:border [&>ol>li]:before:border-line-strong [&>ol>li]:before:bg-panel [&>ol>li]:before:font-mono [&>ol>li]:before:text-sm [&>ol>li]:before:text-accent [&>ol>li]:before:content-[counter(step)]
+    [&>ol>li]:after:absolute [&>ol>li]:after:top-10 [&>ol>li]:after:bottom-2 [&>ol>li]:after:left-4 [&>ol>li]:after:w-px [&>ol>li]:after:bg-line [&>ol>li:last-child]:after:hidden
+    [&>ol>li>p]:my-1.5 [&>ol>li>p]:leading-7"
+>
+  <slot />
+</div>

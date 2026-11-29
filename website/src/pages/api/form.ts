@@ -19,11 +19,15 @@ export const POST: APIRoute = async ({ request }) => {
   try {
     const { email } = await readSignals(request, schema);
     return sse(
-      patchElements(`<p id="form-status">Thanks, we will write to <b>${email}</b>.</p>`),
+      patchElements(`<p id="form-status" class="my-[.6rem]">Thanks, we will write to <b>${email}</b>.</p>`),
       patchSignals({ sent: true }),
     );
   } catch (e: any) {
     const msgs = (e.issues ?? [{ message: e.message }]).map((i: any) => `<li>${i.message}</li>`).join('');
-    return sse(patchElements(`<div id="form-status" class="error"><ul>${msgs}</ul></div>`));
+    return sse(
+      patchElements(
+        `<div id="form-status" class="error my-[.6rem]"><ul class="m-0 list-disc rounded-[10px] bg-bad/12 py-[.6rem] pr-[.9rem] pl-[1.8rem] text-[.85rem] text-bad">${msgs}</ul></div>`,
+      ),
+    );
   }
 };

@@ -1,0 +1,67 @@
+---
+// A single-choice dropdown that stands in for a native <select>: a button showing the current
+// choice, and a panel of radios with a check mark on the chosen one. The radios are real form
+// fields, so the value submits with the form. The registry's disclosure plugin opens and closes the
+// panel (`close-on-change` closes it once a radio is picked, `arrows` adds the keyboard); sigmx only
+// keeps the button's text in step with the choice.
+interface Option {
+  value: string;
+  label: string;
+}
+interface Props {
+  /** Prefix for the ids, and the browser-only signal `_<id>` (dashes become underscores). */
+  id: string;
+  /** The field name the chosen value submits under. */
+  name: string;
+  label: string;
+  options: Option[];
+  /** The value chosen at first; none means the placeholder shows and nothing submits. */
+  value?: string;
+  placeholder?: string;
+}
+const { id, name, label, options, value, placeholder = 'Choose…' } = Astro.props;
+const key = `_${id.replaceAll('-', '_')}`;
+const chosen = options.find((o) => o.value === value);
+---
+<div
+  class="relative w-full max-w-64"
+  data-disclosure="close-on-change arrows"
+  data-signals={`{ ${key}: { label: el.querySelector(':checked')?.dataset.label ?? '' } }`}
+>
+  <span id={`${id}-label`} class="mb-1.5 block text-sm font-medium text-soft">{label}</span>
+  <button
+    type="button"
+    id={`${id}-trigger`}
+    aria-expanded="false"
+    aria-controls={`${id}-panel`}
+    aria-labelledby={`${id}-label ${id}-value`}
+    class="group flex w-full cursor-pointer items-center gap-2 rounded-lg border border-line-strong bg-bg py-2 pr-2.5 pl-3 text-left text-sm text-ink transition-colors hover:border-faint aria-expanded:border-accent/60 focus-visible:border-accent/60"
+  >
+    <span
+      id={`${id}-value`}
+      data-placeholder={placeholder}
+      data-text={`$${key}.label || el.dataset.placeholder`}
+      data-class={`{ 'text-muted': !$${key}.label }`}
+      class:list={['flex-1 truncate', !chosen && 'text-muted']}
+    >{chosen?.label ?? placeholder}</span>
+    <svg class="size-4 shrink-0 text-muted transition-transform duration-200 group-aria-expanded:rotate-180 motion-reduce:transition-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+  </button>
+
+  <div
+    id={`${id}-panel`}
+    role="radiogroup"
+    aria-labelledby={`${id}-label`}
+    data-on:change={`$${key}.label = evt.target.dataset.label`}
+    class="absolute inset-x-0 top-[calc(100%+0.375rem)] z-10 hidden max-h-64 -translate-y-1 overflow-y-auto rounded-xl border border-line-strong bg-panel p-1 opacity-0 shadow-card transition-[opacity,translate,display] transition-discrete duration-150 data-open:block data-open:translate-y-0 data-open:opacity-100 starting:data-open:-translate-y-1 starting:data-open:opacity-0 motion-reduce:transition-none"
+  >
+    {
+      options.map((o) => (
+        <label class="relative flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-soft transition-colors select-none hover:bg-raised hover:text-bright has-checked:text-bright has-focus-visible:bg-raised has-focus-visible:text-bright has-focus-visible:ring-1 has-focus-visible:ring-accent/60">
+          <input type="radio" name={name} value={o.value} data-label={o.label} checked={o.value === value} class="peer sr-only" />
+          <span class="flex-1 truncate">{o.label}</span>
+          <svg class="size-4 shrink-0 text-accent opacity-0 peer-checked:opacity-100" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+        </label>
+      ))
+    }
+  </div>
+</div>

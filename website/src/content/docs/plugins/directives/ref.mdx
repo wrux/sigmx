@@ -1,0 +1,71 @@
+---
+title: "data-ref"
+description: "Store the element itself in a signal."
+category: "State"
+sidebar: {"order": 4, "label": "ref"}
+---
+import Live from '../../../../components/Live.astro'
+import Cost from '../../../../components/Cost.astro'
+
+Store the element itself in a signal, so other expressions can call its methods or read its properties.
+
+## Syntax
+
+```html
+data-ref:dialog
+data-ref="dialog"
+```
+
+| part | |
+|---|---|
+| key | or value: the signal path |
+| value | or key |
+
+## Modifiers
+
+| modifier | effect |
+|---|---|
+| `__case.kebab` | keep the key kebab-cased |
+
+## Call a method on another element
+
+<Live title="focus and select" html={`
+<div class="row">
+  <input data-ref:field value="select me">
+  <button data-on:click="$field.focus(); $field.select()">Focus and select</button>
+</div>
+`} />
+
+## Native dialogs
+
+`<dialog>` gives you a modal with focus trapping and an inert page for free; `data-ref` is how the buttons reach it.
+
+<Live title="showModal()" html={`
+<div>
+  <button data-on:click="$dlg.showModal()">Open dialog</button>
+  <dialog data-ref:dlg class="rounded-lg border border-line p-4"><p>Tab cycles inside; Escape closes.</p><button data-on:click="$dlg.close()">Close</button></dialog>
+</div>
+`} />
+
+## Read properties reactively
+
+The signal holds the element, not its state; read live values inside an event or effect, not as a dependency.
+
+<Live title="scroll position" html={`
+<div data-signals="{ pos: 0 }">
+  <div data-ref:pane data-on:scroll="$pos = Math.round($pane.scrollTop)" class="h-16 overflow-auto border border-line"><div class="h-64 p-2">scroll me</div></div>
+  <p>scrollTop = <b data-text="$pos"></b></p>
+</div>
+`} />
+
+## Notes
+
+The signal is removed when the element leaves the document. Refs are stored in the same store as everything else, so keep them out of server requests with a `_` prefix (`data-ref:_dialog`) or a filter.
+
+## Register
+
+```ts
+import { ref } from 'sigmx/plugins'
+```
+
+<Cost name="ref" />

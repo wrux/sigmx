@@ -1,22 +1,45 @@
 ---
+// A run of posts, rendered for one visitor (their likes decide which hearts are filled). Used for
+// every page of the timeline, a new post, and the posts behind the "new posts" pill. The relative
+// time and the like and delete buttons read the post from data attributes, so their expressions
+// are the same text on every post.
+import type { Post } from '../../../data/feed';
+
 interface Props {
-  posts: { id: number; author: string; text: string; minutesAgo: number }[];
+  posts: Post[];
+  liked: Set<number>;
 }
-const { posts } = Astro.props;
+const { posts, liked } = Astro.props;
 const hue = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+// #tags and @mentions are highlighted; the text itself is escaped by Astro like any other value.
+const parts = (text: string) => text.split(/([#@]\w+)/);
+const ago =
+  "((s) => s < 45 ? 'just now' : s < 3600 ? @intl('RelativeTimeFormat', [-Math.round(s / 60), 'minute']) : s < 86400 ? @intl('RelativeTimeFormat', [-Math.round(s / 3600), 'hour']) : @intl('RelativeTimeFormat', [-Math.round(s / 86400), 'day'], { numeric: 'auto' }))(($_now - el.dataset.at) / 1000)";
 ---
-{posts.map((p) => (
-  <li id={`post-${p.id}`} class="post card">
-    <span class="avatar" style={`--h: ${hue(p.author)}`} aria-hidden="true">{p.author[0].toUpperCase()}</span>
-    <div class="body">
-      <header><b>{p.author}</b> <span class="muted">@{p.author} · <time data-text={`@intl('relativeTime', [-${p.minutesAgo}, 'minute'], { numeric: 'auto' })`}></time></span></header>
-      <p>{p.text}</p>
-      <footer>
-        <button type="button" class="like" data-class:on={`$liked.includes(${p.id})`} data-on:click={`$liked.includes(${p.id}) ? $liked.splice($liked.indexOf(${p.id}), 1) : $liked.push(${p.id})`}>
-          <span data-text={`$liked.includes(${p.id}) ? '♥' : '♡'`}></span> <span data-text={`${(p.id * 7) % 40} + ($liked.includes(${p.id}) ? 1 : 0)`}></span>
-        </button>
-        <span class="muted">#{p.id}</span>
-      </footer>
-    </div>
-  </li>
-))}
+{posts.map((p) => {
+  const on = liked.has(p.id);
+  return (
+    <li id={`post-${p.id}`} data-post={p.id} class="card grid animate-post-in grid-cols-[auto_1fr] gap-[.75rem] px-[.9rem] py-[.75rem]">
+      <span class:list={['grid size-[2.5rem] place-items-center rounded-full font-bold', p.mine ? 'bg-accent text-on-accent' : 'bg-[hsl(var(--h)_45%_42%)] text-white']} style={`--h: ${hue(p.handle)}`} aria-hidden="true">{p.name[0]}</span>
+      <div class="min-w-0">
+        <header class="flex items-baseline gap-[.35rem] text-[.85rem]">
+          <b class="truncate">{p.name}</b>
+          <span class="muted truncate text-[.78rem]">@{p.handle} · <time datetime={new Date(p.at).toISOString()} data-at={p.at} data-text={ago}></time></span>
+        </header>
+        <p class="mt-[.2rem] mb-[.5rem] text-[.92rem] leading-[1.45] break-words whitespace-pre-line">{parts(p.text).map((t, i) => (i % 2 ? <span class="text-accent-high">{t}</span> : t))}</p>
+        <footer class="-ml-[.4rem] flex items-center gap-1 text-[.8rem] text-muted">
+          <button id={`like-${p.id}`} type="button" aria-pressed={on ? 'true' : 'false'} aria-label={`Like, ${p.likes + (on ? 1 : 0)} likes`}
+                  class="group flex cursor-pointer items-center gap-[.35rem] rounded-full border-0 bg-transparent px-[.5rem] py-[.25rem] text-muted transition hover:bg-bad/10 hover:text-bad aria-pressed:text-bad"
+                  data-on:click="el.ariaPressed = el.ariaPressed === 'true' ? 'false' : 'true'; @post('/api/feed?action=like&id=' + el.closest('[data-post]').dataset.post)">
+            <span class="transition group-active:scale-125 group-aria-pressed:scale-110">{on ? '♥' : '♡'}</span><span class="num">{p.likes + (on ? 1 : 0)}</span>
+          </button>
+          <span class="flex items-center gap-[.35rem] px-[.5rem] py-[.25rem]" title="Replies"><span aria-hidden="true">💬</span><span class="num">{p.replies}</span><span class="sr-only">replies</span></span>
+          {p.mine && (
+            <button type="button" class="ml-auto cursor-pointer rounded-full border-0 bg-transparent px-[.6rem] py-[.25rem] text-muted hover:bg-raised hover:text-bright"
+                    data-on:click="@delete('/api/feed?id=' + el.closest('[data-post]').dataset.post, { filter: { include: /^feedId$/ } })">Delete</button>
+          )}
+        </footer>
+      </div>
+    </li>
+  );
+})}

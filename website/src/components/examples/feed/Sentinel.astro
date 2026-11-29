@@ -1,0 +1,27 @@
+---
+// The end of the list. While there are more pages it carries data-on-intersect for the next one;
+// the endpoint morphs it into the sentinel for the page after that (the changed attribute re-arms
+// the observer), and into a plain message after the last page.
+interface Props {
+  /** The page this sentinel loads; omit it on the last page. */
+  next?: number;
+  /** Load at once rather than when scrolled into view: the first page. */
+  eager?: boolean;
+}
+const { next, eager = false } = Astro.props;
+const load = `@get('/api/feed?page=${next}', { filter: { include: /^feedId$/ } })`;
+---
+{next === undefined ? (
+  <p id="feed-sentinel" class="m-0 py-[.9rem] text-center text-[.85rem] text-muted">You are all caught up. ✨</p>
+) : (
+  <div id="feed-sentinel" class="min-h-6 py-[.6rem]" data-indicator:loading {...{ [eager ? 'data-init' : 'data-on-intersect__once']: load }}>
+    <div class="grid gap-[.6rem]" data-show="$loading" aria-label="Loading more posts" role="status">
+      {[0, 1].map(() => (
+        <div class="card grid grid-cols-[auto_1fr] gap-[.75rem] px-[.9rem] py-[.75rem]">
+          <i class="size-[2.5rem] animate-shimmer rounded-full bg-[linear-gradient(90deg,var(--color-line),var(--color-raised),var(--color-line))] bg-size-[200%_100%]"></i>
+          <div class="grid content-start gap-2 *:block *:h-3 *:animate-shimmer *:rounded-full *:bg-[linear-gradient(90deg,var(--color-line),var(--color-raised),var(--color-line))] *:bg-size-[200%_100%]"><i class="w-1/3"></i><i></i><i class="w-2/3"></i></div>
+        </div>
+      ))}
+    </div>
+  </div>
+)}

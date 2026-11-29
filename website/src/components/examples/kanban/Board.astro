@@ -1,0 +1,20 @@
+---
+// Every column of a board, filtered. The page renders it with the seed board; GET /api/kanban
+// renders it again for the visitor's own board and filter, and the morph swaps it in by id.
+import { type Board, COLUMNS, type Filter, visible } from '../../../data/kanban';
+import Column from './Column.astro';
+
+interface Props {
+  board: Board;
+  filter?: Filter;
+}
+const { board, filter = { q: '', who: '' } } = Astro.props;
+const today = new Date().toISOString().slice(0, 10);
+---
+<div id="kb-board" class="flex h-full min-w-max items-start gap-3 p-3">
+  {
+    COLUMNS.map((column) => (
+      <Column column={column} cards={visible(board, column.id, filter)} total={board.columns[column.id].length} today={today} />
+    ))
+  }
+</div>

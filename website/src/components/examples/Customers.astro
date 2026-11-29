@@ -1,0 +1,230 @@
+---
+// Customers: a CRM-style admin screen. The page renders the first screen; after that every change
+// is a request, and the server answers with HTML to morph in and signals to patch.
+//
+// Signals the server reads travel with every request: the session id (`crmId`), the view (`q`,
+// `sort`, `dir`, `page`, `status`, `plan`, all mirrored into the URL), the selection, the draft
+// being edited and the ids awaiting deletion. The ones that start with `_` stay in the browser.
+import { DEFAULT_VIEW, mrr, PLANS, query, STATUSES, seedCustomers } from '../../data/customers';
+import CustomerTable from './customers/CustomerTable.astro';
+import { money, PLAN_LABEL, STATUS_DOT, STATUS_LABEL } from './customers/format';
+import Pager from './customers/Pager.astro';
+
+const first = query([...seedCustomers], DEFAULT_VIEW);
+const facets = JSON.stringify(first.facets);
+const total = seedCustomers.reduce((sum, c) => sum + mrr(c), 0);
+const filterCount = '$status.length + $plan.length';
+const refresh = "$page = 1; @get('/api/customers')";
+const chip =
+  'inline-flex h-7 items-center gap-1 rounded-md border border-line-strong bg-raised pr-0.5 pl-2 text-[.78rem] text-soft';
+const chipX =
+  'grid size-6 cursor-pointer place-items-center rounded text-muted transition-colors hover:bg-bad/15 hover:text-bad';
+const x =
+  '<svg class="size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+const groups = [
+  {
+    legend: 'Status',
+    key: 'status',
+    options: STATUSES.map((s) => ({ value: s, label: STATUS_LABEL[s], dot: STATUS_DOT[s] })),
+  },
+  { legend: 'Plan', key: 'plan', options: PLANS.map((p) => ({ value: p, label: PLAN_LABEL[p], dot: '' })) },
+];
+---
+<div
+  class="ex relative flex min-h-0 flex-col overflow-hidden bg-bg text-[.875rem]"
+  data-signals__ifmissing="{ crmId: '', q: '', sort: 'signup', dir: 'desc', page: 1, status: [], plan: [] }"
+  data-signals={`{ selected: [], deleting: [], draft: {}, _editor: false, _confirm: '', _total: ${first.total}, _all: ${seedCustomers.length}, _mrr: '${money(total)}', _facets: ${facets} }`}
+  data-query-string:q="''"
+  data-query-string:sort="'signup'"
+  data-query-string:dir="'desc'"
+  data-query-string:page="1"
+  data-query-string:status="[]"
+  data-query-string:plan="[]"
+  data-persist:sigmx-customers="{ include: /^crmId$/ }"
+  data-init="const known = $crmId; $crmId ||= crypto.randomUUID(); (known || $q || $status.length || $plan.length || $sort !== 'signup' || $dir !== 'desc' || $page !== 1) && @get('/api/customers')"
+  data-indicator:_loading
+>
+  <!-- Header -->
+  <header class="flex items-center gap-4 border-b border-line bg-panel px-5 py-3.5">
+    <span class="grid size-9 place-items-center rounded-lg bg-accent-low text-accent" aria-hidden="true">
+      <svg class="size-[1.1rem]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>
+    </span>
+    <div class="min-w-0">
+      <h2 class="text-[1.05rem] leading-tight font-bold text-bright">Customers</h2>
+      <p class="num text-[.78rem] text-muted"><span data-text="$_all">{seedCustomers.length}</span> accounts · <span data-text="$_mrr">{money(total)}</span> monthly revenue</p>
+    </div>
+    <button type="button" class="btn ml-auto shrink-0 py-2 text-[.85rem] whitespace-nowrap max-sm:px-2.5" data-dialog-open="crm-editor" data-on:click="$_editor = true; @get('/api/customers/form')">
+      <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      <span class="max-sm:sr-only">Add customer</span>
+    </button>
+  </header>
+
+  <!-- Toolbar: search, filters and their chips; the bulk bar covers it while rows are selected -->
+  <div class="relative flex min-h-14 flex-wrap items-center gap-2 border-b border-line px-4 py-2.5">
+    <label class="flex h-9 w-72 items-center max-sm:w-full gap-2 rounded-lg border border-line-strong bg-raised px-3 text-muted transition focus-within:border-accent focus-within:text-soft focus-within:shadow-[0_0_0_3px_var(--color-accent-low)]">
+      <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input
+        id="crm-q"
+        type="search"
+        placeholder="Search name, email or company"
+        aria-label="Search customers"
+        class="h-full min-w-0 flex-1 bg-transparent text-[.875rem] text-bright placeholder:text-faint focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+        data-bind:q
+        data-on:input__debounce.250ms={refresh}
+      />
+      <span class="size-3.5 shrink-0 animate-spin rounded-full border-2 border-line-strong border-t-accent" data-show="$_loading" style="display:none" aria-hidden="true"></span>
+    </label>
+    <button
+      type="button"
+      data-dialog-open="crm-filters"
+      aria-haspopup="dialog"
+      aria-controls="crm-filters"
+      class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-line-strong bg-raised px-3 text-[.85rem] font-medium text-soft transition-colors hover:border-faint hover:text-bright"
+    >
+      <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+      Filters
+      <span data-show={filterCount} data-text={filterCount} style="display:none" class="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1.5 font-mono text-[.7rem] font-semibold text-on-accent"></span>
+    </button>
+    <ul class="contents" aria-label="Active filters">
+      {
+        groups.map((g) =>
+          g.options.map((o) => (
+            <li data-show={`$${g.key}.includes('${o.value}')`} style="display:none" class={chip}>
+              <span class="text-muted">{g.legend}:</span> {o.label}
+              <button type="button" class={chipX} aria-label={`Remove filter ${g.legend}: ${o.label}`} data-on:click={`$${g.key} = $${g.key}.filter((v) => v !== '${o.value}'); ${refresh}`} set:html={x} />
+            </li>
+          )),
+        )
+      }
+    </ul>
+    <button type="button" data-show={filterCount} style="display:none" class="h-7 cursor-pointer rounded-md px-2 text-[.8rem] font-medium text-muted transition-colors hover:text-bright" data-on:click={`$status = []; $plan = []; ${refresh}`}>
+      Clear all
+    </button>
+
+    <!-- Bulk actions -->
+    <div data-show="$selected.length" style="display:none" class="absolute inset-0 z-20 flex items-center gap-1 bg-panel px-3 transition-opacity starting:opacity-0" role="region" aria-label="Bulk actions">
+      <button type="button" aria-label="Clear selection" class="grid size-8 cursor-pointer place-items-center rounded-md text-muted transition-colors hover:bg-raised hover:text-bright" data-on:click="$selected = []" set:html={x.replace('size-3', 'size-4')} />
+      <p class="num mr-2 text-[.875rem] text-bright"><b data-text="$selected.length" class="font-semibold"></b> selected</p>
+      <span class="h-5 w-px bg-line-strong" aria-hidden="true"></span>
+      <div data-disclosure="arrows" class="relative">
+        <button type="button" id="crm-bulk-plan-button" aria-expanded="false" aria-controls="crm-bulk-plan" class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-[.85rem] font-medium text-soft transition-colors hover:bg-raised hover:text-bright aria-expanded:bg-raised aria-expanded:text-bright">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+          Change plan
+          <svg class="size-3.5 opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div id="crm-bulk-plan" role="group" aria-labelledby="crm-bulk-plan-button" class="absolute top-[calc(100%+.4rem)] left-0 z-30 hidden w-44 origin-top-left rounded-xl border border-line-strong bg-panel p-1 opacity-0 shadow-card transition-[opacity,scale,display] transition-discrete duration-150 data-open:block data-open:opacity-100 starting:data-open:scale-95 starting:data-open:opacity-0 motion-reduce:transition-none">
+          {
+            PLANS.map((p) => (
+              <button type="button" data-disclosure-close data-on:click={`@post('/api/customers/plan?plan=${p}')`} class="flex w-full cursor-pointer items-center rounded-md px-2.5 py-1.5 text-left text-[.84rem] text-soft outline-none transition-colors hover:bg-raised hover:text-bright focus-visible:bg-raised focus-visible:text-bright">
+                Move to {PLAN_LABEL[p]}
+              </button>
+            ))
+          }
+        </div>
+      </div>
+      <button type="button" data-dialog-open="crm-confirm" data-on:click="$deleting = [...$selected]; $_confirm = $selected.length === 1 ? 'this customer' : $selected.length + ' customers'" class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-[.85rem] font-medium text-bad transition-colors hover:bg-bad/10">
+        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>
+        Delete
+      </button>
+    </div>
+
+    <!-- A thin bar slides along the toolbar's bottom edge while a request is in flight. -->
+    <div class="absolute inset-x-0 -bottom-px z-30 h-0.5 overflow-hidden" data-show="$_loading" style="display:none" aria-hidden="true">
+      <i class="block h-full w-1/3 animate-progress bg-accent"></i>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="min-h-0 flex-1 overflow-auto transition-opacity" data-class="{ 'opacity-55': $_loading }" data-attr:aria-busy="$_loading">
+    <CustomerTable rows={first.rows} view={DEFAULT_VIEW} selected={[]} />
+  </div>
+  <Pager page={first.page} pages={first.pages} total={first.total} />
+
+  <ol id="crm-toasts" aria-label="Notifications" class="pointer-events-none absolute right-4 bottom-16 z-40 flex w-80 flex-col gap-2"></ol>
+
+  <!-- Filters: a sheet from the right edge. Each box filters straight away; the counts come from the server. -->
+  <dialog
+    id="crm-filters"
+    data-dialog
+    aria-labelledby="crm-filters-title"
+    class="m-0 ml-auto h-dvh max-h-none w-[min(22rem,calc(100vw-3rem))] max-w-none flex-col border-l border-line-strong bg-panel p-0 text-ink shadow-card translate-x-full transition-[translate,display,overlay] transition-discrete duration-300 ease-out open:flex open:translate-x-0 starting:open:translate-x-full motion-reduce:transition-none backdrop:bg-black/50 backdrop:backdrop-blur-[2px]"
+  >
+    <header class="flex items-start gap-4 border-b border-line px-6 py-5">
+      <div class="flex-1">
+        <h2 id="crm-filters-title" class="text-lg font-bold text-bright">Filters</h2>
+        <p class="mt-1 text-sm text-muted">The table updates as you choose.</p>
+      </div>
+      <button type="button" data-dialog-close aria-label="Close" class="-mt-1 -mr-2 grid size-9 cursor-pointer place-items-center rounded-lg text-muted transition-colors hover:bg-raised hover:text-bright">
+        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </header>
+    <div class="flex-1 space-y-7 overflow-y-auto px-6 py-6">
+      {
+        groups.map((g) => (
+          <fieldset>
+            <legend class="mb-2 text-sm font-semibold text-bright">{g.legend}</legend>
+            <div class="-mx-2 grid gap-0.5">
+              {g.options.map((o) => (
+                <label class="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-sm text-soft transition-colors hover:bg-raised has-checked:text-bright has-focus-visible:bg-raised">
+                  <input type="checkbox" value={o.value} {...{ [`data-bind:${g.key}`]: true }} data-on:change={refresh} class="size-4 shrink-0 accent-accent" />
+                  {o.dot && <i class={`size-1.5 rounded-full ${o.dot}`} aria-hidden="true" />}
+                  <span class="flex-1">{o.label}</span>
+                  <span class="num font-mono text-xs text-faint" data-text={`$_facets.${o.value}`}>{first.facets[o.value]}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        ))
+      }
+    </div>
+    <footer class="flex gap-2 border-t border-line bg-bg/40 px-6 py-4">
+      <button type="button" data-on:click={`$status = []; $plan = []; ${refresh}`} class="cursor-pointer rounded-lg border border-line px-4 py-2 text-sm font-medium text-soft transition-colors hover:bg-raised">Clear all</button>
+      <button type="button" data-dialog-close class="flex-1 cursor-pointer rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-high" data-text="'Show ' + $_total + ($_total === 1 ? ' customer' : ' customers')">Show customers</button>
+    </footer>
+  </dialog>
+
+  <!-- Add and edit: the server sends the form into the body; closing puts the placeholder back. -->
+  <dialog
+    id="crm-editor"
+    data-dialog
+    aria-labelledby="crm-editor-title"
+    data-on:close="$_editor = false"
+    data-effect="$_editor || el.close()"
+    class="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-2xl border border-line-strong bg-panel p-0 text-ink opacity-0 shadow-card transition-[opacity,scale,display,overlay] transition-discrete duration-200 open:opacity-100 starting:open:scale-95 starting:open:opacity-0 backdrop:bg-black/60 backdrop:backdrop-blur-sm"
+  >
+    <div id="crm-editor-body" data-dialog-body>
+      <div class="px-6 py-5" aria-busy="true">
+        <h2 id="crm-editor-title" class="text-lg font-bold text-bright">Loading…</h2>
+        <div class="mt-6 grid grid-cols-2 gap-4" aria-hidden="true">
+          <i class="col-span-2 h-10 animate-pulse rounded-lg bg-raised"></i>
+          <i class="h-10 animate-pulse rounded-lg bg-raised"></i><i class="h-10 animate-pulse rounded-lg bg-raised"></i>
+          <i class="h-10 animate-pulse rounded-lg bg-raised"></i><i class="h-10 animate-pulse rounded-lg bg-raised"></i>
+          <i class="col-span-2 h-10 animate-pulse rounded-lg bg-raised"></i>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Delete: one confirmation for a row and for the selection -->
+  <dialog
+    id="crm-confirm"
+    data-dialog
+    aria-labelledby="crm-confirm-title"
+    aria-describedby="crm-confirm-message"
+    class="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-2xl border border-line-strong bg-panel p-0 text-ink opacity-0 shadow-card transition-[opacity,scale,display,overlay] transition-discrete duration-200 open:opacity-100 starting:open:scale-95 starting:open:opacity-0 backdrop:bg-black/60 backdrop:backdrop-blur-sm"
+  >
+    <div class="flex gap-4 p-6">
+      <span class="grid size-10 shrink-0 place-items-center rounded-full bg-bad/15 text-bad" aria-hidden="true">
+        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>
+      </span>
+      <div class="min-w-0">
+        <h2 id="crm-confirm-title" class="text-lg font-bold text-bright" data-text="'Delete ' + $_confirm + '?'">Delete?</h2>
+        <p id="crm-confirm-message" class="mt-1.5 text-sm leading-relaxed text-muted">Their account, plan and history are removed. You can undo this for a few seconds afterwards.</p>
+      </div>
+    </div>
+    <footer class="flex justify-end gap-2 border-t border-line bg-bg/40 px-6 py-4">
+      <button type="button" data-dialog-close autofocus class="cursor-pointer rounded-lg border border-line px-4 py-2 text-sm font-medium text-soft hover:bg-raised">Cancel</button>
+      <button type="button" data-dialog-close data-on:click="@post('/api/customers/delete')" class="cursor-pointer rounded-lg bg-bad px-4 py-2 text-sm font-semibold text-white hover:bg-bad/85">Delete</button>
+    </footer>
+  </dialog>
+</div>

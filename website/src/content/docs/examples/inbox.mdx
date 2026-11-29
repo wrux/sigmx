@@ -1,0 +1,74 @@
+---
+title: "Inbox"
+description: "A server-driven mail client: folders, live search, a reading pane, bulk actions, undo and keyboard shortcuts."
+sidebar: { order: 1 }
+---
+
+import Workbench from '../../../components/Workbench.astro'
+import Inbox from '../../../components/examples/inbox/Inbox.astro'
+import app from '../../../components/examples/inbox/Inbox.astro?raw'
+import listSrc from '../../../components/examples/inbox/MessageList.astro?raw'
+import readerSrc from '../../../components/examples/inbox/Reader.astro?raw'
+import toastSrc from '../../../components/examples/inbox/Toast.astro?raw'
+import viewSrc from '../../../pages/api/inbox/_view.ts?raw'
+import archiveSrc from '../../../pages/api/inbox/archive.ts?raw'
+import undoSrc from '../../../pages/api/inbox/undo.ts?raw'
+import openSrc from '../../../pages/api/inbox/open.ts?raw'
+import dataSrc from '../../../data/inbox.ts?raw'
+
+A mail client in one panel. Search runs on the server as you type, opening a message loads it into the reading pane and marks it read, and you can tick several messages to archive them or mark them read. Archiving shows a notice whose **Undo** really puts them back. Click into the app and press <kbd>?</kbd> for the keyboard shortcuts: <kbd>j</kbd> and <kbd>k</kbd> move, <kbd>o</kbd> opens, <kbd>e</kbd> archives, <kbd>s</kbd> stars.
+
+The browser holds no mail. Every action is a request, and the server answers with the folders, the list and the reading pane re-rendered as HTML, which sigmx morphs into place, plus a few signals. The mailbox is yours alone: the page makes up an id for you and the server keeps a copy of the mailbox under it, so nobody else's archiving reaches your inbox. Reload for a fresh one.
+
+<Workbench
+  name="inbox"
+  stacked
+  files={[
+    { path: 'src/components/examples/inbox/Inbox.astro', code: app, lang: 'astro' },
+    { path: 'src/components/examples/inbox/MessageList.astro', code: listSrc, lang: 'astro' },
+    { path: 'src/components/examples/inbox/Reader.astro', code: readerSrc, lang: 'astro' },
+    { path: 'src/components/examples/inbox/Toast.astro', code: toastSrc, lang: 'astro' },
+    { path: 'src/pages/api/inbox/_view.ts', code: viewSrc, lang: 'ts' },
+    { path: 'src/pages/api/inbox/archive.ts', code: archiveSrc, lang: 'ts' },
+    { path: 'src/pages/api/inbox/undo.ts', code: undoSrc, lang: 'ts' },
+    { path: 'src/pages/api/inbox/open.ts', code: openSrc, lang: 'ts' },
+    { path: 'src/data/inbox.ts', code: dataSrc, lang: 'ts' },
+  ]}
+>
+  <Inbox />
+</Workbench>
+
+The other endpoints, `index.ts` (search and folders), `star.ts` and `read.ts`, follow the same three lines as `open.ts`: load the mailbox, change it, respond.
+
+## What it uses
+
+- `@get('/api/inbox')` on `data-on:input__debounce.250ms` for search, and `@post` with the message id in the query string for every action, so each expression is static text and the signals still travel in the body
+- `patchElements` with three top-level elements (`#inbox-folders`, `#inbox-list`, `#inbox-reader`), each morphed by id from one event, and `patchSignals` for the counts in the header and the trimmed selection
+- `data-bind:sel` on every row's checkbox, binding them as one array, and `data-effect` for the select-all box's `checked` and `indeterminate` state
+- `data-init` to make up the visitor's `inboxId`; signals starting with `_` (`_total`, `_help`, `_busy`) stay in the browser
+- `data-indicator` twice: one flag for the bar along the top edge, one for the spinner in the search box
+- `data-on:keydown` on the app for the shortcuts, and `data-on:click__outside` to close the shortcuts panel
+- `data-remove-me` on the server's notice, inside a static `role="status"` region so it is read out
+- `data-show`, `data-text`, `data-attr` and `data-class` for the parts of the header and layout the browser owns
+
+## How it works
+
+### Morphing the list without losing your place
+
+Every response re-renders the whole list. That would be a problem with `innerHTML`: focus would fall back to the page, the list would jump to the top, and ticked boxes would clear. The morph matches rows by id instead and keeps the existing elements, so the row you are on keeps focus, the scroll container (which sits outside the patched element) keeps its position, and a checkbox keeps the state you gave it.
+
+The one rule this imposes is that the browser must not write its own state into attributes the server renders, since the morph makes those attributes match the server's markup again. So the cursor is real focus, not a class; the selected and open rows are styled with CSS (`has-checked:`, `has-[[aria-current]]:`, `has-[[data-row]:focus-visible]:`); and the selection lives in the checkboxes, bound to `$sel`. The server renders `checked` from the `sel` it receives, so its markup and the boxes always agree, and sends `sel` back only when it had to drop ids that are no longer listed.
+
+The star button flips its own `aria-pressed` before posting, so it answers instantly. The server's markup says the same thing a moment later, so the morph has nothing to change; if the request had failed, the next response would put it right.
+
+### Undo
+
+Archiving moves messages and records where each one was under a short token (`move()` in the data file). The response carries a notice rendered by the server with the token in a `data-batch` attribute; its button posts it back to `/api/inbox/undo`, which puts every message back in its old folder and answers with the same three parts as any other action. The browser never has to remember what it archived, and an undo after a search, a folder change or a second archive still restores the right messages. The notice removes itself after eight seconds; <kbd>z</kbd> clicks its button while it is there.
+
+### Keyboard shortcuts
+
+One `data-on:keydown` on the app's root hears every key pressed while focus is inside the app (the root has `tabindex="-1"`, so clicking anywhere in it counts). It returns early for modifier keys and for any text field, so typing a `j` in search types a `j`. The current row is the focused one, or the open one if focus is elsewhere. Rather than calling endpoints itself, each shortcut clicks the button that does the same thing (the row's archive or star button, or the bulk archive button when something is selected), so there is one code path per action, and the focus handling those buttons do (moving to the next row before the current one disappears) comes along for free.
+
+### One mailbox per visitor
+
+A Cloudflare Worker keeps module state for every request its isolate serves, so a module-level array would be one inbox shared by everyone reading this page. Instead the store is a `Map` from `inboxId` to a copy of the seed, created on first use and evicted oldest-first. The id is an ordinary signal, so it rides along with every request without any code. A real app would key the mailbox on the signed-in user instead, and keep it in a database.

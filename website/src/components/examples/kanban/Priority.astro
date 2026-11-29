@@ -1,0 +1,25 @@
+---
+// The priority marker: signal bars for low, medium and high, a red square for urgent.
+import type { Priority } from '../../../data/kanban';
+
+interface Props {
+  priority: Priority;
+}
+const { priority } = Astro.props;
+const level = { urgent: 3, high: 3, medium: 2, low: 1 }[priority];
+const name = priority[0].toUpperCase() + priority.slice(1);
+---
+{
+  priority === 'urgent' ? (
+    <span class="grid size-4 shrink-0 place-items-center rounded-[4px] bg-bad text-[0.65rem] leading-none font-black text-white" title={`${name} priority`}>
+      !<span class="sr-only"> {name} priority</span>
+    </span>
+  ) : (
+    <svg class="size-4 shrink-0" viewBox="0 0 16 16" role="img" aria-label={`${name} priority`}>
+      <title>{name} priority</title>
+      {[0, 1, 2].map((i) => (
+        <rect x={2 + i * 4.5} y={10 - i * 3.5} width="3" height={4 + i * 3.5} rx="1" class={i < level ? 'fill-soft' : 'fill-line-strong'} />
+      ))}
+    </svg>
+  )
+}

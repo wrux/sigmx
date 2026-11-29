@@ -1,0 +1,18 @@
+---
+title: "Plugins"
+description: "Every built-in directive and function, grouped by what it does, with what each adds to the bundle."
+---
+
+import Catalog from '../../../components/overview/Catalog.astro'
+
+Everything sigmx does in the page is a plugin: a **directive** is a `data-*` attribute, and a **function** is an `@name()` you can call from any expression. The core is only the reactivity, the expression compiler and the morph. With [auto mode](/docs/tooling/auto-mode/) the build includes just the plugins your markup uses, so the size on each card is what that plugin costs you, and nothing you leave unused costs anything.
+
+Need something that isn't here? Copy one from the [registry](/registry/), or [write your own](/plugins/writing/): the built-ins are written exactly the way yours would be.
+
+## Directives
+
+<Catalog dir="plugins/directives" />
+
+## Functions
+
+<Catalog dir="plugins/functions" />

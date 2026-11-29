@@ -1,9 +1,9 @@
-<div class="ex toasts" data-signals="{ busy: false }" data-indicator:busy>
-  <div class="row">
+<div class="ex not-prose grid gap-[.7rem] bg-bg p-4" data-signals="{ busy: false }" data-indicator:busy>
+  <div class="flex flex-wrap items-center gap-[.8rem] text-[.85rem]">
     <button class="btn" data-on:click="@get('/api/toast')" data-attr:disabled="$busy">Run export</button>
     <span class="muted">three <code>sigmx-toast</code> events, one stream</span>
   </div>
-  <ol id="toast-stack" class="stack" aria-live="polite"></ol>
+  <ol id="toast-stack" class="m-0 grid min-h-[2.4rem] list-none gap-[.4rem] p-0 [&>li]:animate-msg-in [&>li]:rounded-lg [&>li]:border-l-3 [&>li]:border-accent [&>li]:bg-raised [&>li]:px-[.8rem] [&>li]:py-2 [&>li]:text-[.85rem] [&>li.good]:border-good" aria-live="polite"></ol>
 </div>
 <script>
   import { handler } from 'sigmx'
@@ -21,10 +21,3 @@
   })
   ;(window as any).sigmx.use(toast)
 </script>
-<style is:global>
-  .toasts { padding: 1rem; display: grid; gap: .7rem; background: var(--ex-surface); }
-  .toasts .row { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; font-size: .85rem; }
-  .toasts .stack { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; min-height: 2.4rem; }
-  .toasts .stack li { padding: .5rem .8rem; border-radius: .5rem; border-left: 3px solid var(--ex-accent); background: var(--ex-surface-2); font-size: .85rem; animation: msg-in .25s ease-out; }
-  .toasts .stack li.good { border-left-color: var(--ex-good); }
-</style>

@@ -1,0 +1,36 @@
+---
+// A notice at the foot of the app, patched into #inbox-toasts (a live region, so it is read out).
+// With a token it offers Undo, which posts the token back. It removes itself after a while; the
+// batch stays undoable on the server, but the button goes with the notice.
+interface Props {
+  text: string;
+  token?: string;
+}
+const { text, token } = Astro.props;
+---
+<div
+  data-batch={token}
+  data-remove-me={token ? '8s' : '3s'}
+  class="pointer-events-auto flex animate-msg-in items-center gap-1 rounded-xl border border-line-strong bg-raised py-1.5 pr-1.5 pl-4 text-[.85rem] text-bright shadow-card"
+>
+  <span class="pr-2">{text}</span>
+  {token && (
+    <button
+      type="button"
+      data-undo
+      title="Undo (z)"
+      data-on:click="@post('/api/inbox/undo?batch=' + el.closest('[data-batch]').dataset.batch).then(() => document.getElementById('inbox-app')?.focus())"
+      class="cursor-pointer rounded-lg px-2.5 py-1 font-bold text-accent transition-colors hover:bg-accent-low"
+    >
+      Undo
+    </button>
+  )}
+  <button
+    type="button"
+    aria-label="Dismiss"
+    data-on:click="el.parentElement.remove(); document.getElementById('inbox-app')?.focus()"
+    class="grid size-7 cursor-pointer place-items-center rounded-lg text-faint transition-colors hover:bg-panel hover:text-bright"
+  >
+    <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+  </button>
+</div>

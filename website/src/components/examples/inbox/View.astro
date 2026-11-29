@@ -1,0 +1,18 @@
+---
+// Everything a response can change, side by side: the folders, the list and the reading pane.
+// Each has its own id, so one patch-elements event morphs all three into place.
+import { find, list, type Mailbox, unreadCounts, type View } from '../../../data/inbox';
+import Folders from './Folders.astro';
+import MessageList from './MessageList.astro';
+import Reader from './Reader.astro';
+
+interface Props {
+  box: Mailbox;
+  view: View;
+}
+const { box, view } = Astro.props;
+const counts = unreadCounts(box);
+---
+<Folders folder={view.folder} counts={counts} />
+<MessageList rows={list(box, view.folder, view.q)} folder={view.folder} q={view.q} sel={view.sel} open={view.open} />
+<Reader message={find(box, view.open)} unread={counts.inbox} />

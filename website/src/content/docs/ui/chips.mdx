@@ -1,0 +1,56 @@
+---
+title: "Chips"
+description: "A tag input: Enter or a comma turns what you typed into a chip, Backspace takes the last one back, and every chip is submitted with the form."
+category: "Forms"
+sidebar: { order: 4 }
+---
+
+import UiExample from '../../../components/ui/UiExample.astro'
+import Chips from '../../../components/ui/chips/Chips.astro'
+import astro from '../../../components/ui/chips/Chips.astro?raw'
+import twig from '../../../components/ui/chips/chips.html.twig?raw'
+
+A field that collects a list of short values: tags, labels, email addresses. Type a word and press <kbd>Enter</kbd> or a comma to add it; remove a chip with its button, or with <kbd>Backspace</kbd> in the empty field. A value that is already there (in any case) is ignored, and pasting `one, two, three` adds all three.
+
+The chips live in one signal, an array, and `data-html` renders the list from it. Each chip carries a hidden `<input>`, so a plain form post, `@post(url, { contentType: 'form' })` or `new FormData(form)` all see every chip under the field's `name`, with no extra wiring.
+
+<UiExample
+  name="chips"
+  component={Chips}
+  props={{ id: 'post-tags', label: 'Tags', chips: ['astro', 'hypermedia', 'signals'] }}
+  astro={astro}
+  astroPath="src/components/ui/chips/Chips.astro"
+  twig={twig}
+  twigPath="src/components/ui/chips/chips.html.twig"
+/>
+
+## Props
+
+| prop | | |
+|---|---|---|
+| `id` | required | prefix for the ids and the signals, `_chips_<id>` and `_chips_<id>_said` (hyphens become underscores); give each instance its own |
+| `label` | required | the field's visible label, also the list's accessible name |
+| `name` | `tags[]` | the name each chip is submitted under; the `[]` suits PHP and most form parsers, which collect repeated names into an array |
+| `chips` | `[]` | the chips it starts with, rendered on the server so they are there before sigmx starts |
+| `placeholder` | `Add a tag…` | the text field's placeholder |
+
+## Keyboard
+
+| key | |
+|---|---|
+| <kbd>Enter</kbd> or <kbd>,</kbd> in the field | adds what was typed as a chip and clears the field; with nothing typed, <kbd>Enter</kbd> submits the form as usual |
+| <kbd>Backspace</kbd> in the empty field | removes the last chip |
+| <kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd> | moves through the chips' remove buttons and the field |
+| <kbd>Enter</kbd> or <kbd>Space</kbd> on a remove button | removes that chip and puts focus back in the field |
+
+Each change is announced through a polite live region ("Added hypermedia", "Removed signals"), since a chip appearing or disappearing is otherwise silent to a screen reader.
+
+## How it works
+
+- **Adding.** The field has no `data-bind`; its `input` handler reads `el.value` directly. When the value holds a comma it splits there, adds every new piece and keeps the text after the last comma in the field. That one path covers typing a comma, pasting a list and mobile keyboards, whose `keydown` events do not say which key was pressed. <kbd>Enter</kbd> appends a comma and sends the same `input` event.
+- **Removing.** The remove buttons are markup inside `data-html`, so they carry no listeners of their own. A single `data-on:click` on the box finds the button with `evt.target.closest('[data-remove]')` and filters that index out. A click anywhere else in the box focuses the field, the way a text input would.
+- **Escaping.** Chips are typed by the user and rendered as markup, so the render expression escapes `&`, `<`, `>` and `"` before using a value.
+
+## With the server
+
+The signals start with `_`, so a `@post` that sends signals leaves them out; the form fields are what carry the chips. To suggest tags as the user types, add a `data-on:input__debounce.300ms` that asks the server for suggestions, and render them as buttons that add a chip with `$_chips_post_tags = [...$_chips_post_tags, 'tag']`.

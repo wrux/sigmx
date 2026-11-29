@@ -1,0 +1,70 @@
+{#
+  A chips field (a tag input): Enter or a comma adds a chip, its button or Backspace in the empty
+  field removes one, duplicates are ignored. Each chip is a hidden input, so the surrounding form
+  submits them.
+
+  {% include 'components/chips.html.twig' with {
+    id: 'post-tags',
+    label: 'Tags',
+    name: 'tags[]',
+    chips: ['astro', 'htmx', 'signals'],
+  } %}
+#}
+{% set name = name|default('tags[]') %}
+{% set chips = chips|default([]) %}
+{% set placeholder = placeholder|default('Add a tag…') %}
+{% set list = '$_chips_' ~ id|replace({'-': '_'}) %}
+{% set said = list ~ '_said' %}
+
+{# The expressions, written once here; a captured block counts as safe markup, so `|e` is what escapes its quotes for the attributes. #}
+{% set remove %}const b = evt.target.closest('[data-remove]'); if (b) { const i = +b.dataset.remove; {{ said }} = 'Removed ' + {{ list }}[i]; {{ list }} = {{ list }}.filter((_, j) => j !== i) } el.querySelector('input:not([type=hidden])').focus(){% endset %}
+{% set render %}{{ list }}.map((t, i) => { const e = String(t).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';'); return '<li class="inline-flex max-w-full items-center gap-1 rounded-md border border-line bg-raised py-0.5 pr-0.5 pl-2.5 text-sm text-ink"><span class="truncate">' + e + '</span><button type="button" data-remove="' + i + '" aria-label="Remove ' + e + '" class="grid size-6 shrink-0 cursor-pointer place-items-center rounded text-muted transition-colors hover:bg-bad/15 hover:text-bad focus-visible:outline-offset-0 motion-reduce:transition-none"><svg class="pointer-events-none size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button><input type="hidden" name="{{ name }}" value="' + e + '"></li>' }).join(''){% endset %}
+{% set add %}if (el.value.includes(',')) { const parts = el.value.split(','), add = []; el.value = parts.pop().trimStart(); for (const p of parts) { const v = p.trim(); if (v && ![...{{ list }}, ...add].some(c => c.toLowerCase() === v.toLowerCase())) add.push(v) } if (add.length) { {{ list }} = [...{{ list }}, ...add]; {{ said }} = 'Added ' + add.join(', ') } else if (parts.some(p => p.trim())) {{ said }} = 'Already added' }{% endset %}
+{% set keys %}if (evt.key === 'Enter' && el.value.trim()) { evt.preventDefault(); el.value += ','; el.dispatchEvent(new Event('input')) } else if (evt.key === 'Backspace' && !el.value && {{ list }}.length) { {{ said }} = 'Removed ' + {{ list }}.at(-1); {{ list }} = {{ list }}.slice(0, -1) }{% endset %}
+
+<div
+  id="{{ id }}"
+  data-signals="{ {{ list|slice(1) }}: {{ chips|json_encode }}, {{ said|slice(1) }}: '' }"
+  class="w-full"
+>
+  <label for="{{ id }}-input" class="mb-2 block text-sm font-medium text-soft">{{ label }}</label>
+  <div
+    data-on:click="{{ remove|e }}"
+    class="flex min-h-11 w-full cursor-text flex-wrap items-center gap-1.5 rounded-[10px] border border-line-strong bg-bg p-1.5 transition focus-within:border-accent focus-within:shadow-[0_0_0_3px_var(--color-accent-low)] motion-reduce:transition-none"
+  >
+    <ul
+      role="list"
+      aria-label="{{ label }}"
+      data-html="{{ render|e }}"
+      class="contents"
+    >
+      {% for t in chips %}
+        <li class="inline-flex max-w-full items-center gap-1 rounded-md border border-line bg-raised py-0.5 pr-0.5 pl-2.5 text-sm text-ink">
+          <span class="truncate">{{ t }}</span>
+          <button
+            type="button"
+            data-remove="{{ loop.index0 }}"
+            aria-label="Remove {{ t }}"
+            class="grid size-6 shrink-0 cursor-pointer place-items-center rounded text-muted transition-colors hover:bg-bad/15 hover:text-bad focus-visible:outline-offset-0 motion-reduce:transition-none"
+          >
+            <svg class="pointer-events-none size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+          <input type="hidden" name="{{ name }}" value="{{ t }}">
+        </li>
+      {% endfor %}
+    </ul>
+    <input
+      id="{{ id }}-input"
+      type="text"
+      placeholder="{{ placeholder }}"
+      autocomplete="off"
+      enterkeyhint="enter"
+      aria-describedby="{{ id }}-hint"
+      data-on:input="{{ add|e }}"
+      data-on:keydown="{{ keys|e }}"
+      class="h-8 min-w-28 flex-1 bg-transparent px-1.5 text-sm text-ink placeholder:text-faint focus:outline-none"
+    >
+  </div>
+  <p id="{{ id }}-hint" class="mt-2 text-xs text-muted">Press Enter or a comma to add; Backspace removes the last.</p>
+  <p class="sr-only" aria-live="polite" data-text="{{ said }}"></p>
+</div>

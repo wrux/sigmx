@@ -1,16 +1,51 @@
-<div class="reg-openers" data-signals="{ tour: '' }">
-  <a href="#reg-castle" data-dialog-open="reg-tour" data-on:click="$tour = 'Castle walk, 2 hours, from £18'">Castle walk</a>
-  <a href="#reg-river" data-dialog-open="reg-tour" data-on:click="$tour = 'River cruise, 90 minutes, from £24'">River cruise</a>
-  <dialog id="reg-tour" class="reg-dialog" data-dialog aria-labelledby="reg-tour-title">
-    <h3 id="reg-tour-title">Tour</h3>
-    <div data-dialog-body><p data-text="$tour">Loading…</p></div>
-    <button type="button" data-dialog-close>Close</button>
+<div class="grid gap-3 sm:grid-cols-2" data-signals="{ tour: { name: '', time: '', price: '', about: '' } }">
+  <a
+    href="#reg-castle"
+    data-dialog-open="reg-tour"
+    data-on:click="$tour = { name: 'Castle walk', time: '2 hours', price: '£18', about: 'Up the old town to the walls, with the guide pointing out what the guidebooks skip.' }"
+    class="group rounded-xl border border-line bg-panel p-4 no-underline transition-colors hover:border-accent/50"
+  >
+    <span class="block font-bold text-bright">Castle walk</span>
+    <span class="mt-1 block text-sm text-muted">2 hours · from £18</span>
+    <span class="mt-3 block text-sm text-accent-high">Details →</span>
+  </a>
+  <a
+    href="#reg-river"
+    data-dialog-open="reg-tour"
+    data-on:click="$tour = { name: 'River cruise', time: '90 minutes', price: '£24', about: 'Downstream past the warehouses and under six bridges, back in time for dinner.' }"
+    class="group rounded-xl border border-line bg-panel p-4 no-underline transition-colors hover:border-accent/50"
+  >
+    <span class="block font-bold text-bright">River cruise</span>
+    <span class="mt-1 block text-sm text-muted">90 minutes · from £24</span>
+    <span class="mt-3 block text-sm text-accent-high">Details →</span>
+  </a>
+
+  <!-- Native <dialog>: open: and starting: give it a short fade and rise as it opens. -->
+  <dialog
+    id="reg-tour"
+    data-dialog
+    aria-labelledby="reg-tour-title"
+    class="m-auto w-[min(28rem,calc(100vw-2rem))] translate-y-0 rounded-2xl border border-line-strong bg-panel p-0 text-ink opacity-0 shadow-card transition-[opacity,translate,display,overlay] transition-discrete duration-200 open:opacity-100 starting:open:translate-y-2 starting:open:opacity-0 backdrop:bg-black/60 backdrop:backdrop-blur-sm"
+  >
+    <header class="flex items-start justify-between gap-4 border-b border-line px-6 pt-5 pb-4">
+      <div>
+        <p class="font-mono text-[0.7rem] tracking-[0.14em] text-accent uppercase">Tour</p>
+        <h3 id="reg-tour-title" class="mt-1 text-xl font-bold text-bright" data-text="$tour.name">Tour</h3>
+      </div>
+      <button type="button" data-dialog-close aria-label="Close" class="grid size-8 cursor-pointer place-items-center rounded-lg bg-transparent p-0 text-muted hover:bg-raised hover:text-bright">
+        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </header>
+    <div data-dialog-body class="px-6 py-5">
+      <p class="leading-relaxed text-soft" data-text="$tour.about">Loading…</p>
+      <dl class="mt-5 grid grid-cols-2 gap-3 text-sm">
+        <div class="rounded-lg bg-raised px-3 py-2"><dt class="text-muted">Duration</dt><dd class="font-medium text-bright" data-text="$tour.time"></dd></div>
+        <div class="rounded-lg bg-raised px-3 py-2"><dt class="text-muted">From</dt><dd class="font-medium text-bright" data-text="$tour.price"></dd></div>
+      </dl>
+    </div>
+    <footer class="flex justify-end gap-2 border-t border-line px-6 py-4">
+      <button type="button" data-dialog-close class="cursor-pointer rounded-lg border border-line bg-transparent px-4 py-2 text-sm font-medium text-soft hover:bg-raised">Close</button>
+      <button type="button" data-dialog-close class="cursor-pointer rounded-lg bg-accent px-4 py-2 text-sm font-bold text-on-accent hover:bg-accent-high">Book a place</button>
+    </footer>
   </dialog>
 </div>
-<style is:global>
-  .reg-openers { display: flex; gap: 1.25rem; }
-  /* A native modal centres itself with margin: auto, which a CSS reset may have taken away. */
-  .reg-dialog { margin: auto; max-width: 26rem; padding: 1.25rem 1.4rem; border: 1px solid var(--sl-color-hairline); border-radius: .7rem; background: var(--sl-color-bg); color: var(--sl-color-text); }
-  .reg-dialog::backdrop { background: rgb(0 0 0 / .55); }
-  .reg-dialog h3 { margin: 0 0 .5rem; }
-</style>

@@ -1,0 +1,55 @@
+---
+// Every page in one sidebar group as cards, under its category headings, with the bundle cost
+// of each plugin where sizes.json has it.
+import sizes from '../../data/sizes.json';
+import { getNav } from '../../lib/nav';
+import { inlineCode } from '../../lib/text';
+
+interface Props {
+  /** The group's directory, as in src/lib/sections.ts. */
+  dir: string;
+}
+const { dir } = Astro.props;
+const nav = await getNav();
+const group = nav.flatMap((s) => s.groups).find((g) => g.links[0]?.id.startsWith(`${dir}/`));
+if (!group) throw new Error(`no group for ${dir}`);
+
+const special: Record<string, string> = { class: 'className', http: 'httpGet', ws: 'websocket' };
+const sizeOf = (id: string) => {
+  const base = id.split('/').pop() ?? '';
+  const name = special[base] ?? base.replace(/-(\w)/g, (_, c: string) => c.toUpperCase());
+  return sizes.perPlugin.find((p) => p.export === name)?.brotli;
+};
+---
+<div class="not-prose my-8 space-y-10">
+  {
+    group.categories.map((c) => (
+      <section>
+        {c.label && (
+          <h3 class="mb-3 font-mono text-[0.7rem] font-medium tracking-[0.16em] text-faint uppercase">{c.label}</h3>
+        )}
+        <ul class="grid gap-3 sm:grid-cols-2">
+          {c.links.map((l) => {
+            const size = sizeOf(l.id);
+            return (
+              <li>
+                <a
+                  href={l.href}
+                  class="flex h-full flex-col rounded-lg border border-line bg-panel/60 px-4 py-3 transition-colors hover:border-accent/50 hover:bg-panel"
+                >
+                  <span class="flex items-baseline justify-between gap-3">
+                    <span class:list={['font-medium text-bright', group.mono && 'font-mono text-[0.9rem]']}>{l.label}</span>
+                    {size && <span class="shrink-0 font-mono text-[0.7rem] text-faint">{size} B</span>}
+                  </span>
+                  {l.description && (
+                    <span class="mt-1 text-[0.84rem] leading-snug text-muted" set:html={inlineCode(l.description)} />
+                  )}
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    ))
+  }
+</div>

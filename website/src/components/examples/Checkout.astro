@@ -1,101 +1,187 @@
 ---
-const items = [
-  { key: 'kettle', name: 'Stovetop kettle', price: 34.5, emoji: '🫖' },
-  { key: 'teapot', name: 'Ceramic teapot', price: 22, emoji: '🍵' },
-  { key: 'cups', name: 'Cups, set of four', price: 18, emoji: '☕' },
-];
+import { countries, MAX_QTY, products, shipping } from '../../data/checkout';
+
+const steps = ['Basket', 'Delivery', 'Payment', 'Done'];
+const h4 = 'm-0 text-[1rem] font-bold';
+const money = (n: number) => new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR' }).format(n);
+// The same formatting in the browser, for an expression.
+const eur = (expr: string) => `@intl('NumberFormat', ${expr}, { style: 'currency', currency: 'EUR' })`;
+
+// A text field bound to order.<key>, with the server's message for it underneath. Typing clears
+// the message; aria-invalid and aria-describedby tell assistive technology about it.
+const fields = {
+  delivery: [
+    { key: 'name', label: 'Full name', autocomplete: 'name', placeholder: 'Ada Lovelace', wide: true },
+    { key: 'email', label: 'Email', type: 'email', autocomplete: 'email', placeholder: 'you@example.com', wide: true },
+    {
+      key: 'street',
+      label: 'Street and number',
+      autocomplete: 'address-line1',
+      placeholder: '12 Analytical Row',
+      wide: true,
+    },
+    { key: 'city', label: 'Town or city', autocomplete: 'address-level2', placeholder: 'London' },
+    { key: 'postcode', label: 'Postcode', autocomplete: 'postal-code', placeholder: 'SW1A 1AA' },
+  ],
+  payment: [
+    { key: 'holder', label: 'Name on card', autocomplete: 'cc-name', placeholder: 'A Lovelace', wide: true },
+    {
+      key: 'card',
+      label: 'Card number',
+      autocomplete: 'cc-number',
+      placeholder: '4242 4242 4242 4242',
+      inputmode: 'numeric',
+      mask: '9999 9999 9999 9999',
+      wide: true,
+    },
+    { key: 'exp', label: 'Expiry', autocomplete: 'cc-exp', placeholder: 'MM/YY', inputmode: 'numeric', mask: '99/99' },
+    { key: 'cvc', label: 'CVC', autocomplete: 'cc-csc', placeholder: '123', inputmode: 'numeric', mask: '999' },
+  ],
+};
+type Field = (typeof fields.delivery)[number] & { type?: string; inputmode?: string; mask?: string };
+const err = (key: string) => ({
+  'data-class:invalid': `$errors.${key}`,
+  'data-attr:aria-invalid': `$errors.${key} ? 'true' : 'false'`,
+  'aria-describedby': `co-${key}-err`,
+  'data-on:input': `$errors.${key} = ''`,
+});
+
+const subtotal = products.map((p) => `$order.qty.${p.key} * ${p.price}`).join(' + ');
+const count = products.map((p) => `$order.qty.${p.key}`).join(' + ');
+const freeOver = shipping.standard.freeOver;
 ---
-<div class="ex wizard"
-     data-signals="{ errors: {}, submitting: false }"
-     data-signals__ifmissing="{ order: { qty: { kettle: 1, teapot: 0, cups: 0 }, email: '', address: '', card: '' } }"
-     data-persist:checkout-demo="{ include: /^order\.(qty|email|address)/ }"
+<div class="ex @container grid content-start gap-[.9rem] p-4"
+     data-signals="{ errors: { qty: '', name: '', email: '', street: '', city: '', postcode: '', country: '', holder: '', card: '', exp: '', cvc: '', promo: '' }, discount: 0, promoNote: '' }"
+     data-signals__ifmissing={`{ order: { qty: { kettle: 1, teapot: 0, cups: 0, tea: 0 }, shipping: 'standard', promo: '', name: '', email: '', street: '', city: '', postcode: '', country: 'GB', holder: '', card: '', exp: '', cvc: '' } }`}
+     data-persist:checkout-order="{ include: /^order\.(qty|shipping|name|email|street|city|postcode|country)/ }"
      data-query-string:step__history="1"
-     data-computed:total="$order.qty.kettle * 34.5 + $order.qty.teapot * 22 + $order.qty.cups * 18"
-     data-computed:count="$order.qty.kettle + $order.qty.teapot + $order.qty.cups">
-  <ol class="stepper">
-    <li data-class:active="$step === 1" data-class:done="$step > 1"><i>1</i>Basket</li>
-    <li data-class:active="$step === 2" data-class:done="$step > 2"><i>2</i>Delivery</li>
-    <li data-class:active="$step === 3" data-class:done="$step > 3"><i>3</i>Payment</li>
-    <li data-class:active="$step === 4"><i>✓</i>Done</li>
+     data-computed:subtotal={subtotal}
+     data-computed:count={count}
+     data-computed:off="Math.round($subtotal * $discount * 100) / 100"
+     data-computed:delivery={`$order.shipping === 'express' ? ${shipping.express.price} : $subtotal - $off >= ${freeOver} ? 0 : ${shipping.standard.price}`}
+     data-computed:total="$subtotal - $off + $delivery"
+     data-computed:brand="/^4/.test($order.card) ? 'Visa' : /^(5[1-5]|2[2-7])/.test($order.card) ? 'Mastercard' : /^3[47]/.test($order.card) ? 'Amex' : ''">
+  <ol class="m-0 flex list-none gap-0 p-0" aria-label="Checkout progress">
+    {steps.map((name, i) => (
+      <li class="group relative flex min-w-0 flex-1 items-center gap-2 text-[.8rem] whitespace-nowrap text-muted after:mx-[.6rem] after:h-0.5 after:flex-1 after:bg-line last:flex-none last:after:hidden max-[30rem]:gap-[.3rem] max-[30rem]:text-[.72rem] max-[30rem]:after:mx-[.3rem] [&.active]:font-semibold [&.active]:text-bright [&.done]:after:bg-good"
+          data-class:active={`$step === ${i + 1}`} data-class:done={`$step > ${i + 1}`} data-attr:aria-current={`$step === ${i + 1} ? 'step' : false`}>
+        <i class="grid size-[1.6rem] place-items-center rounded-full border border-line bg-raised text-[.75rem] font-bold not-italic group-[.active]:border-transparent group-[.active]:bg-accent group-[.active]:text-on-accent group-[.done]:border-transparent group-[.done]:bg-good group-[.done]:text-white max-[30rem]:size-[1.35rem]">{i < 3 ? i + 1 : '✓'}</i>{name}
+      </li>
+    ))}
   </ol>
-  <form class="layout" data-on:submit="$submitting = true; @post('/api/checkout')" data-indicator:submitting>
-    <section class="card pane">
-      <fieldset data-show="$step === 1">
-        <h4>Your basket</h4>
-        {items.map((it) => (
-          <div class="item">
-            <span class="thumb" aria-hidden="true">{it.emoji}</span>
-            <div><b>{it.name}</b><small class="muted num">{it.price.toFixed(2)} EUR each</small></div>
-            <div class="stepper-ctl">
-              <button class="btn ghost round" type="button" data-on:click={`$order.qty.${it.key} = Math.max(0, $order.qty.${it.key} - 1)`}>−</button>
-              <b class="num" data-text={`$order.qty.${it.key}`}></b>
-              <button class="btn ghost round" type="button" data-on:click={`$order.qty.${it.key}++`}>+</button>
+
+  <form class="grid items-start gap-[.9rem] @3xl:grid-cols-[minmax(0,1fr)_minmax(15rem,19rem)]" novalidate
+        data-on:submit="@post('/api/checkout').then(() => el.querySelector('[aria-invalid=true]')?.focus())" data-indicator:submitting>
+    <section class="card min-w-0 p-4" data-class="{ 'col-span-full': $step === 4 }">
+      <!-- Step 1: the basket -->
+      <fieldset class="m-0 grid min-w-0 gap-[.2rem] border-0 p-0" data-show="$step === 1">
+        <legend class="mb-[.5rem] flex w-full items-baseline justify-between"><h4 class={h4}>Your basket</h4><small class="muted" data-text="$count + ($count === 1 ? ' item' : ' items')"></small></legend>
+        {products.map((p) => (
+          <div class="grid grid-cols-[auto_1fr_auto] items-center gap-[.8rem] border-b border-dashed border-line py-[.6rem] last-of-type:border-b-0" data-class:opacity-55={`!$order.qty.${p.key}`}>
+            <span class:list={['grid size-14 place-items-center rounded-2xl text-[1.8rem] ring-1 ring-white/5', p.tint]} aria-hidden="true">{p.emoji}</span>
+            <div class="min-w-0">
+              <b class="block text-[.95rem]">{p.name}</b>
+              <small class="muted block text-[.78rem]">{p.note}</small>
+              <small class="num block text-[.8rem] text-soft">{money(p.price)}</small>
+            </div>
+            <div class="flex items-center gap-[.4rem]" role="group" aria-label={`${p.name} quantity`}>
+              <button class="btn ghost round size-8" type="button" aria-label={`One fewer ${p.name}`} data-attr:disabled={`!$order.qty.${p.key}`} data-on:click={`$order.qty.${p.key}--; $errors.qty = ''`}>−</button>
+              <b class="num block w-5 text-center text-[.95rem]" aria-live="polite" data-text={`$order.qty.${p.key}`}></b>
+              <button class="btn ghost round size-8" type="button" aria-label={`One more ${p.name}`} data-attr:disabled={`$order.qty.${p.key} >= ${MAX_QTY}`} data-on:click={`$order.qty.${p.key}++; $errors.qty = ''`}>+</button>
             </div>
           </div>
         ))}
-        <p class="err" data-show="$errors?.qty" data-text="$errors?.qty"></p>
+        <p id="co-qty-err" class="m-0 text-[.8rem] text-bad" role="alert" data-show="$errors.qty" data-text="$errors.qty"></p>
+        <h4 class={`${h4} mt-[.8rem] mb-[.3rem]`}>Delivery</h4>
+        <div class="grid gap-2 @lg:grid-cols-2" role="radiogroup" aria-label="Delivery speed">
+          {Object.entries(shipping).map(([key, s]) => (
+            <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-line px-3 py-[.6rem] transition has-checked:border-accent has-checked:bg-accent-low/40 has-focus-visible:outline-2 has-focus-visible:outline-accent">
+              <input class="accent-[var(--color-accent)]" type="radio" name="co-shipping" value={key} data-bind:order.shipping />
+              <span class="flex-1"><b class="block text-[.88rem]">{s.label}</b><small class="muted text-[.75rem]">{s.note}</small></span>
+              <span class="num text-[.85rem]">{key === 'standard' ? `${money(s.price)}, free over ${money(s.freeOver)}` : money(s.price)}</span>
+            </label>
+          ))}
+        </div>
       </fieldset>
-      <fieldset data-show="$step === 2" style="display:none">
-        <h4>Where should it go?</h4>
-        <label>Email <input class="field" type="email" placeholder="you@example.com" data-bind:order.email data-class:invalid="$errors?.email"></label>
-        <label>Address <input class="field" placeholder="Street, town, postcode" data-bind:order.address data-class:invalid="$errors?.address"></label>
-        <p class="err" data-show="$errors?.email || $errors?.address" data-text="[$errors?.email, $errors?.address].filter(Boolean).join(' ')"></p>
+
+      <!-- Step 2: the address -->
+      <fieldset class="m-0 grid min-w-0 gap-[.7rem] border-0 p-0 @lg:grid-cols-2" data-show="$step === 2" style="display:none">
+        <legend class="mb-[.5rem]"><h4 class={h4}>Where should it go?</h4></legend>
+        {fields.delivery.map((f: Field) => (
+          <label class:list={['grid content-start gap-1 text-[.82rem]', { '@lg:col-span-2': f.wide }]}>
+            {f.label}
+            <input class="field" type={f.type ?? 'text'} autocomplete={f.autocomplete} placeholder={f.placeholder} {...{ [`data-bind:order.${f.key}`]: '' }} {...err(f.key)} />
+            <span id={`co-${f.key}-err`} class="text-[.76rem] text-bad" data-show={`$errors.${f.key}`} data-text={`$errors.${f.key}`}></span>
+          </label>
+        ))}
+        <label class="grid content-start gap-1 text-[.82rem] @lg:col-span-2">
+          Country
+          <select class="field" autocomplete="country" data-bind:order.country {...err('country')}>
+            {Object.entries(countries).map(([code, name]) => <option value={code}>{name}</option>)}
+          </select>
+          <span id="co-country-err" class="text-[.76rem] text-bad" data-show="$errors.country" data-text="$errors.country"></span>
+        </label>
       </fieldset>
-      <fieldset data-show="$step === 3" style="display:none">
-        <h4>Payment</h4>
-        <label>Card number <input class="field num" inputmode="numeric" placeholder="1234 5678 9012 3456" data-bind:order.card data-custom-validity="$step !== 3 || $order.card.replace(/\s/g, '').length === 16 ? '' : 'Sixteen digits, please.'"></label>
-        <p class="muted" style="font-size:.8rem">Any sixteen digits will do; the number is removed from the store as soon as the order confirms.</p>
-        <p class="err" data-show="$errors?.card" data-text="$errors?.card"></p>
+
+      <!-- Step 3: payment -->
+      <fieldset class="m-0 grid min-w-0 gap-[.7rem] border-0 p-0 @lg:grid-cols-2" data-show="$step === 3" style="display:none">
+        <legend class="mb-[.5rem] flex w-full items-center justify-between gap-2"><h4 class={h4}>Payment</h4><span class="chip" data-show="$brand" data-text="$brand"></span></legend>
+        {fields.payment.map((f: Field) => (
+          <label class:list={['grid content-start gap-1 text-[.82rem]', { '@lg:col-span-2': f.wide }]}>
+            {f.label}
+            <input class:list={['field', { 'num font-mono tracking-wide': f.mask }]} autocomplete={f.autocomplete} placeholder={f.placeholder} inputmode={f.inputmode} data-mask={f.mask} {...{ [`data-bind:order.${f.key}`]: '' }} {...err(f.key)} />
+            <span id={`co-${f.key}-err`} class="text-[.76rem] text-bad" data-show={`$errors.${f.key}`} data-text={`$errors.${f.key}`}></span>
+          </label>
+        ))}
+        <p class="muted m-0 text-[.78rem] @lg:col-span-2">This is a demo: try <code class="font-mono text-soft">4242 4242 4242 4242</code> with any future date. The server checks the number's checksum and forgets it as soon as the order is confirmed.</p>
       </fieldset>
-      <div class="receipt" data-show="$step === 4" style="display:none"><div id="receipt"></div><button class="btn ghost" type="button" data-on:click="$step = 1; $order.card = ''">Start again</button></div>
-      <div class="actions" data-show="$step < 4">
-        <button class="btn ghost" type="button" data-show="$step > 1" data-on:click="$errors = {}; $step--">Back</button>
-        <button class="btn" data-attr:disabled="$submitting || ($step === 1 && !$count)" data-text="$submitting ? 'Please wait…' : $step === 3 ? 'Pay ' + @intl('number', $total, { style: 'currency', currency: 'EUR' }) : 'Continue'">Continue</button>
+
+      <!-- Step 4: the server's receipt is morphed into #receipt. Arriving at ?step=4 without one
+           (a reload after paying) starts over. -->
+      <div class="grid gap-4" data-show="$step === 4" style="display:none" data-init="$step === 4 && !el.querySelector('#receipt').children.length && ($step = 1)">
+        <div id="receipt"></div>
+        <div class="flex flex-wrap gap-2">
+          <button class="btn" type="button" data-on:click={`$step = 1; $order.qty = { kettle: 1, teapot: 0, cups: 0, tea: 0 }; $order.promo = ''; $discount = 0; $promoNote = ''`}>Start a new order</button>
+        </div>
+      </div>
+
+      <div class="mt-[1rem] flex items-center justify-end gap-2 border-t border-line pt-[.9rem]" data-show="$step < 4">
+        <button class="btn ghost mr-auto" type="button" data-show="$step > 1" data-on:click="$step--">← Back</button>
+        <button class="btn min-w-[9rem]" data-attr:disabled="$submitting || ($step === 1 && !$count)">
+          <i class="size-[.9rem] animate-spin rounded-full border-2 border-current border-t-transparent" data-show="$submitting" style="display:none" aria-hidden="true"></i>
+          <span data-text={`$submitting ? ($step === 3 ? 'Paying…' : 'Checking…') : $step === 3 ? 'Pay ' + ${eur('$total')} : $step === 2 ? 'Continue to payment' : 'Continue to delivery'`}>Continue to delivery</span>
+        </button>
       </div>
     </section>
-    <aside class="card summary">
-      <h4>Order summary</h4>
-      {items.map((it) => (
-        <div class="line" data-show={`$order.qty.${it.key} > 0`}>
-          <span data-text={`$order.qty.${it.key} + ' × ${it.name}'`}></span>
-          <span class="num" data-text={`@intl('number', $order.qty.${it.key} * ${it.price}, { style: 'currency', currency: 'EUR' })`}></span>
+
+    <!-- The summary stays in view beside the form on wide screens. -->
+    <aside class="card grid content-start gap-[.5rem] p-4 @3xl:sticky @3xl:top-4" data-show="$step < 4" aria-label="Order summary">
+      <h4 class={h4}>Order summary</h4>
+      {products.map((p) => (
+        <div class="flex items-center gap-2 text-[.88rem]" data-show={`$order.qty.${p.key} > 0`}>
+          <span class="text-[1rem]" aria-hidden="true">{p.emoji}</span>
+          <span class="flex-1" data-text={`$order.qty.${p.key} + ' × ${p.name}'`}></span>
+          <span class="num" data-text={eur(`$order.qty.${p.key} * ${p.price}`)}></span>
         </div>
       ))}
-      <p class="muted" data-show="!$count">Nothing in the basket yet.</p>
-      <div class="line total"><span>Total</span><span class="num" data-text="@intl('number', $total, { style: 'currency', currency: 'EUR' })"></span></div>
-      <small class="muted">Step <span data-text="$step"></span> is in the URL; items and address are saved locally.</small>
+      <p class="muted m-0 text-[.88rem]" data-show="!$count">Nothing in the basket yet.</p>
+      <div class="mt-[.3rem] grid gap-1">
+        <div class="flex gap-2">
+          <label for="co-promo" class="sr-only">Promotion code</label>
+          <input id="co-promo" class="field py-[.45rem] text-[.85rem] uppercase placeholder:normal-case" placeholder="Promo code (try SIGMX10)" data-bind:order.promo {...err('promo')} data-on:input="$errors.promo = ''; $discount = 0; $promoNote = ''" data-on:keydown="evt.key === 'Enter' && (evt.preventDefault(), el.nextElementSibling.click())" />
+          <button class="btn ghost px-3 text-[.82rem]" type="button" data-indicator:_applying data-attr:disabled="$_applying || !$order.promo.trim()" data-on:click="@post('/api/checkout?action=promo')" data-text="$_applying ? '…' : 'Apply'">Apply</button>
+        </div>
+        <span id="co-promo-err" class="text-[.76rem] text-bad" data-show="$errors.promo" data-text="$errors.promo"></span>
+        <span class="text-[.76rem] text-good" data-show="$promoNote" data-text="'✓ ' + $promoNote"></span>
+      </div>
+      <dl class="m-0 mt-[.3rem] grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 border-t border-line pt-2 text-[.88rem]">
+        <dt class="muted">Items</dt><dd class="num m-0 text-right" data-text={eur('$subtotal')}></dd>
+        <dt class="text-good" data-show="$off">Discount</dt><dd class="num m-0 text-right text-good" data-show="$off" data-text={`'−' + ${eur('$off')}`}></dd>
+        <dt class="muted">Delivery</dt><dd class="num m-0 text-right" data-text={`$delivery ? ${eur('$delivery')} : 'Free'`}></dd>
+      </dl>
+      <p class="muted m-0 text-[.75rem]" data-show={`$order.shipping === 'standard' && $delivery && $count`} data-text={`'Add ' + ${eur(`${freeOver} - ($subtotal - $off)`)} + ' more for free delivery.'`}></p>
+      <div class="flex justify-between border-t border-line pt-2 text-[1.1rem] font-bold"><span>Total</span><span class="num" data-text={eur('$total')}></span></div>
+      <small class="muted text-[.72rem]">The step is in the URL, so Back works. Basket and address are saved in this browser; card details never are.</small>
     </aside>
   </form>
 </div>
-<style is:global>
-  .wizard { padding: 1rem; display: grid; gap: .9rem; }
-  .wizard .stepper { display: flex; list-style: none; margin: 0; padding: 0; gap: 0; counter-reset: s; }
-  .wizard .stepper li { flex: 1; min-width: 0; display: flex; align-items: center; gap: .5rem; font-size: .8rem; white-space: nowrap; color: var(--ex-muted); position: relative; }
-  .wizard .stepper li::after { content: ''; flex: 1; height: 2px; background: var(--ex-line); margin: 0 .6rem; }
-  .wizard .stepper li:last-child::after { display: none; }
-  .wizard .stepper i { display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; font-style: normal; font-weight: 700; font-size: .75rem; background: var(--ex-surface-2); border: 1px solid var(--ex-line); }
-  .wizard .stepper li.active { color: var(--ex-ink); font-weight: 600; }
-  .wizard .stepper li.active i { background: var(--ex-accent); color: #fff; border-color: transparent; }
-  .wizard .stepper li.done i { background: var(--ex-good); color: #fff; border-color: transparent; }
-  .wizard .stepper li.done::after { background: var(--ex-good); }
-  .wizard .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(12rem, 16rem); gap: .9rem; }
-  @media (max-width: 40rem) { .wizard .layout { grid-template-columns: 1fr; } }
-  @media (max-width: 30rem) { .wizard .stepper li { font-size: .72rem; gap: .3rem; } .wizard .stepper li::after { margin: 0 .3rem; } .wizard .stepper i { width: 1.35rem; height: 1.35rem; } }
-  .wizard .pane { padding: 1rem; }
-  .wizard fieldset { border: 0; padding: 0; margin: 0 0 .8rem; display: grid; gap: .6rem; min-width: 0; }
-  .wizard h4 { margin: 0 0 .4rem; font-size: 1rem; }
-  .wizard label { display: grid; gap: .25rem; font-size: .85rem; }
-  .wizard .item { display: grid; grid-template-columns: auto 1fr auto; gap: .7rem; align-items: center; padding: .5rem 0; border-bottom: 1px dashed var(--ex-line); }
-  .wizard .item:last-of-type { border-bottom: 0; }
-  .wizard .thumb { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 12px; background: var(--ex-accent-low); font-size: 1.3rem; }
-  .wizard .item b { display: block; font-size: .92rem; } .wizard .item small { display: block; font-size: .75rem; }
-  .wizard .stepper-ctl { display: flex; align-items: center; gap: .5rem; }
-  .wizard .stepper-ctl .btn { width: 2rem; height: 2rem; }
-  .wizard .actions { display: flex; justify-content: flex-end; gap: .5rem; }
-  .wizard .summary { padding: 1rem; display: grid; gap: .4rem; align-content: start; }
-  .wizard .line { display: flex; justify-content: space-between; font-size: .9rem; }
-  .wizard .line.total { border-top: 1px solid var(--ex-line); margin-top: .3rem; padding-top: .5rem; font-weight: 700; font-size: 1.05rem; }
-  .wizard .receipt { display: grid; gap: .8rem; justify-items: start; }
-  .wizard #receipt { width: 100%; padding: .9rem 1rem; border: 2px dashed var(--ex-good); border-radius: 12px; background: color-mix(in srgb, var(--ex-good) 8%, transparent); }
-  .wizard #receipt h4 { color: var(--ex-good); }
-</style>

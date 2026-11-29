@@ -1,0 +1,116 @@
+{#
+  A searchable select: a text field that filters a list of options as you type. The arrow keys move
+  through the matches, Enter picks, Escape closes. The chosen value submits under `name`.
+
+  {% include 'components/combobox.html.twig' with {
+    id: 'city',
+    name: 'city',
+    label: 'City',
+    value: 'lis',
+    options: [
+      { value: 'ams', label: 'Amsterdam' },
+      { value: 'lis', label: 'Lisbon' },
+    ],
+  } %}
+#}
+{% set placeholder = placeholder|default('Search…') %}
+{% set empty = empty|default('No matches') %}
+{% set key = '_' ~ id|replace({'-': '_'}) %}
+{% set k = '$' ~ key %}
+{% set chosen = options|filter(o => value is defined and o.value == value)|first %}
+
+{# What the field's text matches: every option until the user types. #}
+{% set match = "!" ~ k ~ ".typed || el.dataset.label.toLowerCase().includes(" ~ k ~ ".q.trim().toLowerCase())" %}
+{% set options_ = "document.querySelectorAll('#" ~ id ~ "-list [role=option]:not([hidden])')" %}
+{# Back to the chosen option's label, or nothing chosen if the field was emptied. #}
+{% set settle = "if (!" ~ k ~ ".q.trim()) " ~ k ~ ".value = " ~ k ~ ".label = ''; " ~ k ~ ".q = " ~ k ~ ".label; " ~ k ~ ".typed = " ~ k ~ ".open = false; " ~ k ~ ".active = ''" %}
+{% set pick = k ~ ".value = o.dataset.value; " ~ k ~ ".label = " ~ k ~ ".q = o.dataset.label; " ~ k ~ ".typed = " ~ k ~ ".open = false; " ~ k ~ ".active = ''" %}
+{% set keydown = [
+  "const opts = [..." ~ options_ ~ "], at = opts.findIndex((o) => o.id === " ~ k ~ ".active);",
+  "if (evt.key === 'ArrowDown' || evt.key === 'ArrowUp') {",
+  "evt.preventDefault(); const down = evt.key === 'ArrowDown';",
+  "let i = " ~ k ~ ".open ? (at < 0 && !down ? 0 : at) + (down ? 1 : -1) : opts.findIndex((o) => o.dataset.value === " ~ k ~ ".value);",
+  "if (!" ~ k ~ ".open && i < 0) i = down ? 0 : -1;",
+  "const o = opts.at(i % opts.length); " ~ k ~ ".open = true; " ~ k ~ ".active = o?.id ?? ''; o?.scrollIntoView({ block: 'nearest' })",
+  "} else if (evt.key === 'Enter' && " ~ k ~ ".open) {",
+  "evt.preventDefault(); const o = opts[at] ?? (" ~ k ~ ".typed ? opts[0] : null); if (o) { " ~ pick ~ " } else " ~ k ~ ".open = false",
+  "} else if (evt.key === 'Escape') {",
+  "if (" ~ k ~ ".open) { evt.preventDefault(); " ~ settle ~ " } else if (" ~ k ~ ".q) { evt.preventDefault(); " ~ k ~ ".q = ''; " ~ settle ~ " }",
+  "}",
+]|join(' ') %}
+
+<div
+  class="relative w-full max-w-72"
+  data-signals="{ {{ key }}: { q: el.querySelector('[role=combobox]').value, label: el.querySelector('[role=combobox]').value, value: el.querySelector('[type=hidden]').value, open: false, typed: false, active: '' } }"
+>
+  <label for="{{ id }}-input" id="{{ id }}-label" class="mb-1.5 block text-sm font-medium text-soft">{{ label }}</label>
+  <div class="relative">
+    <svg class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input
+      id="{{ id }}-input"
+      type="text"
+      role="combobox"
+      autocomplete="off"
+      spellcheck="false"
+      aria-autocomplete="list"
+      aria-expanded="false"
+      aria-controls="{{ id }}-list"
+      placeholder="{{ placeholder }}"
+      value="{{ chosen ? chosen.label : '' }}"
+      data-bind="{{ key }}.q"
+      data-attr:aria-expanded="{{ k }}.open ? 'true' : 'false'"
+      data-attr:aria-activedescendant="{{ k }}.open && {{ k }}.active ? {{ k }}.active : null"
+      data-on:input="{{ k }}.open = {{ k }}.typed = true; {{ k }}.active = ''"
+      data-on:click="{{ k }}.open = true"
+      data-on:keydown="{{ keydown }}"
+      data-on:blur="{{ settle }}"
+      class="w-full rounded-lg border border-line-strong bg-bg py-2 pr-9 pl-9 text-sm text-ink transition-[border-color,box-shadow] placeholder:text-faint hover:border-faint focus:border-accent focus:shadow-[0_0_0_3px_var(--color-accent-low)] focus:outline-none"
+    >
+    <button
+      type="button"
+      tabindex="-1"
+      aria-label="Show all {{ label|lower }}"
+      aria-controls="{{ id }}-list"
+      data-on:mousedown="evt.preventDefault()"
+      data-on:click="{{ k }}.typed = false; {{ k }}.open = !{{ k }}.open; document.getElementById('{{ id }}-input').focus()"
+      class="absolute top-1/2 right-1.5 grid size-7 -translate-y-1/2 cursor-pointer place-items-center rounded-md text-muted transition-colors hover:bg-raised hover:text-bright"
+    >
+      <svg class="size-4 transition-transform duration-200 motion-reduce:transition-none" data-class="{ 'rotate-180': {{ k }}.open }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+  </div>
+
+  <ul
+    id="{{ id }}-list"
+    role="listbox"
+    aria-labelledby="{{ id }}-label"
+    data-attr:data-open="{{ k }}.open"
+    data-on:mousedown="evt.preventDefault()"
+    data-on:click="const o = evt.target.closest('[role=option]'); if (o) { {{ pick }} }"
+    data-on:pointermove="const o = evt.target.closest('[role=option]'); if (o) {{ k }}.active = o.id"
+    class="absolute inset-x-0 top-[calc(100%+0.375rem)] z-10 hidden max-h-60 -translate-y-1 overflow-y-auto rounded-xl border border-line-strong bg-panel p-1 opacity-0 shadow-card transition-[opacity,translate,display] transition-discrete duration-150 data-open:block data-open:translate-y-0 data-open:opacity-100 starting:data-open:-translate-y-1 starting:data-open:opacity-0 motion-reduce:transition-none"
+  >
+    {% for o in options %}
+      <li
+        id="{{ id }}-opt-{{ loop.index0 }}"
+        role="option"
+        aria-selected="{{ value is defined and o.value == value ? 'true' : 'false' }}"
+        data-value="{{ o.value }}"
+        data-label="{{ o.label }}"
+        data-attr:hidden="!({{ match }})"
+        data-attr:aria-selected="{{ k }}.value === el.dataset.value ? 'true' : 'false'"
+        data-class="{ 'bg-accent-low text-bright': {{ k }}.active === el.id }"
+        class="group flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-soft select-none aria-selected:text-bright"
+      >
+        <span class="flex-1 truncate">{{ o.label }}</span>
+        <svg class="size-4 shrink-0 text-accent opacity-0 group-aria-selected:opacity-100" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+      </li>
+    {% endfor %}
+    <li
+      role="presentation"
+      data-show="{{ k }}.typed && ![...el.parentElement.querySelectorAll('[role=option]')].some((o) => o.dataset.label.toLowerCase().includes({{ k }}.q.trim().toLowerCase()))"
+      style="display:none"
+      class="px-2.5 py-2 text-sm text-muted"
+    >{{ empty }}</li>
+  </ul>
+  <input type="hidden" name="{{ name }}" value="{{ value|default('') }}" data-attr:value="{{ k }}.value">
+</div>

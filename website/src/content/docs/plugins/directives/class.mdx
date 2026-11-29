@@ -1,0 +1,74 @@
+---
+title: "data-class"
+description: "Add or remove classes based on expressions."
+category: "Rendering"
+sidebar: {"order": 7, "label": "class"}
+---
+import Live from '../../../../components/Live.astro'
+import Cost from '../../../../components/Cost.astro'
+
+Add or remove classes based on expressions: one class per key, or many from an object whose values are conditions.
+
+## Syntax
+
+```html
+data-class:active="$page === 2"
+data-class="{ active: $on, 'text-red text-bold': $error }"
+```
+
+| part | |
+|---|---|
+| key | optional: a class name (kebab-cased by default) |
+| value | required: with a key, the condition; without one, an object of `class: condition` |
+
+## Modifiers
+
+| modifier | effect |
+|---|---|
+| `__case.camel` | convert the key to camelCase (`data-class:is-on__case.camel` toggles `isOn`; HTML lowercases attribute names, so the key is written in kebab-case) |
+
+## Keyed form
+
+<Live title="one class from one condition" html={`
+<div data-signals="{ warm: false }">
+  <button data-on:click="$warm = !$warm" data-class:hot="$warm">I turn warm</button>
+</div>
+`} />
+
+## Object form
+
+Several classes, each with its own condition. A key may hold several space-separated classes that switch together.
+
+<Live title="several classes, multi-class keys" html={`
+<div data-signals="{ on: true, shout: false }">
+  <div class="row"><label><input type="checkbox" data-bind:on> hot + rounded</label><label><input type="checkbox" data-bind:shout> loud</label></div>
+  <button data-class="{ 'hot rounded-full': $on, 'uppercase tracking-[.08em]': $shout }">styled by signals</button>
+</div>
+`} />
+
+## Combining with static classes
+
+Classes already on the element are left alone; the directive only toggles the ones it owns and removes those when it unmounts.
+
+<Live title="static classes stay" html={`
+<div data-signals="{ active: 1 }">
+  <div class="row">
+    <button class="tab" data-class:hot="$active === 1" data-on:click="$active = 1">one</button>
+    <button class="tab" data-class:hot="$active === 2" data-on:click="$active = 2">two</button>
+    <button class="tab" data-class:hot="$active === 3" data-on:click="$active = 3">three</button>
+  </div>
+  <p class="muted">Each button keeps its own <code>tab</code> class; only <code>hot</code> moves.</p>
+</div>
+`} />
+
+## Notes
+
+Conditions are coerced with `!!`, so `0`, `''`, `null` and `undefined` remove the class. For a class name computed at runtime, use the object form with a computed key: `data-class="{ [$tone]: true }"`; when `$tone` changes, the key that disappeared from the object has its class removed.
+
+## Register
+
+```ts
+import { className } from 'sigmx/plugins'
+```
+
+<Cost name="className" />

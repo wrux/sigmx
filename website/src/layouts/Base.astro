@@ -1,0 +1,72 @@
+---
+// Every page: the document head, the header and a slot for the page body. The site is dark only.
+import '../styles/global.css';
+import Header from '../components/site/Header.astro';
+import MobileNav from '../components/site/MobileNav.astro';
+import Search from '../components/site/Search.astro';
+import type { SectionNav } from '../lib/nav';
+
+interface Props {
+  title: string;
+  /** The full <title>; defaults to "<title> | sigmx". */
+  pageTitle?: string;
+  description?: string;
+  /** The section the page belongs to: marks its header tab and fills the mobile menu. */
+  nav?: SectionNav;
+  /** Keep the page out of search results (the 404, for one). */
+  noindex?: boolean;
+  /** Path of this page's Open Graph image; defaults to the site-wide /og.png. */
+  ogImage?: string;
+}
+
+const { title, pageTitle = `${title} | sigmx`, description, nav, noindex = false, ogImage = '/og.png' } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const og = new URL(ogImage, Astro.site);
+---
+<!doctype html>
+<html lang="en" class="bg-bg">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    {description && <meta name="description" content={description} />}
+    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="canonical" href={canonical} />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#0b0d0d" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="sigmx" />
+    <meta property="og:title" content={pageTitle} />
+    {description && <meta property="og:description" content={description} />}
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={og} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={og} />
+    <meta property="og:image:alt" content={pageTitle} />
+
+    <link rel="preconnect" href="https://api.fontshare.com" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
+  </head>
+  <body class="min-h-dvh">
+    <a
+      href="#main"
+      class="sr-only z-50 rounded-md bg-accent px-3 py-2 font-bold text-on-accent focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+      >Skip to content</a
+    >
+    <Header section={nav?.section.id} />
+    <slot />
+    <MobileNav nav={nav} />
+    <Search />
+  </body>
+</html>

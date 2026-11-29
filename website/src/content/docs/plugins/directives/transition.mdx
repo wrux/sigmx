@@ -1,0 +1,69 @@
+---
+title: "data-transition"
+description: "Show and hide with a fade (Alpine's x-transition)."
+category: "Motion"
+sidebar: {"order": 30, "label": "transition"}
+---
+import Live from '../../../../components/Live.astro'
+import Cost from '../../../../components/Cost.astro'
+
+Show and hide with a fade (Alpine's x-transition). The element fades in when the expression turns truthy and fades out, then gets `display: none`, when it turns falsy.
+
+## Syntax
+
+```html
+data-transition="$open"
+data-transition__duration.300ms="$open"
+```
+
+| part | |
+|---|---|
+| key | forbidden |
+| value | required: truthy shows |
+
+## Modifiers
+
+| modifier | effect |
+|---|---|
+| `__duration.ms\|s` | fade length, default 200ms |
+
+## Toggle
+
+<Live title="default fade" html={`
+<div data-signals="{ open: true }">
+  <button data-on:click="$open = !$open">Toggle</button>
+  <div data-transition="$open" class="hot mt-2 rounded-md p-2.5">Fades in and out.</div>
+</div>
+`} />
+
+## Duration
+
+<Live title="__duration.800ms" html={`
+<div data-signals="{ on: true }">
+  <button data-on:click="$on = !$on">slow toggle</button>
+  <div data-transition__duration.800ms="$on" class="box mt-2 h-6"></div>
+</div>
+`} />
+
+## Notifications
+
+Combined with a timer, a fading notice that removes itself from layout when done.
+
+<Live title="fade out after a delay" html={`
+<div data-signals="{ saved: false }">
+  <button data-on:click="$saved = true; setTimeout(() => $saved = false, 1500)">Save</button>
+  <span data-transition="$saved" class="ml-2" style="display:none">Saved ✓</span>
+</div>
+`} />
+
+## Notes
+
+Uses the Web Animations API on opacity. Like `show`, it remembers the element's own inline display value, and a change that does not flip the outcome does nothing. The first evaluation applies the state instantly, so nothing animates on page load. For height animation use `data-collapse`; for arbitrary property tweens use `data-animate`; for anything richer, toggle a class with `data-class` and write the transition in CSS.
+
+## Register
+
+```ts
+import { transition } from 'sigmx/plugins'
+```
+
+<Cost name="transition" />

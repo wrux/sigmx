@@ -1,0 +1,56 @@
+---
+// A toast the server appends to #crm-toasts. It reads itself out with @announce as it mounts and
+// removes itself with data-remove-me. With `undo`, its button posts the batch token back.
+interface Props {
+  id: string;
+  title: string;
+  message?: string;
+  tone?: 'info' | 'good' | 'bad';
+  /** The token of a deleted batch: shows an Undo button that restores it. */
+  undo?: string;
+  duration?: number;
+}
+const { id, title, message, tone = 'good', undo, duration = undo ? 8000 : 4000 } = Astro.props;
+const icon = { info: 'bg-accent/15 text-accent', good: 'bg-good/15 text-good', bad: 'bg-bad/15 text-bad' }[tone];
+---
+<li
+  id={id}
+  data-remove-me={`${duration}ms`}
+  data-init={`@announce(${JSON.stringify([title, message].filter(Boolean).join('. '))})`}
+  style={`--life: ${duration}ms`}
+  class="pointer-events-auto relative flex items-center gap-3 overflow-hidden rounded-xl border border-line-strong bg-raised py-3 pr-2 pl-3.5 shadow-card transition-[opacity,translate] duration-300 ease-out starting:translate-y-3 starting:opacity-0 motion-reduce:transition-none"
+>
+  <span class={`grid size-7 shrink-0 place-items-center rounded-full ${icon}`} aria-hidden="true">
+    {
+      tone === 'bad' ? (
+        <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
+      ) : (
+        <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+      )
+    }
+  </span>
+  <div class="min-w-0 flex-1">
+    <p class="truncate text-[.86rem] font-semibold text-bright">{title}</p>
+    {message && <p class="truncate text-[.8rem] text-muted">{message}</p>}
+  </div>
+  {
+    undo && (
+      <button
+        type="button"
+        data-on:click={`@post('/api/customers/undo?batch=${undo}')`}
+        class="cursor-pointer rounded-md px-2.5 py-1 text-[.84rem] font-semibold text-accent transition-colors hover:bg-accent-low"
+      >
+        Undo
+      </button>
+    )
+  }
+  <button
+    type="button"
+    aria-label="Dismiss"
+    data-on:click="el.closest('li').remove()"
+    class="grid size-7 shrink-0 cursor-pointer place-items-center rounded-md text-faint transition-colors hover:bg-panel hover:text-bright"
+  >
+    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+  </button>
+  <span aria-hidden="true" class="absolute inset-x-0 bottom-0 h-0.5 origin-left scale-x-0 bg-accent/50 [transition:scale_var(--life)_linear] starting:scale-x-100 motion-reduce:hidden"></span>
+</li>

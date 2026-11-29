@@ -1,0 +1,67 @@
+---
+// Tabs: one panel at a time, chosen from a tab list. Follows the WAI-ARIA tabs pattern: only the
+// selected tab is in the tab order, the arrow keys move between tabs (wrapping) and select as they
+// go, Home and End jump to the ends. The panels share one grid cell, so the tallest sets the height
+// and switching tabs never moves what is below. Hidden panels get visibility:hidden (data-style),
+// which takes them out of the tab order and the accessibility tree but keeps what is typed or
+// scrolled inside them for when you come back.
+interface Tab {
+  label: string;
+  /** The panel's markup. */
+  content: string;
+}
+interface Props {
+  /** Prefix for the ids and the signal: letters, digits and hyphens. */
+  id: string;
+  /** Names the tab list for screen readers. */
+  label: string;
+  tabs: Tab[];
+  /** Index of the tab selected at first. */
+  selected?: number;
+}
+const { id, label, tabs, selected = 0 } = Astro.props;
+const signal = `$_tabs_${id.replace(/-/g, '_')}`;
+---
+<div id={id} data-signals={`{ ${signal.slice(1)}: ${selected} }`} class="w-full">
+  <div
+    role="tablist"
+    aria-label={label}
+    data-on:keydown="const tabs = [...el.querySelectorAll('[role=tab]')], i = tabs.indexOf(evt.target), n = tabs.length, k = evt.key, j = k === 'ArrowRight' ? (i + 1) % n : k === 'ArrowLeft' ? (i + n - 1) % n : k === 'Home' ? 0 : k === 'End' ? n - 1 : -1; if (i >= 0 && j >= 0) { evt.preventDefault(); tabs[j].focus(); tabs[j].click() }"
+    class="flex gap-1 overflow-x-auto border-b border-line"
+  >
+    {
+      tabs.map((tab, i) => (
+        <button
+          type="button"
+          role="tab"
+          id={`${id}-tab-${i}`}
+          aria-controls={`${id}-panel-${i}`}
+          aria-selected={String(i === selected)}
+          tabindex={i === selected ? '0' : '-1'}
+          data-attr:aria-selected={`String(${signal} === ${i})`}
+          data-attr:tabindex={`${signal} === ${i} ? 0 : -1`}
+          data-on:click={`${signal} = ${i}`}
+          class="relative -mb-px shrink-0 cursor-pointer rounded-t-lg px-4 pt-2.5 pb-3 text-sm font-medium whitespace-nowrap text-muted transition-colors after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:scale-x-0 after:rounded-full after:bg-accent after:transition-transform after:duration-200 hover:text-soft focus-visible:bg-raised focus-visible:-outline-offset-2 aria-selected:text-bright aria-selected:after:scale-x-100 motion-reduce:after:transition-none"
+        >
+          {tab.label}
+        </button>
+      ))
+    }
+  </div>
+  <div class="grid">
+    {
+      tabs.map((tab, i) => (
+        <div
+          role="tabpanel"
+          id={`${id}-panel-${i}`}
+          aria-labelledby={`${id}-tab-${i}`}
+          tabindex="0"
+          data-style:visibility={`${signal} === ${i} ? 'visible' : 'hidden'`}
+          style={i === selected ? undefined : 'visibility:hidden'}
+          class="col-start-1 row-start-1 rounded-b-lg px-1 pt-5 pb-1 text-sm leading-relaxed text-muted focus-visible:outline-offset-4"
+          set:html={tab.content}
+        />
+      ))
+    }
+  </div>
+</div>

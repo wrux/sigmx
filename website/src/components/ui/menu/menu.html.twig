@@ -1,0 +1,60 @@
+{#
+  An action menu: a button that opens a short list of actions (Edit, Duplicate, Delete). Built on
+  the registry's disclosure plugin with its `arrows` option.
+
+  {% include 'components/menu.html.twig' with {
+    id: 'project-7-menu',
+    label: 'Project options',
+    items: [
+      { label: 'Edit', icon: 'edit', href: '/projects/7/edit' },
+      { label: 'Duplicate', icon: 'duplicate', action: "@post('/projects/7/duplicate')" },
+      { label: 'Archive', icon: 'archive', action: "@post('/projects/7/archive')" },
+      { label: 'Delete', icon: 'delete', danger: true, separator: true, action: "@delete('/projects/7')" },
+    ],
+  } %}
+#}
+{% set label = label|default('Options') %}
+{% set icon_only = iconOnly|default(false) %}
+{% set icons = {
+  edit: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z',
+  duplicate: 'M8 8h12v12H8zM16 8V4H4v12h4',
+  share: 'M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13',
+  archive: 'M3 4h18v4H3zM5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4',
+  delete: 'M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6',
+} %}
+
+<div data-disclosure="arrows" class="relative inline-block">
+  <button
+    type="button"
+    id="{{ id }}-button"
+    aria-expanded="false"
+    aria-controls="{{ id }}"
+    {% if icon_only %}aria-label="{{ label }}"{% endif %}
+    class="inline-flex items-center gap-2 rounded-lg border border-line-strong bg-raised px-3 py-2 text-sm font-medium text-soft transition-colors hover:border-faint hover:text-bright aria-expanded:border-faint aria-expanded:text-bright"
+  >
+    <svg class="size-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.75"/><circle cx="12" cy="12" r="1.75"/><circle cx="19" cy="12" r="1.75"/></svg>
+    {% if not icon_only %}{{ label }}{% endif %}
+  </button>
+
+  <div
+    id="{{ id }}"
+    role="group"
+    aria-labelledby="{{ id }}-button"
+    class="absolute top-[calc(100%+0.5rem)] right-0 z-10 hidden w-52 origin-top-right rounded-xl border border-line-strong bg-panel p-1.5 opacity-0 shadow-card transition-[opacity,scale,display] transition-discrete duration-150 data-open:block data-open:opacity-100 starting:data-open:scale-95 starting:data-open:opacity-0 motion-reduce:transition-none"
+  >
+    {% for item in items %}
+      {% set cls = 'flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left text-sm outline-none transition-colors ' ~ (item.danger|default(false)
+        ? 'text-bad hover:bg-bad/10 focus-visible:bg-bad/10 focus-visible:ring-1 focus-visible:ring-bad/50'
+        : 'text-soft hover:bg-raised hover:text-bright focus-visible:bg-raised focus-visible:text-bright focus-visible:ring-1 focus-visible:ring-accent/50') %}
+      {% if item.separator|default(false) %}<div role="separator" class="mx-1 my-1.5 h-px bg-line"></div>{% endif %}
+      {% if item.href is defined %}<a href="{{ item.href }}"{% else %}<button type="button"{% endif %}
+        data-disclosure-close
+        {% if item.action is defined %}data-on:click="{{ item.action }}"{% endif %}
+        class="{{ cls }}"
+      >
+        {% if item.icon is defined and icons[item.icon] is defined %}<svg class="size-4 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ icons[item.icon] }}"/></svg>{% endif %}
+        {{ item.label }}
+      {% if item.href is defined %}</a>{% else %}</button>{% endif %}
+    {% endfor %}
+  </div>
+</div>

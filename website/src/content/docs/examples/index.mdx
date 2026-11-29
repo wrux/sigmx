@@ -1,0 +1,13 @@
+---
+title: "Examples"
+description: "Complete apps built with sigmx, server and all: an inbox, a kanban board, a customer admin, a streaming chat, a live dashboard, a checkout and a social feed."
+sidebar: { order: 0, label: "Overview" }
+---
+
+import ExampleGallery from '../../../components/overview/ExampleGallery.astro'
+
+Each example is a working slice of a real product: the page talks to endpoints on this site, and every file it uses is shown beside it. The endpoints are Astro routes using the JavaScript server helpers, but every response is plain HTML, JSON or a text event stream that a server in any language can send the same way.
+
+Each visitor gets their own data, kept on the server for the session, so change anything you like. Nothing talks to a third-party service, and the chat "agent" is a canned responder, so no API key is involved.
+
+<ExampleGallery />

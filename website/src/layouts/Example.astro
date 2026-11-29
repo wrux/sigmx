@@ -1,0 +1,133 @@
+---
+// An example app's page: a header with the app's name and summary beside a panel of facts (the
+// plugins its markup uses, its server endpoints, its files), the app itself at full width, the
+// explanation at a readable measure, and the other examples to go to next. The facts are read from
+// the files the page shows (src/lib/example-sources.ts).
+import Icon from '../components/site/Icon.astro';
+import Sidebar from '../components/site/Sidebar.astro';
+import { exampleSources } from '../lib/example-sources';
+import { type Doc, type SectionNav, slugOf } from '../lib/nav';
+import { inlineCode } from '../lib/text';
+import Base from './Base.astro';
+
+interface Props {
+  entry: Doc;
+  nav: SectionNav;
+}
+const { entry, nav } = Astro.props;
+const { title, description } = entry.data;
+const current = Astro.url.pathname;
+const { files, endpoints, needs } = exampleSources(entry);
+const plugins = [
+  ...needs.builtin.map((b) => ({ label: b.written, href: b.href, mono: true })),
+  ...needs.registry.map((r) => ({ label: r.title, href: r.href, mono: false })),
+];
+const github = `https://github.com/wrux/sigmx/tree/main/website/${files[0]?.split('/').slice(0, -1).join('/') ?? 'src'}`;
+const others = nav.flat.filter((l) => l.id !== entry.id && l.id !== nav.overview?.id);
+const editUrl = `https://github.com/wrux/sigmx/edit/main/website/${entry.filePath}`;
+const METHOD: Record<string, string> = {
+  GET: 'text-good',
+  POST: 'text-accent',
+  PUT: 'text-warm',
+  PATCH: 'text-warm',
+  DELETE: 'text-bad',
+};
+---
+<Base title={title} description={description} nav={nav} ogImage={`/og/${slugOf(entry.id)}.png`}>
+  <div class="mx-auto flex max-w-[100rem]">
+    <aside
+      id="sidebar"
+      class="sticky top-header hidden h-[calc(100dvh-var(--spacing-header))] w-72 shrink-0 overflow-y-auto overscroll-contain border-r border-line bg-panel/50 px-4 py-7 lg:block"
+    >
+      <Sidebar nav={nav} current={current} />
+    </aside>
+
+    <main id="main" class="min-w-0 flex-1 px-5 py-10 sm:px-8 lg:px-12 lg:py-12">
+      <article data-pagefind-body class="mx-auto max-w-[88rem]">
+        <header class="grid gap-8 border-b border-line pb-10 xl:grid-cols-[minmax(0,1fr)_24rem] xl:items-end">
+          <div>
+            <h1 id="_top" class="text-4xl font-bold tracking-tight text-bright sm:text-5xl">{title}</h1>
+            {description && <p class="mt-4 max-w-[42rem] text-lg leading-relaxed text-soft" set:html={inlineCode(description)} />}
+            <div class="mt-6 flex flex-wrap items-center gap-2 text-sm" data-pagefind-ignore>
+              <span class="rounded-full border border-line px-3 py-1 text-muted"><b class="font-semibold text-bright">{plugins.length}</b> plugins</span>
+              <span class="rounded-full border border-line px-3 py-1 text-muted"><b class="font-semibold text-bright">{endpoints.length}</b> {endpoints.length === 1 ? 'endpoint' : 'endpoints'}</span>
+              <span class="rounded-full border border-line px-3 py-1 text-muted"><b class="font-semibold text-bright">{files.length}</b> files</span>
+              <a href={github} class="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1 text-muted hover:border-accent/50 hover:text-accent-high">
+                <Icon name="github" class="size-3.5" /> Source
+              </a>
+            </div>
+          </div>
+
+          <aside aria-label="What this example uses" class="rounded-xl border border-line bg-panel/60 p-5 text-sm" data-pagefind-ignore>
+            <p class="font-mono text-[0.68rem] tracking-[0.14em] text-faint uppercase">Plugins</p>
+            <ul class="mt-2.5 flex flex-wrap gap-1.5">
+              {plugins.map((p) => (
+                <li>
+                  <a
+                    href={p.href}
+                    class:list={['inline-block rounded-md border border-line bg-bg px-2 py-0.5 text-soft hover:border-accent/50 hover:text-accent-high', p.mono ? 'font-mono text-[0.76rem]' : 'text-[0.8rem]']}
+                  >
+                    {p.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+            {
+              endpoints.length > 0 && (
+                <>
+                  <p class="mt-5 font-mono text-[0.68rem] tracking-[0.14em] text-faint uppercase">Endpoints</p>
+                  <ul class="mt-2.5 space-y-1 font-mono text-[0.76rem]">
+                    {endpoints.map((e) => (
+                      <li class="flex items-baseline gap-2">
+                        <span class="flex shrink-0 gap-1">
+                          {e.methods.map((m) => (
+                            <span class:list={['font-semibold', METHOD[m] ?? 'text-muted']}>{m}</span>
+                          ))}
+                        </span>
+                        <span class="truncate text-soft" title={e.file}>{e.route}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )
+            }
+          </aside>
+        </header>
+
+        <div
+          class="prose prose-sigmx mt-8 max-w-none [&_.expressive-code]:my-6 [&>*:not(.not-prose)]:max-w-[46rem] prose-headings:scroll-mt-6 prose-headings:font-bold prose-headings:tracking-tight prose-h2:mt-14 prose-h2:text-[1.65rem] prose-a:decoration-accent/40 prose-a:underline-offset-[3px] hover:prose-a:decoration-accent prose-code:rounded-[5px] prose-code:bg-raised prose-code:px-1.5 prose-code:py-0.5 prose-code:font-normal prose-code:before:content-none prose-code:after:content-none prose-table:text-[0.92rem] prose-th:font-mono prose-th:text-[0.72rem] prose-th:font-medium prose-th:tracking-wider prose-th:text-muted prose-th:uppercase"
+        >
+          <slot />
+        </div>
+      </article>
+
+      <div class="mx-auto mt-16 max-w-[88rem] border-t border-line pt-10">
+        <div class="flex items-baseline justify-between gap-4">
+          <h2 class="text-xl font-bold text-bright">More examples</h2>
+          <a href={editUrl} class="inline-flex items-center gap-2 text-sm text-muted hover:text-accent-high">
+            <Icon name="pencil" class="size-4" /> Edit this page
+          </a>
+        </div>
+        <ul class="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {others.map((o) => (
+            <li>
+              <a href={o.href} class="group flex h-full flex-col rounded-xl border border-line bg-panel/60 p-5 transition-colors hover:border-accent/50 hover:bg-panel">
+                <span class="flex items-center justify-between font-semibold text-bright">
+                  {o.label}
+                  <Icon name="arrow-right" class="size-4 text-faint transition-transform group-hover:translate-x-0.5 group-hover:text-accent" />
+                </span>
+                {o.description && <span class="mt-1.5 text-sm leading-snug text-muted" set:html={inlineCode(o.description)} />}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </main>
+  </div>
+</Base>
+
+<script>
+  const aside = document.getElementById('sidebar');
+  const here = aside?.querySelector<HTMLElement>('[aria-current="page"]');
+  if (aside && here) aside.scrollTop = here.offsetTop - aside.clientHeight / 2;
+</script>

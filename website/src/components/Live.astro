@@ -1,5 +1,5 @@
 ---
-import { Code } from '@astrojs/starlight/components';
+import { Code } from 'astro-expressive-code/components';
 
 interface Props {
   html: string;
@@ -48,8 +48,8 @@ const indent = (source: string) => {
 };
 const src = indent(html);
 ---
-<div class="live not-content">
-  <div class="live-label">{title}</div>
+<div class="not-prose mt-6 overflow-hidden rounded-xl border border-line">
+  <div class="border-b border-line bg-panel-bar px-[.9rem] py-[.55rem] font-mono text-[.72rem] tracking-[.12em] text-muted uppercase">{title}</div>
   <div class="live-body" set:html={src} />
 </div>
 {code && <Code code={src} lang="html" />}

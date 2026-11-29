@@ -1,0 +1,142 @@
+---
+// A project board. Everything that changes the board is a request: the server keeps each
+// visitor's board (keyed by the `boardId` this page makes up and keeps in localStorage), applies
+// the change, and answers with the HTML of the columns it touched, which is morphed in by id.
+// The browser-only signals start with `_`: what is being dragged, where it would land, which
+// column's "Add card" form is open, and whether a request is in flight.
+import { PEOPLE, seedBoard } from '../../../data/kanban';
+import Avatar from './Avatar.astro';
+import Board from './Board.astro';
+import Summary from './Summary.astro';
+import Toast from './Toast.astro';
+
+const board = seedBoard();
+const refresh = "@get('/api/kanban')";
+---
+<div
+  class="ex relative flex min-h-0 flex-col overflow-hidden bg-bg"
+  data-persist:sigmx-kanban="{ include: /^boardId$/ }"
+  data-signals__ifmissing="{ boardId: '' }"
+  data-signals="{ q: '', who: '', _drag: '', _lift: '', _over: '', _before: '', _adding: '' }"
+  data-indicator="_busy"
+  data-on:kb-delete="@delete('/api/kanban/card?id=' + evt.detail.id)"
+>
+  <!-- Make up a board id on the first visit, then load this visitor's board. -->
+  <header class="relative shrink-0 border-b border-line bg-panel/60" data-init={`$boardId = $boardId || crypto.randomUUID(); ${refresh}`}>
+    <div class="flex items-center gap-3 px-4 pt-3.5 pb-3">
+      <span class="grid size-8 place-items-center rounded-lg bg-accent font-mono text-[0.8rem] font-black text-on-accent" aria-hidden="true">A</span>
+      <div class="min-w-0">
+        <h2 class="flex items-center gap-2 text-[0.95rem] leading-tight font-bold text-bright">
+          Atlas <span class="font-normal text-faint">/</span> <span class="font-medium text-soft">Sprint 14</span>
+        </h2>
+        <Summary board={board} />
+      </div>
+      <span class="ml-auto flex items-center gap-2 text-[0.72rem] text-muted">
+        <span class="size-3.5 animate-spin rounded-full border-2 border-line-strong border-t-accent" data-show="$_busy" style="display:none" aria-hidden="true"></span>
+        <span data-text="$_busy ? 'Saving…' : 'All changes saved'">All changes saved</span>
+      </span>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3 px-4 pb-3" role="search" aria-label="Filter cards">
+      <label class="flex h-8 w-64 items-center gap-2 rounded-lg border border-line bg-bg px-2.5 text-muted transition-colors focus-within:border-accent/60 focus-within:text-soft focus-within:shadow-[0_0_0_3px_var(--color-accent-low)]">
+        <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input
+          id="kb-search"
+          type="search"
+          placeholder="Search cards, labels, ATL-…"
+          aria-label="Search cards"
+          autocomplete="off"
+          class="h-full min-w-0 flex-1 bg-transparent text-[0.8rem] text-bright placeholder:text-faint focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+          data-bind:q
+          data-on:input__debounce.200ms={refresh}
+          data-on:keydown={`if (evt.key === 'Escape' && $q) { $q = ''; ${refresh} }`}
+        />
+      </label>
+
+      <div class="flex items-center gap-1" role="group" aria-label="Filter by assignee">
+        {
+          PEOPLE.map((p) => (
+            <button
+              type="button"
+              data-who={p.id}
+              aria-pressed="false"
+              aria-label={`Only ${p.name}'s cards`}
+              title={p.name}
+              data-attr:aria-pressed="$who === el.dataset.who"
+              data-class="{ 'opacity-35': $who && $who !== el.dataset.who }"
+              data-on:click={`$who = $who === el.dataset.who ? '' : el.dataset.who; ${refresh}`}
+              class="cursor-pointer rounded-full ring-offset-2 ring-offset-panel transition hover:-translate-y-px aria-pressed:ring-2 aria-pressed:ring-accent focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
+            >
+              <Avatar id={p.id} size="size-7 text-[0.66rem]" />
+            </button>
+          ))
+        }
+        <button
+          type="button"
+          data-who="none"
+          aria-pressed="false"
+          aria-label="Only unassigned cards"
+          title="Unassigned"
+          data-attr:aria-pressed="$who === el.dataset.who"
+          data-class="{ 'opacity-35': $who && $who !== el.dataset.who }"
+          data-on:click={`$who = $who === el.dataset.who ? '' : el.dataset.who; ${refresh}`}
+          class="cursor-pointer rounded-full ring-offset-2 ring-offset-panel transition hover:-translate-y-px aria-pressed:ring-2 aria-pressed:ring-accent focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
+        >
+          <Avatar id="" size="size-7 text-[0.66rem]" />
+        </button>
+      </div>
+
+      <button
+        type="button"
+        data-show="$q || $who"
+        style="display:none"
+        data-on:click={`$q = ''; $who = ''; ${refresh}`}
+        class="cursor-pointer rounded-md px-2 py-1 text-[0.75rem] text-muted transition-colors hover:bg-raised hover:text-bright focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
+      >
+        Clear filters
+      </button>
+
+      <span class="ml-auto hidden items-center gap-1.5 text-[0.7rem] text-faint lg:flex">
+        Drag cards, or use
+        <kbd class="rounded border border-line bg-raised px-1 font-mono text-[0.65rem] text-muted">⋯</kbd>
+        for the keyboard
+      </span>
+    </div>
+
+    <!-- A thin bar along the header's bottom edge while a request is in flight. -->
+    <div class="absolute inset-x-0 -bottom-px h-0.5 overflow-hidden" data-show="$_busy" style="display:none" aria-hidden="true">
+      <i class="block h-full w-1/3 animate-progress bg-accent"></i>
+    </div>
+  </header>
+
+  <div class="min-h-0 flex-1 overflow-x-auto overflow-y-hidden bg-[radial-gradient(circle_at_0_100%,var(--color-accent-low),transparent_40%)] [scrollbar-width:thin]">
+    <Board board={board} />
+  </div>
+
+  <Toast />
+
+  <!-- The card sheet: opened by any [data-dialog-open="kb-sheet"]; the opener's own click fetches the
+       editor into #kb-sheet-body. Closing puts the loading state back. -->
+  <dialog
+    id="kb-sheet"
+    data-dialog
+    aria-labelledby="kb-sheet-title"
+    class="m-0 ml-auto h-dvh max-h-none w-[min(30rem,calc(100vw-2rem))] max-w-none flex-col border-l border-line-strong bg-panel p-0 text-ink shadow-card translate-x-full transition-[translate,display,overlay] transition-discrete duration-300 ease-out open:flex open:translate-x-0 starting:open:translate-x-full motion-reduce:transition-none backdrop:bg-black/55 backdrop:backdrop-blur-[2px]"
+  >
+    <div id="kb-sheet-body" data-dialog-body class="flex min-h-0 flex-1 flex-col">
+      <header class="flex items-center gap-3 border-b border-line px-6 py-4">
+        <span class="h-3.5 w-16 animate-pulse rounded bg-raised"></span>
+        <h2 id="kb-sheet-title" class="sr-only">Loading card</h2>
+        <button type="button" data-dialog-close aria-label="Close" class="-mr-2 ml-auto grid size-8 cursor-pointer place-items-center rounded-lg text-muted transition-colors hover:bg-raised hover:text-bright focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none">
+          <svg class="size-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+      <div class="space-y-4 px-6 py-5" aria-hidden="true">
+        <span class="block h-6 w-4/5 animate-pulse rounded bg-raised"></span>
+        <span class="block h-24 animate-pulse rounded-lg bg-raised"></span>
+        <span class="block h-10 w-1/2 animate-pulse rounded-lg bg-raised"></span>
+        <span class="block h-8 w-3/4 animate-pulse rounded-lg bg-raised"></span>
+      </div>
+    </div>
+  </dialog>
+</div>

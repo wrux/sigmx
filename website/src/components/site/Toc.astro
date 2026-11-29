@@ -1,0 +1,42 @@
+---
+// "On this page": the page's h2 and h3 headings, kept in step with the reading position by the
+// registry's scrollspy plugin, which marks the current link with aria-current="location".
+import type { MarkdownHeading } from 'astro';
+
+interface Props {
+  headings: MarkdownHeading[];
+}
+const headings = Astro.props.headings.filter((h) => h.depth === 2 || h.depth === 3);
+---
+{
+  headings.length > 1 && (
+    <nav data-scrollspy aria-labelledby="toc-title" class="text-sm">
+      <p id="toc-title" class="mb-3 font-mono text-[0.7rem] font-medium tracking-[0.14em] text-faint uppercase">
+        On this page
+      </p>
+      <ul class="space-y-px border-l border-line">
+        <li>
+          <a
+            href="#_top"
+            class="-ml-px block border-l-2 border-transparent py-1 pl-3.5 text-muted transition-colors hover:text-bright aria-[current]:border-accent aria-[current]:text-accent-high"
+          >
+            Overview
+          </a>
+        </li>
+        {headings.map((h) => (
+          <li>
+            <a
+              href={`#${h.slug}`}
+              class:list={[
+                '-ml-px block border-l-2 border-transparent py-1 text-muted transition-colors hover:text-bright aria-[current]:border-accent aria-[current]:text-accent-high',
+                h.depth === 3 ? 'pl-6 text-[0.8rem]' : 'pl-3.5',
+              ]}
+            >
+              {h.text}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}

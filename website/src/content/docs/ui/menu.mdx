@@ -1,0 +1,71 @@
+---
+title: "Menu"
+description: "An action menu behind a ⋯ button: arrow keys to move between actions, Escape to close, and focus back on the button after a choice."
+category: "Overlays"
+sidebar: { order: 3 }
+---
+
+import UiExample from '../../../components/ui/UiExample.astro'
+import Menu from '../../../components/ui/menu/Menu.astro'
+import astro from '../../../components/ui/menu/Menu.astro?raw'
+import twig from '../../../components/ui/menu/menu.html.twig?raw'
+
+A button that opens a short list of actions for one thing, such as a row in a table or a card. It is the registry's disclosure plugin with its `arrows` option: <kbd>↓</kbd> and <kbd>↑</kbd> open it and move between the actions, <kbd>Escape</kbd> closes it, and choosing an action closes it and puts focus back on the button.
+
+<UiExample
+  name="menu"
+  component={Menu}
+  props={{
+    id: 'project-menu',
+    label: 'Options',
+    items: [
+      { label: 'Edit', icon: 'edit' },
+      { label: 'Duplicate', icon: 'duplicate' },
+      { label: 'Share', icon: 'share' },
+      { label: 'Archive', icon: 'archive' },
+      { label: 'Delete', icon: 'delete', danger: true, separator: true },
+    ],
+  }}
+  astro={astro}
+  astroPath="src/components/ui/menu/Menu.astro"
+  twig={twig}
+  twigPath="src/components/ui/menu/menu.html.twig"
+/>
+
+## Props
+
+| prop | | |
+|---|---|---|
+| `id` | required | the panel's id; the button names it with `aria-controls` |
+| `items` | required | the actions, each `{ label, action?, href?, icon?, danger?, separator? }` |
+| `label` | `Options` | the button's text and accessible name |
+| `iconOnly` | `false` | show only ⋯ on the button; `label` becomes its `aria-label` |
+
+An item with `href` is a link, otherwise a button. `action` is any expression, such as `@post('/projects/7/duplicate')`. `icon` is one of `edit`, `duplicate`, `share`, `archive` and `delete`; `danger` colours the item as destructive and `separator` draws a line above it. The demo's items have no `action`, so it needs only the disclosure plugin; with actions, `data-on` joins it.
+
+## Keyboard
+
+| key | |
+|---|---|
+| <kbd>Enter</kbd> or <kbd>Space</kbd> on the button | opens or closes the menu, leaving focus on the button |
+| <kbd>↓</kbd> on the button | opens it with focus on the first action |
+| <kbd>↑</kbd> on the button | opens it with focus on the last action |
+| <kbd>↓</kbd> and <kbd>↑</kbd> in the menu | move to the next or previous action, wrapping at the ends |
+| <kbd>Home</kbd> and <kbd>End</kbd> | jump to the first or last action |
+| <kbd>Enter</kbd> or <kbd>Space</kbd> on an action | runs it, closes the menu and returns focus to the button |
+| <kbd>Tab</kbd> and <kbd>Shift</kbd> <kbd>Tab</kbd> | also move between the actions; tabbing out of the menu closes it |
+| <kbd>Escape</kbd> | closes it and returns focus to the button |
+
+A click outside closes it too, and opening one menu closes any other.
+
+## Semantics
+
+This is the [disclosure pattern](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/): a button with `aria-expanded` and `aria-controls`, and a group of ordinary buttons and links labelled by it. It deliberately does not claim `role="menu"`, which would promise a single tab stop with arrow-only movement and type-ahead; here every action is also reachable with <kbd>Tab</kbd>, so screen readers announce plain buttons, which is what they are.
+
+## Destructive actions
+
+Ask before deleting: rather than an `action` that deletes at once, open a [Dialog](/ui/dialog/) from the Delete item and leave the request to the dialog's confirm button.
+
+## With the server
+
+Each action's expression sends its own request, and the server answers with the changed row or card, which morphs into place. The open state lives in the DOM (`data-open` and `aria-expanded`), so a morph that replaces the row closes the menu; add `data-preserve-attr="data-open"` to the root and the panel, and `aria-expanded` to the button, to keep it open across an update.

@@ -1,32 +1,32 @@
-<div class="ex plausible" data-signals="{ plan: 'growth', qty: 1, total: 0, ordered: false, sent: 0 }">
-  <div class="grid">
-    <label class="field-row">Plan
+<div class="ex not-prose grid gap-[.8rem] bg-bg p-4" data-signals="{ plan: 'growth', qty: 1, total: 0, ordered: false, sent: 0 }">
+  <div class="grid grid-cols-2 gap-[.8rem]">
+    <label class="grid gap-[.3rem] text-[.8rem] text-muted">Plan
       <select class="field" data-bind:plan>
         <option value="starter">Starter</option>
         <option value="growth">Growth</option>
         <option value="team">Team</option>
       </select>
     </label>
-    <label class="field-row">Quantity
+    <label class="grid gap-[.3rem] text-[.8rem] text-muted">Quantity
       <input class="field" type="number" min="1" max="9" data-bind:qty>
     </label>
   </div>
-  <div class="row">
+  <div class="flex flex-wrap gap-[.6rem]">
     <button class="btn ghost" data-track:signup="{ plan: $plan }">Sign up (data-track)</button>
     <button class="btn ghost" data-on:click="@track('Plan Chosen', { plan: $plan }).then(() => $sent++)">Choose plan (@track)</button>
     <button class="btn" data-on:click="@post('/api/goal')">Order (server event)</button>
   </div>
-  <p class="status muted">
+  <p class="muted m-0 text-[.85rem]">
     <span data-show="$ordered">Ordered: total <b class="num" data-text="$total"></b>. </span>
     <span data-show="$sent">@track resolved <b class="num" data-text="$sent"></b> time(s).</span>
     <span data-show="!$ordered && !$sent">Nothing sent yet.</span>
   </p>
-  <div class="log">
-    <div class="log-head">
+  <div class="overflow-hidden rounded-[.6rem] border border-line">
+    <div class="flex items-center justify-between bg-raised px-[.7rem] py-[.4rem] font-mono text-[.72rem] text-muted">
       <span>window.plausible calls</span>
-      <button class="btn ghost small" data-on:click="document.getElementById('plausible-log').replaceChildren()">Clear</button>
+      <button class="btn ghost px-[.6rem] py-[.2rem] text-[.75rem]" data-on:click="document.getElementById('plausible-log').replaceChildren()">Clear</button>
     </div>
-    <ol id="plausible-log"></ol>
+    <ol id="plausible-log" class="m-0 min-h-[2.2rem] list-none p-0 font-mono text-[.8rem] [&_b]:text-accent [&_code]:bg-transparent [&_code]:p-0 [&_code]:text-muted [&>li]:flex [&>li]:animate-msg-in [&>li]:gap-[.8rem] [&>li]:border-t [&>li]:border-line [&>li]:px-[.7rem] [&>li]:py-[.4rem]"></ol>
   </div>
 </div>
 <script>
@@ -44,17 +44,3 @@
   for (const args of w.plausible?.q ?? []) stub(...(args as [string, Call]))
   w.plausible = stub
 </script>
-<style is:global>
-  .plausible { padding: 1rem; display: grid; gap: .8rem; background: var(--ex-surface); }
-  .plausible .grid { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
-  .plausible .field-row { display: grid; gap: .3rem; font-size: .8rem; color: var(--ex-muted); }
-  .plausible .row { display: flex; gap: .6rem; flex-wrap: wrap; }
-  .plausible .status { margin: 0; font-size: .85rem; }
-  .plausible .log { border: 1px solid var(--ex-line); border-radius: .6rem; overflow: hidden; }
-  .plausible .log-head { display: flex; justify-content: space-between; align-items: center; padding: .4rem .7rem; background: var(--ex-surface-2); font-family: var(--sl-font-mono); font-size: .72rem; color: var(--ex-muted); }
-  .plausible .btn.small { padding: .2rem .6rem; font-size: .75rem; }
-  .plausible ol { list-style: none; margin: 0; padding: 0; min-height: 2.2rem; font-family: var(--sl-font-mono); font-size: .8rem; }
-  .plausible ol li { display: flex; gap: .8rem; padding: .4rem .7rem; border-top: 1px solid var(--ex-line); animation: msg-in .25s ease-out; }
-  .plausible ol li b { color: var(--ex-accent); }
-  .plausible ol li code { color: var(--ex-muted); background: none; padding: 0; }
-</style>

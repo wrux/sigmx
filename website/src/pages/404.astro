@@ -1,0 +1,11 @@
+---
+import NotFound from '../components/home/NotFound.astro';
+import Base from '../layouts/Base.astro';
+
+export const prerender = true;
+---
+<Base title="Page not found" description="This page isn’t here." noindex>
+  <main id="main" class="mx-auto max-w-[76rem] px-5 leading-[1.75] sm:px-8">
+    <NotFound />
+  </main>
+</Base>

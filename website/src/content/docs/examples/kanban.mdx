@@ -1,0 +1,76 @@
+---
+title: "Kanban board"
+description: "A server-driven project board: native drag and drop, a keyboard menu for every move, inline adding, a card editor in a sheet, and filters."
+sidebar: { order: 2 }
+---
+
+import Workbench from '../../../components/Workbench.astro'
+import Kanban from '../../../components/examples/kanban/Kanban.astro'
+import src from '../../../components/examples/kanban/Kanban.astro?raw'
+import column from '../../../components/examples/kanban/Column.astro?raw'
+import card from '../../../components/examples/kanban/Card.astro?raw'
+import editor from '../../../components/examples/kanban/Editor.astro?raw'
+import ep0 from '../../../pages/api/kanban/move.ts?raw'
+import ep1 from '../../../pages/api/kanban/card.ts?raw'
+import ep2 from '../../../pages/api/kanban/index.ts?raw'
+import ep3 from '../../../pages/api/kanban/_board.ts?raw'
+import data from '../../../data/kanban.ts?raw'
+
+Drag a card to another column or to a new place in its own, or open its ⋯ menu to do the same from the keyboard. Click a card to edit it in a sheet, add one at the foot of any column, and filter by text or by person. None of it happens in the browser: every change is a request, the server updates the board and answers with the HTML of the columns it touched, and the morph swaps them in by id. The board is yours alone, and it is still there when you reload.
+
+<Workbench
+  name="kanban"
+  stacked
+  files={[
+    { path: 'src/components/examples/kanban/Kanban.astro', code: src, lang: 'astro' },
+    { path: 'src/components/examples/kanban/Column.astro', code: column, lang: 'astro' },
+    { path: 'src/components/examples/kanban/Card.astro', code: card, lang: 'astro' },
+    { path: 'src/components/examples/kanban/Editor.astro', code: editor, lang: 'astro' },
+    { path: 'src/pages/api/kanban/move.ts', code: ep0, lang: 'ts' },
+    { path: 'src/pages/api/kanban/card.ts', code: ep1, lang: 'ts' },
+    { path: 'src/pages/api/kanban/index.ts', code: ep2, lang: 'ts' },
+    { path: 'src/pages/api/kanban/_board.ts', code: ep3, lang: 'ts' },
+    { path: 'src/data/kanban.ts', code: data, lang: 'ts' },
+  ]}
+>
+  <Kanban />
+</Workbench>
+
+## What it uses
+
+- `data-on:dragstart`, `dragover`, `dragleave`, `drop` and `dragend`: the browser's own drag and drop, with no library
+- `@post('/api/kanban/move')` with the card, the column and the card it lands in front of in the query string; the signals (`boardId`, `q`, `who`) ride in the body
+- `patchElements` with two columns in one event, each morphed by its id
+- the registry's [disclosure](/registry/disclosure/) plugin with `arrows` for each card's menu, and its [dialog](/registry/dialog/) plugin for the editor sheet
+- `@get` into a `[data-dialog-body]`, then `@put(…, { contentType: 'form' })` to save, closing the sheet in `.then()`
+- [announce](/registry/announce/) and [focus](/registry/focus/) events from the server, so every move is read out and focus never drops to the page
+- `data-persist` for the board id, `data-init` to make one up and load the board, `data-indicator` for the saving state, `data-remove-me` for the toast
+- `data-on:input__debounce` on the search box and `data-attr:aria-pressed` on the assignee filter
+
+## How it works
+
+### Drag and drop is four events
+
+A card is `draggable="true"`. Its `dragstart` writes the card's id into `_drag`, a signal that starts with an underscore and so never leaves the browser. The column listens for `dragover`: while something of ours is being dragged it calls `preventDefault()` (which is what makes an element a drop target), then finds the first card whose vertical midpoint is below the pointer and stores its id in `_before`. Each card has a thin accent line that shows when `_before` names it; the column shows one at its foot when `_before` is empty. On `drop` the column posts the move and clears the signals; `dragend` tidies up on the card if the drag was cancelled with Escape or dropped outside.
+
+The dragged card fades a moment after the drag starts (`_lift` is set in a `setTimeout`), because the browser takes its picture of the card for the drag image as `dragstart` finishes, and a faded picture would be hard to see.
+
+Positions travel as "in front of this card" rather than as an index. When the board is filtered the visitor only sees some of the cards, so an index counted on screen would mean something different on the server; a card id means the same thing to both.
+
+### The keyboard alternative is a menu
+
+Dragging needs a pointer, so every card has a ⋯ menu with the same moves: Move to each other column, Move up, Move down, and Delete. It is the [Menu](/ui/menu/) pattern, a disclosure with `arrows`: Tab to the button, press Down to open it, Up and Down to choose, Enter to act, Escape to close. Each item posts to the same endpoint as a drop, then puts focus back on the card's menu button with `@focus`, wherever the card now is. The server announces the result ("Moved “Changelog page” to Review", or "is now 2 of 4 in Review") through a live region.
+
+The menu is `position: fixed` and anchored to its button with CSS anchor positioning, so the column's scroll box cannot clip it near the bottom.
+
+### Only the touched columns are re-rendered
+
+A move answers with one `patch-elements` event holding two `<section>`s, the column the card left and the column it joined, plus the summary line under the title. Each is morphed by id, and so is each card inside, so the card you moved keeps its element. Adding a card re-renders one column, with the new card marked to scroll into view; filtering re-renders the whole board.
+
+### Everyone gets their own board
+
+A Worker's module state is shared by every visitor, so the boards live in a `Map` keyed by `boardId`. The page makes one up with `crypto.randomUUID()` on the first visit and keeps it with `data-persist`, so a reload asks for the same board; anyone else gets a fresh copy of the seed. A real application would keep the board in a database behind the same five functions in `src/data/kanban.ts`, and the client would not change.
+
+### Requests that outlive their element
+
+A request is cancelled when the element that started it leaves the page. Delete removes the card that asked for it, and the sheet's Delete button disappears as the sheet closes, so both raise a `kb-delete` event instead, and the board's root, which never goes away, sends the request.

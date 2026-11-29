@@ -1,0 +1,110 @@
+---
+// One section's navigation (the header tab already names the section). Its overview link sits above the
+// groups, and groups with categories get small sub-headings. Long sections get a filter box: it is
+// a sigmx signal (`_navq`, browser-only by its leading underscore) that hides links that do not
+// match and opens every group while it has text.
+import type { SectionNav } from '../../lib/nav';
+import Icon from './Icon.astro';
+
+interface Props {
+  nav: SectionNav;
+  current: string;
+  /** Distinguishes the desktop sidebar from the copy in the mobile menu, for ids. */
+  id?: string;
+}
+const { nav, current, id = 'side' } = Astro.props;
+const filterable = nav.flat.length > 20;
+const many = nav.groups.length > 1;
+
+const linkClass = (mono: boolean) => [
+  '-ml-px flex items-center border-l-2 border-transparent py-[0.3rem] pr-2 pl-3.5 text-muted transition-colors hover:border-line-strong hover:text-bright aria-[current=page]:border-accent aria-[current=page]:bg-accent-low/60 aria-[current=page]:text-accent-high',
+  mono ? 'font-mono text-[0.8rem]' : 'aria-[current=page]:font-medium',
+];
+// Search text for the filter: the label plus the title, lower-cased.
+const key = (label: string, extra = '') => `${label} ${extra}`.toLowerCase();
+const show = filterable ? '!$_navq || el.dataset.k.includes($_navq.trim().toLowerCase())' : undefined;
+---
+<nav
+  aria-label={`${nav.section.label} pages`}
+  class="text-sm"
+  data-sidebar
+  data-signals={filterable ? "{ _navq: '' }" : undefined}
+>
+  {
+    filterable && (
+      <label class="relative mb-5 block px-1">
+        <span class="sr-only">Filter {nav.section.label.toLowerCase()}</span>
+        <Icon name="search" class="pointer-events-none absolute top-1/2 left-3.5 size-3.5 -translate-y-1/2 text-faint" />
+        <input
+          id={`${id}-filter`}
+          type="search"
+          placeholder={`Filter ${nav.flat.length} pages`}
+          autocomplete="off"
+          data-bind:_navq
+          data-on:keydown__key.escape="$_navq = ''"
+          class="h-8 w-full rounded-md border border-line bg-bg/70 pr-2 pl-8 text-[0.8rem] text-ink placeholder:text-faint focus:border-accent/60 focus:outline-none"
+        />
+      </label>
+    )
+  }
+
+  {
+    nav.overview && (
+      <a
+        href={nav.overview.href}
+        aria-current={nav.overview.href === current ? 'page' : undefined}
+        data-k={key('overview', nav.section.label)}
+        data-show={show}
+        class="mb-4 flex items-center gap-2 rounded-md px-2 py-1.5 text-muted transition-colors hover:bg-raised hover:text-bright aria-[current=page]:bg-accent-low/60 aria-[current=page]:font-medium aria-[current=page]:text-accent-high"
+      >
+        Overview
+      </a>
+    )
+  }
+
+  <div class="space-y-1">
+    {
+      nav.groups.map((g) => {
+        const here = g.links.some((l) => l.href === current);
+        // Short sections show everything; long ones open only the group you are in.
+        const open = !many || here || nav.flat.length <= 40;
+        return (
+          <details
+            open={open || undefined}
+            data-attr:open={filterable ? `$_navq.trim() !== '' || ${open}` : undefined}
+            class="group/g [&:not(:has(a:not([style*=none])))]:hidden"
+          >
+            <summary class="flex cursor-pointer list-none items-center justify-between rounded-md px-2 py-1.5 font-mono text-[0.68rem] font-medium tracking-[0.14em] text-faint uppercase transition-colors select-none hover:text-soft [&::-webkit-details-marker]:hidden">
+              {g.label}
+              <Icon name="chevron" class="size-3.5 transition-transform group-open/g:rotate-90" />
+            </summary>
+            <div class="mt-1 mb-5">
+              {g.categories.map((c) => (
+                <div class="mt-4 first:mt-0 [&:not(:has(a:not([style*=none])))]:hidden">
+                  {c.label && (
+                    <p class="mb-1 pl-2 text-[0.72rem] font-semibold text-soft">{c.label}</p>
+                  )}
+                  <ul class="border-l border-line">
+                    {c.links.map((l) => (
+                      <li>
+                        <a
+                          href={l.href}
+                          aria-current={l.href === current ? 'page' : undefined}
+                          data-k={key(l.label, l.id.split('/').pop())}
+                          data-show={show}
+                          class:list={linkClass(g.mono)}
+                        >
+                          {l.label}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </details>
+        );
+      })
+    }
+  </div>
+</nav>
