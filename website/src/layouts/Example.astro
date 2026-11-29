@@ -44,7 +44,7 @@ const METHOD: Record<string, string> = {
 
     <main id="main" class="min-w-0 flex-1 px-5 py-10 sm:px-8 lg:px-12 lg:py-12">
       <article data-pagefind-body class="mx-auto max-w-[88rem]">
-        <header class="grid gap-8 border-b border-line pb-10 xl:grid-cols-[minmax(0,1fr)_24rem] xl:items-end">
+        <header class="grid gap-8 border-b border-line pb-10 xl:grid-cols-[minmax(0,1fr)_24rem] xl:items-start">
           <div>
             <h1 id="_top" class="text-4xl font-bold tracking-tight text-bright sm:text-5xl">{title}</h1>
             {description && <p class="mt-4 max-w-[42rem] text-lg leading-relaxed text-soft" set:html={inlineCode(description)} />}
