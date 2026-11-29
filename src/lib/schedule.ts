@@ -57,8 +57,12 @@ export const throttle = (fn: Fn, ms: number, leading = true, trailing = false): 
 export const withTiming = (fn: Fn, mods: Mods, cleanup?: (f: () => void) => unknown): Fn => {
   const db = mods.get('debounce');
   const th = mods.get('throttle');
-  if (db) fn = limit(fn, toMs(db, 300), db.includes('leading'), !db.includes('notrailing'), true);
-  if (th) fn = limit(fn, toMs(th, 300), !th.includes('noleading'), th.includes('trailing'), false);
-  if (db || th) cleanup?.((fn as Limited).cancel);
+  // Each limiter registers its own cancel: with both modifiers the debounce sits inside the throttle.
+  const add = (limited: Limited) => {
+    cleanup?.(limited.cancel);
+    fn = limited;
+  };
+  if (db) add(limit(fn, toMs(db, 300), db.includes('leading'), !db.includes('notrailing'), true));
+  if (th) add(limit(fn, toMs(th, 300), !th.includes('noleading'), th.includes('trailing'), false));
   return fn;
 };

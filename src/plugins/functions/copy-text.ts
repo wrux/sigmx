@@ -1,8 +1,4 @@
 import { act } from '../def.js';
 
-/** `@clipboard(text, isBase64?)` copies text; base64 input is decoded first. */
-export const clipboard = act('clipboard', (_, text: string, base64 = false) =>
-  navigator.clipboard.writeText(
-    base64 ? new TextDecoder().decode(Uint8Array.from(atob(text), (c) => c.charCodeAt(0))) : text,
-  ),
-);
+/** `@clipboard(text)` copies text to the clipboard; resolves when it is written. */
+export const clipboard = act('clipboard', (_, text: string) => navigator.clipboard.writeText(text));

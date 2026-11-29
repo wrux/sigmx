@@ -20,7 +20,7 @@ import pluginSrc from '../../../plugins/plausible.ts?raw'
 
 <Demo app title="All three, logged by a stand-in for Plausible's script" source={plausibleSrc}><Plausible /></Demo>
 
-The demo replaces `window.plausible` with a function that appends each call to the log, so it works without an account. Everything else on the page is the real plugin, registered on this site through auto mode as described below.
+The demo replaces `window.plausible` with a function that appends each call to the log, so it works without an account. Everything else on the page is the real plugin: this site runs the same code from the [registry](/registry/track/), where `npx sigmx add track` copies it into a project.
 
 ## The plugin
 

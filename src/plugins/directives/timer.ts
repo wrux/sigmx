@@ -3,8 +3,6 @@ import { dir } from '../def.js';
 
 /** `on-interval__duration.5s="expr"`. Default one second. */
 export const onInterval = dir('on-interval', 22, ({ mods, evaluate }) => {
-  const d = mods.get('duration');
-  const run = () => evaluate();
-  const id = setInterval(run, toMs(d, 1000));
+  const id = setInterval(() => evaluate(), toMs(mods.get('duration'), 1000));
   return () => clearInterval(id);
 });

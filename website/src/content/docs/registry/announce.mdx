@@ -1,0 +1,50 @@
+---
+title: "Announce"
+description: "event: sigmx-announce and @announce(): screen-reader announcements through a live region."
+sidebar: { order: 5 }
+---
+
+import Add from '../../../components/registry/Add.astro'
+import Source from '../../../components/registry/Source.astro'
+import Demo from '../../../components/Demo.astro'
+import Announce from '../../../components/registry/demos/Announce.astro'
+import demoSrc from '../../../components/registry/demos/Announce.astro?raw'
+
+A morph changes the page silently. When the change matters ("Saved", "3 results", "Card declined"), say it: from the server with a `sigmx-announce` event, or from an expression with `@announce()`.
+
+<Add name="announce" />
+
+<Demo title="Live regions made visible" source={demoSrc}><Announce /></Demo>
+
+The demo shows its live regions so you can see what was said; normally they are visually hidden.
+
+## From the server
+
+```
+event: sigmx-announce
+data: message Saved
+data: politeness assertive
+```
+
+`politeness` is `polite` (the default: read when the reader pauses) or `assertive` (interrupts, for errors).
+
+## From an expression
+
+```html
+<button data-on:click="@post('/draft'), @announce('Draft saved')">Save</button>
+```
+
+## Live regions
+
+Screen readers announce changes to live regions that already exist, so put them in your layout:
+
+```html
+<div data-announce="polite" role="status" class="visually-hidden"></div>
+<div data-announce="assertive" role="alert" class="visually-hidden"></div>
+```
+
+If the page has none, a visually hidden region is created on first use; the first message may then go unread by some screen readers, which is why the layout is the better place. The region is emptied and refilled 50 ms later, so the same message twice in a row is read twice.
+
+## Source
+
+<Source name="announce" />

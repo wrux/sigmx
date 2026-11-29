@@ -7,8 +7,7 @@ export const indicator = dir('indicator', 0, ({ el, key, value, cased, store, li
   // morphed away by the time it finishes.
   const mine = new Set<number>();
   store.set(path, false);
-  listen(document, 'sigmx-fetch', (e: CustomEvent<{ el: Element; type: string; rid: number }>) => {
-    const { el: from, type, rid } = e.detail;
+  listen(document, 'sigmx-fetch', ({ detail: { el: from, type, rid } }: CustomEvent) => {
     if (type === 'started' && el.contains(from)) mine.add(rid);
     else if (type === 'finished') mine.delete(rid);
     else return;

@@ -1,0 +1,12 @@
+{
+  "$comment": "Type-checks the registry against the library source, the way a project that copied an item sees it.",
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "emitDeclarationOnly": false,
+    "declaration": false,
+    "rootDir": "..",
+    "paths": { "sigmx": ["../src/kernel/index.ts"] }
+  },
+  "include": ["./*.ts"]
+}

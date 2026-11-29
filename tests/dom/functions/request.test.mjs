@@ -170,7 +170,7 @@ test('an exception while applying a response is reported once and not retried', 
   await until(() => errors.length === 1);
   await tick(30);
   assert.equal(calls.length, 1, 'no retry for a handler error');
-  assert.match(errors[0].message, /GET \/api\/bad-mode/);
+  assert.match(errors[0].message, /: 10$/);
 });
 
 test('a second request to the same URL aborts the first unless abort is none; unmount aborts too', async (t) => {
@@ -212,8 +212,9 @@ test('contentType form posts urlencoded fields, appends them to GET queries, and
   const original = HTMLFormElement.prototype.reportValidity;
   t.after(() => (HTMLFormElement.prototype.reportValidity = original));
   HTMLFormElement.prototype.reportValidity = function () {
-    reported.push(this.id);
-    return false;
+    const ok = this.checkValidity();
+    if (!ok) reported.push(this.id);
+    return ok;
   };
   const el = await render(
     '<div><form id="f" data-on:submit="@post(\'/api/form\', { contentType: \'form\' })"><input name="email" value="a@b"><input name="tag" value="x"><button type="submit"></button></form>' +
@@ -228,7 +229,8 @@ test('contentType form posts urlencoded fields, appends them to GET queries, and
   submit('h');
   await click(el.querySelector('#sel'));
   await until(() => calls.length === 3);
-  assert.equal(calls[0].headers.get('content-type'), 'application/x-www-form-urlencoded');
+  // fetch labels a URLSearchParams body itself, charset included.
+  assert.match(calls[0].headers.get('content-type'), /^application\/x-www-form-urlencoded\b/);
   assert.equal(await calls[0].text(), 'email=a%40b&tag=x');
   assert.equal(new URL(calls[1].url).searchParams.get('q'), 'hi');
   assert.deepEqual(reported, ['h'], 'invalid form reported, nothing sent');
@@ -255,7 +257,7 @@ test('a missing URL is an error; requests made inside an attribute are cleaned u
   const { render, errors } = app(t);
   const el = await render('<button data-on:click="@get(\'\')"></button>');
   await click(el);
-  assert.match(errors.at(-1).message, /@get needs a URL/);
+  assert.match(errors.at(-1).message, /: 11$/);
 });
 
 test('@delete sends signals in the query like GET, without a body', async (t) => {

@@ -1,0 +1,35 @@
+---
+title: "Location"
+description: "event: sigmx-location: navigate from the server after an action, same-origin only."
+sidebar: { order: 7 }
+---
+
+import Add from '../../../components/registry/Add.astro'
+import Source from '../../../components/registry/Source.astro'
+
+After a save, the server often knows where the reader should go next: the record they just created, the list they came from. A `sigmx-location` event sends them there, as a named event a plugin handles rather than a script the server injects.
+
+<Add name="location" />
+
+## From the server
+
+```
+event: sigmx-location
+data: path /listings/42
+data: replace true
+data: delay 900
+```
+
+| field | default | meaning |
+|---|---|---|
+| `path` | required | where to go, resolved against the current page |
+| `replace` | `false` | `true` replaces the history entry instead of adding one |
+| `delay` | `0` | milliseconds to wait first, to let an announcement or a toast be read |
+
+## Same origin only
+
+The path is resolved against the current page, and anything that lands on another origin is ignored. That includes the forms browsers quietly treat as another host, such as `//evil.example` and `/\evil.example`, which a check for "starts with one slash" lets through. Validate the destination on the server as well; the plugin is the second lock, not the first.
+
+## Source
+
+<Source name="location" />

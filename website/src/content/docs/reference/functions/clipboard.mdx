@@ -13,7 +13,7 @@ Copy text to the clipboard. Returns the promise from `navigator.clipboard.writeT
 ```js
 @clipboard('plain text')
 @clipboard($code)
-@clipboard('SGVsbG8=', true)   // base64, decoded first
+@clipboard($snippet.textContent)
 ```
 
 ## Copy a signal
@@ -37,15 +37,7 @@ Read the text from the DOM with `data-ref`, so the button and the content stay d
 </div>
 `} />
 
-## Base64 for awkward text
-
-Text with quotes, newlines or markup is easier to embed in an attribute as base64; the second argument decodes it before copying.
-
-<Live title="base64" html={`
-<div class="row">
-  <button data-on:click="@clipboard('SGUgc2FpZCAiaGkiLA0KdGhlbiBsZWZ0Lg==', true)">copy a two-line quote</button> <span class="muted">then paste somewhere</span>
-</div>
-`} />
+Text with quotes, newlines or markup is awkward inside an attribute. Put it in the page instead, in an element or a `<template>`, and copy its text as above.
 
 ## Notes
 

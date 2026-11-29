@@ -1,0 +1,40 @@
+---
+title: "Scrollspy"
+description: "data-scrollspy: an in-page table of contents that marks the section being read with aria-current."
+sidebar: { order: 3 }
+---
+
+import Add from '../../../components/registry/Add.astro'
+import Source from '../../../components/registry/Source.astro'
+
+An in-page nav whose links follow the reader: the link for the section in view carries `aria-current="location"`. When the links scroll sideways on a narrow screen, the current one is kept in the middle.
+
+<Add name="scrollspy" />
+
+## Markup
+
+```html
+<nav data-scrollspy>
+  <ul class="toc">
+    <li><a href="#overview">Overview</a></li>
+    <li><a href="#pricing">Pricing</a></li>
+    <li><a href="#faq">Questions</a></li>
+  </ul>
+</nav>
+```
+
+```css
+.toc a[aria-current] { font-weight: 700; }
+```
+
+Every link in the nav whose `href` is a fragment follows the element with that id; links to missing targets are ignored.
+
+## Which section is current
+
+A section counts as reached once its top passes the line a link would scroll it to: the document's `scroll-padding-top` plus the section's own `scroll-margin-top`. So a sticky header handled with `scroll-padding-top` is handled here too, with no option. At the foot of the page the last section wins even if it can never scroll up to its line.
+
+It looks again on scroll, resize, when sections enter or leave the viewport, and when the page changes height as images load, batched to one measurement every 40 ms. Re-centring the links is smooth unless the reader prefers reduced motion.
+
+## Source
+
+<Source name="scrollspy" />

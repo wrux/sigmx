@@ -1,4 +1,4 @@
-import { parseBlock, parseFields } from '../../lib/sse.js';
+import { parseBlock, route } from '../../lib/sse.js';
 import { act } from '../def.js';
 
 export type Socket = { send(data: unknown): void; close(): void; readonly socket: WebSocket };
@@ -12,21 +12,13 @@ export const websocket = act(
   'ws',
   ({ el, runtime, cleanup }, url: string, o: { protocols?: string | string[] } = {}): Socket => {
     const socket = new WebSocket(new URL(url, location.href.replace(/^http/, 'ws')), o.protocols);
+    const close = () => socket.close();
     socket.onmessage = (m) => {
-      if (typeof m.data !== 'string') return; // binary frames are not server events
-      for (const block of m.data.split(/(?:\r?\n){2,}/)) {
-        const e = parseBlock(block);
-        if (!e) continue;
-        const data = parseFields(e.data);
-        runtime.emit('server-event', { el, event: e.event, data });
-        runtime.handle(e.event, data);
-      }
+      // Binary frames are not server events. Each block starts afresh: no id or retry carries over.
+      if (typeof m.data === 'string')
+        for (const block of m.data.split(/\r?\n\r?\n/)) parseBlock(block, {}, (e) => route(runtime, el, e));
     };
-    cleanup(() => socket.close());
-    return {
-      send: (d) => socket.send(typeof d === 'string' ? d : JSON.stringify(d)),
-      close: () => socket.close(),
-      socket,
-    };
+    cleanup(close);
+    return { send: (d) => socket.send(typeof d === 'string' ? d : JSON.stringify(d)), close, socket };
   },
 );

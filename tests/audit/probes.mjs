@@ -171,8 +171,7 @@ probe('runtime', 'plugin key/value contract errors (needs a key, takes no value)
   h.app();
   await h.render('<div><i data-text:x="1"></i><i data-cloak="x"></i></div>');
   const m = h.errors.map((e) => e.message).join('|');
-  assert.match(m, /takes no key/);
-  assert.match(m, /takes no value/);
+  assert.match(m, /^data-text: 5\|data-cloak: 5$/);
 });
 probe('runtime', 'one failing expression is reported with plugin and element info', async (h) => {
   const { $ } = h.app();
@@ -185,7 +184,7 @@ probe('runtime', 'one failing expression is reported with plugin and element inf
 probe('runtime', 'unknown @action is reported', async (h) => {
   h.app();
   await h.render('<div data-init="@nope(1)"></div>');
-  assert.match(h.errors.at(-1)?.message ?? '', /unknown action @nope/);
+  assert.match(h.errors.at(-1)?.message ?? '', /: 4$/);
 });
 probe('runtime', 'changing an attribute remounts it; removing it unmounts', async (h) => {
   const { $ } = h.app();
@@ -541,7 +540,7 @@ gone('server events', 'patch-elements rejects an unknown mode with "unknown mode
   assert.throws(() => handle(h, 'patch-elements', { mode: 'sideways', elements: '<p></p>' }), /unknown mode/);
 });
 probe('server events', 'patch-elements needs a selector for insertion modes', async (h) => {
-  assert.throws(() => handle(h, 'patch-elements', { mode: 'append', elements: '<p></p>' }), /needs a selector/);
+  assert.throws(() => handle(h, 'patch-elements', { mode: 'append', elements: '<p></p>' }), /Error: 13$/);
 });
 gone('server events', 'patch-elements warns about missing targets', async (h) => {
   const warned = [];
@@ -574,8 +573,11 @@ probe('server events', 'patch-signals merges JSON, honours onlyIfMissing', async
   sigmx.runtime.handle('patch-signals', { signals: '{"a": 2, "b": 3}', onlyIfMissing: 'true' });
   assert.equal($.a, 1);
   assert.equal($.b, 3);
+});
+gone('server events', 'patch-signals evaluates a payload that is not JSON as an object literal', async (h) => {
+  const { sigmx, $ } = h.app();
   sigmx.runtime.handle('patch-signals', { signals: '{a: 5}' });
-  assert.equal($.a, 5, 'JS object literals are accepted');
+  assert.equal($.a, 5);
 });
 // ---------------------------------------------------------------- requests
 probe('requests', '@get sends signals in the query with the request headers; JSON replies merge', async (h) => {
@@ -745,7 +747,10 @@ gone('requests', 'GET streams pause while the tab is hidden', async (h) => {
 probe('requests', 'contentType form posts urlencoded fields and respects validity', async (h) => {
   const calls = h.mockFetch(() => h.json({}));
   h.app();
-  h.stub(HTMLFormElement.prototype, 'reportValidity', () => false);
+  // reportValidity is what decides; the stub only keeps it quiet.
+  h.stub(HTMLFormElement.prototype, 'reportValidity', function () {
+    return this.checkValidity();
+  });
   const el = await h.render(
     '<form data-on:submit="@post(\'/form\', { contentType: \'form\' })"><input name="q" value="v" required></form>',
   );
@@ -1080,6 +1085,13 @@ gone('directives', 'on-intersect __half and __full thresholds', async (h) => {
   assert.equal(obs[0].options.threshold, 0.5);
   assert.equal(obs[1].options.threshold, 1);
 });
+gone('directives', 'on-intersect clamps an out-of-range or unparsable threshold', async (h) => {
+  const obs = fakeObserver(h, 'IntersectionObserver');
+  h.app();
+  await h.render('<div><p data-on-intersect__threshold.150="1"></p><p data-on-intersect__threshold.abc="1"></p></div>');
+  assert.equal(obs[0].options.threshold, 1);
+  assert.equal(obs[1].options.threshold, 0);
+});
 probe('directives', 'on-signal-patch receives every patch', async (h) => {
   const { $ } = h.app();
   $.all = [];
@@ -1212,6 +1224,13 @@ probe('directives', 'remove-me removes after its delay', async (h) => {
   const el = await h.render('<p data-remove-me="10ms"></p>');
   await until(() => !el.isConnected);
 });
+gone('directives', 'remove-me reports a delay it cannot parse and keeps the element', async (h) => {
+  h.app();
+  const el = await h.render('<p data-remove-me="soon"></p>');
+  await tick(20);
+  assert.equal(el.isConnected, true);
+  assert.ok(h.errors.length);
+});
 probe('directives', 'custom-validity sets the validation message', async (h) => {
   const { $ } = h.app();
   $.msg = 'bad';
@@ -1237,7 +1256,8 @@ probe('directives', 'mask formats as the user types; __dynamic follows a signal'
 const fakeAnimate = (h) => {
   const calls = [];
   h.stub(Element.prototype, 'animate', (keyframes, options) => {
-    const anim = { keyframes, options, cancel() {}, onfinish: null };
+    const anim = { keyframes, options, cancel() {} };
+    anim.finished = new Promise((r) => (anim.finish = () => r(anim)));
     calls.push(anim);
     return anim;
   });
@@ -1254,7 +1274,8 @@ probe('directives', 'transition fades in and out and hides after the exit animat
   assert.equal(calls.length, 1);
   assert.equal(calls[0].keyframes[0].opacity, 0);
   $.open = false;
-  calls[1].onfinish();
+  calls[1].finish();
+  await tick();
   assert.equal(el.style.display, 'none');
 });
 gone('directives', 'transition __scale / __origin', async (h) => {
@@ -1272,7 +1293,7 @@ probe('directives', 'collapse animates height and settles', async (h) => {
   const el = await h.render('<div data-collapse__duration.30ms="$open"><p>c</p></div>');
   assert.equal(el.style.height, '0px');
   $.open = true;
-  assert.match(el.style.transition, /height 30ms/);
+  assert.equal(el.getAnimations()[0]?.effect.getTiming().duration, 30);
   await until(() => el.style.height === '');
 });
 gone('directives', 'collapse __min sets the collapsed height', async (h) => {
@@ -1356,14 +1377,19 @@ gone('functions', '@intl aliases (number, datetime, list, pluralRules, relativeT
 probe('functions', '@intl rejects unknown kinds', async (h) => {
   h.app();
   await h.render('<div data-init="@intl(\'nope\', 1)"></div>');
-  assert.match(h.errors.at(-1)?.message ?? '', /unknown @intl type/);
+  assert.match(h.errors.at(-1)?.message ?? '', /: 17$/);
 });
-probe('functions', '@fit maps ranges with clamp and round', async (h) => {
+probe('functions', '@fit maps ranges', async (h) => {
+  const { $ } = h.app();
+  await h.render('<div data-signals="{ a: @fit(5, 0, 10, 0, 100), b: @fit(20, 0, 10, 0, 100) }"></div>');
+  assert.deepEqual([$.a, $.b], [50, 200]);
+});
+gone('functions', '@fit clamps and rounds when asked', async (h) => {
   const { $ } = h.app();
   await h.render(
-    '<div data-signals="{ a: @fit(5, 0, 10, 0, 100), b: @fit(20, 0, 10, 0, 100, true), c: @fit(1, 0, 3, 0, 10, false, true) }"></div>',
+    '<div data-signals="{ b: @fit(20, 0, 10, 0, 100, true), c: @fit(1, 0, 3, 0, 10, false, true) }"></div>',
   );
-  assert.deepEqual([$.a, $.b, $.c], [50, 100, 3]);
+  assert.deepEqual([$.b, $.c], [100, 3]);
 });
 probe('functions', '@setAll and @toggleAll act on matching paths', async (h) => {
   const { $ } = h.app();
@@ -1384,6 +1410,11 @@ probe('functions', '@peek reads without subscribing', async (h) => {
   $.y = 20;
   assert.equal($.sum, 25);
 });
+gone('functions', '@peek returns a value that is not a function', async (h) => {
+  const { $ } = h.app();
+  await h.render('<div data-signals="{ p: @peek(7) }"></div>');
+  assert.equal($.p, 7);
+});
 probe('functions', '@dispatch fires a bubbling composed CustomEvent', async (h) => {
   h.app();
   let seen;
@@ -1398,13 +1429,21 @@ probe('functions', '@confirm asks window.confirm', async (h) => {
   await h.render('<div data-init="$ok = @confirm(\'sure?\')"></div>');
   assert.equal($.ok, true);
 });
-probe('functions', '@clipboard writes text, decoding base64 when asked', async (h) => {
+probe('functions', '@clipboard writes text', async (h) => {
   const written = [];
   h.stub(navigator, 'clipboard', { writeText: async (t) => written.push(t) });
   h.app();
-  await h.render("<div data-init=\"@clipboard('hi'); @clipboard('aGk=', true)\"></div>");
+  await h.render('<div data-init="@clipboard(\'hi\')"></div>');
   await tick();
-  assert.deepEqual(written, ['hi', 'hi']);
+  assert.deepEqual(written, ['hi']);
+});
+gone('functions', '@clipboard decodes base64 when asked', async (h) => {
+  const written = [];
+  h.stub(navigator, 'clipboard', { writeText: async (t) => written.push(t) });
+  h.app();
+  await h.render('<div data-init="@clipboard(\'aGk=\', true)"></div>');
+  await tick();
+  assert.deepEqual(written, ['hi']);
 });
 const fakeSocket = (h) => {
   const sockets = [];

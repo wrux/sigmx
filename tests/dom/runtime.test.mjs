@@ -73,7 +73,7 @@ test('expressions see el, evt and can call actions; unknown actions are reported
   assert.equal($.tag, 'BUTTON');
   assert.equal($.type, 'click');
   el.nextElementSibling.click();
-  assert.match(errors.at(-1).message, /unknown action @nope/);
+  assert.match(errors.at(-1).message, /: 4$/);
 });
 
 test('plugins can report later failures; an async mount that rejects is reported too', async (t) => {

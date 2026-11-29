@@ -1,0 +1,41 @@
+---
+title: "Dialog"
+description: "data-dialog: a native <dialog> that links and buttons open as a modal, usually filled by the server."
+sidebar: { order: 2 }
+---
+
+import Add from '../../../components/registry/Add.astro'
+import Source from '../../../components/registry/Source.astro'
+import Demo from '../../../components/Demo.astro'
+import Dialog from '../../../components/registry/demos/Dialog.astro'
+import demoSrc from '../../../components/registry/demos/Dialog.astro?raw'
+
+A modal built on the native `<dialog>` element, so focus trapping, Escape and returning focus to the opener are the browser's. The plugin adds openers, backdrop clicks, close buttons and a loading state that is put back on close.
+
+<Add name="dialog" />
+
+<Demo title="Two openers, one dialog" source={demoSrc}><Dialog /></Demo>
+
+## Markup
+
+```html
+<a href="/tours/castle" data-dialog-open="tour" data-on:click="@get('/tours/castle/sheet')">Castle tour</a>
+
+<dialog id="tour" data-dialog aria-labelledby="tour-title">
+  <button type="button" data-dialog-close aria-label="Close">×</button>
+  <div id="tour-body" data-dialog-body><p>Loading…</p></div>
+</dialog>
+```
+
+| attribute | on | does |
+|---|---|---|
+| `data-dialog` | the `<dialog>` (it must have an `id`) | makes it one |
+| `data-dialog-open="id"` | any link or button | opens that dialog with `showModal()` |
+| `data-dialog-close` | anything inside | closes it |
+| `data-dialog-body` | an element inside | its contents at mount are restored when the dialog closes |
+
+On a link, a click with a modifier key or the middle button is left alone so "open in a new tab" still works, and a plain click is kept from navigating. The opener's own `data-on:click` does any fetching; the server's response morphs into `#tour-body` while the dialog shows its loading state. A click on the backdrop closes the dialog, but a click on the dialog's own padding does not. A modal centres itself with `margin: auto`; if your CSS reset sets every element's margin to 0, give the dialog `margin: auto` back.
+
+## Source
+
+<Source name="dialog" />

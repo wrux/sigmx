@@ -1,13 +1,9 @@
 import { srv } from '../def.js';
 
-/** Server event `patch-signals`: `signals {json}` merged into the store; `onlyIfMissing true` keeps existing values. */
+/**
+ * Server event `patch-signals`: `signals {json}` merged into the store; `onlyIfMissing true` keeps existing values.
+ * The payload must be JSON: server text is never run as code.
+ */
 export const applyState = srv('patch-signals', (runtime, { signals, onlyIfMissing }) => {
-  if (!signals) return;
-  let patch: Record<string, unknown>;
-  try {
-    patch = JSON.parse(signals);
-  } catch {
-    patch = runtime.compiler([], `return (${signals})`)();
-  }
-  runtime.store.merge(patch, { ifMissing: onlyIfMissing === 'true' });
+  if (signals) runtime.store.merge(JSON.parse(signals), { ifMissing: onlyIfMissing === 'true' });
 });

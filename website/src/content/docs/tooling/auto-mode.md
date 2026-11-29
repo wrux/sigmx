@@ -14,7 +14,7 @@ Registering plugins by hand is precise but easy to let drift: a directive gets a
 | function (`@get`, `@fit`, …) | `@name(` appears |
 | built-in handlers (`patch-elements`, `patch-signals`) | never by mention; only as implied dependencies |
 | implied dependencies | every network function (`httpGet` … `httpDelete`, `websocket`) brings `applyElements` and `applyState`; `boost` brings `httpGet`, `httpPost` and both handlers |
-| your own plugins | same rules, once you tell the scanner where they live; a custom handler ships when its name appears as a quoted string, optionally prefixed (`'toast'`, `'sigmx-toast'`) |
+| your own plugins | same rules: every plugin defined in `src/sigmx` is found on its own, others once you list them in `custom`; a custom handler ships when its name appears as a quoted string, optionally prefixed (`'toast'`, `'sigmx-toast'`). A plugin's own file never counts as a use of it |
 | `always` list | ships regardless, with its own implied dependencies |
 
 Detection is textual: a `data-text` inside a JSX prop, a template literal, a PHP or ERB template or a Markdown code block all count. The scan reads every file with a matching extension under the paths you include (`.astro`, `.html`, `.mdx`, `.md`, `.ts`, `.tsx`, `.js`, `.jsx`, `.svelte`, `.vue`, `.php`, `.erb`, `.twig`, `.hbs` by default; the Rust scanner adds `.rs` and more template languages), skipping `node_modules` and dot-directories. Paths may be files as well as directories; the default is `['src', 'index.html']`. Server code counts too, so an endpoint that emits `sigmx-toast` keeps your `toast` handler in the bundle.
@@ -32,6 +32,7 @@ export default {
     sigmxAuto({
       always: ['signals', 'httpGet'],            // always ship these
       custom: { upper: 'src/plugins/upper.ts' }, // export name → file; used only if the source refers to it
+      dir: 'src/sigmx',                          // every plugin defined here is found without `custom` (the default; false turns it off)
       include: ['src', 'index.html'],            // paths to scan (the default)
       extensions: ['.html', '.ts'],              // default: the list above
       prefixes: ['data-'],                       // attribute prefixes in use
@@ -105,6 +106,8 @@ export const upper = attribute({ name: 'upper', value: 'required', mount({ el, e
 ```
 
 A custom directive is included when `data-upper` appears somewhere; a custom function when `@shout(` does; a custom handler when its name appears as a string, typically in the server code that emits it. The generated module imports it by a root-relative path (`import { upper } from "/src/plugins/upper.ts"`), which Vite resolves from the project root. When the scanner cannot find a definition in the file it warns `could not read plugin metadata for "upper"` and leaves the plugin out; put it in `always` if it must ship.
+
+Plugins in the plugin directory need no `custom` entry at all. Every `export const x = attribute({...})`, `action({...})` or `handler({...})` in a `.ts`, `.js` or `.mjs` file under `src/sigmx` is read the same way, several per file if you like, and ships by the same rules. It is where [`sigmx add`](/registry/) puts registry plugins; change it with `dir`, or set `dir: false` to list everything in `custom` yourself.
 
 Plugins registered at runtime with `instance.use()` are outside the scan; list them under `always` if they must ship, or keep registering them yourself.
 

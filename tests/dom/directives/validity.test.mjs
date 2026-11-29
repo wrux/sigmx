@@ -11,5 +11,5 @@ test('custom-validity sets the validation message and rejects non-fields', async
   $.msg = '';
   assert.equal(el.validity.customError, false);
   await render('<div data-custom-validity="\'x\'"></div>');
-  assert.match(errors.at(-1).message, /only works on form fields/);
+  assert.match(errors.at(-1).message, /: 16$/);
 });

@@ -44,11 +44,17 @@ Every file under `src/plugins` needs a DOM test of the same name under `tests/do
 - Plugin arguments are append-only: precompiled expression tables are keyed by source text, so a plugin that gains an argument must keep the existing ones in place.
 - A directive whose value is text rather than an expression sets `literal: true`; the runtime gives it `__dynamic` for free.
 
+- Errors thrown in client code are bare numeric codes (`throw error('14')`), with a comment saying what the code means. A new error takes the next free number and a row in the table in `website/src/content/docs/guides/errors.md`.
+
 Document the plugin on its reference page under `website/src/content/docs/reference/` with a live demo for each modifier.
 
 ## Sizes
 
 Bundle size is recorded, not capped. After a change to `src`, run `npm run size`; it rebuilds the size table in `website/src/data/sizes.json`, and the release notes quote the brotli figures from there. A change that costs bytes is weighed against what it buys, correctness first.
+
+To judge a change before recording it, save a baseline first (`node scripts/size.mjs --json base.json`) and compare afterwards with `node scripts/size.mjs --compare base.json`. Brotli moves by twenty bytes or so with nothing but the order of the code, so read the raw and gzip columns alongside it. `npm run bench` times the reactive graph, the store, the compiler and (under happy-dom) mounting and morphing; `node scripts/bench.mjs --json base.json` and `--compare base.json` do the same before-and-after for speed, where differences under ten per cent are noise.
+
+After adding or removing a plugin in `src/presets/all.ts`, run `node scripts/tune-order.mjs 2000 --write`: the import order there decides the module order of the script-tag build, which brotli is sensitive to.
 
 ## Changelog
 

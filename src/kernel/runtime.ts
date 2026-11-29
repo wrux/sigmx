@@ -50,7 +50,9 @@ export const createRuntime = (options: RuntimeOptions): Sigmx => {
   const store = options.store ?? createStore();
   const { expressions } = options;
   const onError = options.onError ?? ((e, info) => console.error(e, info));
-  const attributes: Record<string, AttributePlugin> = Object.create(null);
+  // Null-prototype tables: `@toString()` or `data-constructor` must not find Object.prototype members.
+  const table = () => Object.create(null);
+  const attributes: Record<string, AttributePlugin> = table();
 
   const runtime: Runtime = {
     prefixes,
@@ -60,7 +62,7 @@ export const createRuntime = (options: RuntimeOptions): Sigmx => {
     emit: (type, detail) => document.dispatchEvent(new CustomEvent(`sigmx-${type}`, { detail })),
     call: (name, ctx, args) => {
       const a = runtime.actions[name];
-      if (!a) throw ctx.error(`unknown action @${name}`);
+      if (!a) throw ctx.error('4'); // unknown action
       return a.call(ctx, ...args);
     },
     eventPrefixes,
@@ -70,21 +72,39 @@ export const createRuntime = (options: RuntimeOptions): Sigmx => {
       return !!h;
     },
     attributes,
-    actions: Object.create(null),
-    handlers: Object.create(null),
+    actions: table(),
+    handlers: table(),
+  };
+
+  const watched = new WeakSet<Promise<unknown>>(); // promises already routed to onError
+  /** Route a rejected promise to `report`, once; anything else passes through. */
+  const watch = (r: unknown, report: (e: unknown) => void): unknown => {
+    if (r instanceof Promise && !watched.has(r)) {
+      watched.add(r);
+      r.catch(report);
+    }
+    return r;
+  };
+  // `@name(...)` in an expression: one handler for every evaluation, the proxy target is the action context.
+  // Async actions (requests) reject long after the expression returned, so their promises are watched too.
+  const actions: ProxyHandler<ActionCtx> = {
+    get:
+      (actx, name: string) =>
+      (...args: any[]) =>
+        watch(runtime.call(name, actx, args), actx.report),
   };
 
   // element → attribute name → dispose
   const mounted = new Map<El, Map<string, () => void>>();
   const roots = new Set<El | ShadowRoot>();
   const ignoreAny = prefixes.map((p) => `[${p}ignore]`).join();
-  const ignored = (el: El) => !!el.closest(ignoreAny);
+  const ignored = (el: El) => el.closest(ignoreAny);
   let destroyed = false;
 
   const unmount = (els: Iterable<El>): void => {
     for (const el of els) {
       const m = mounted.get(el);
-      if (m && mounted.delete(el)) for (const d of m.values()) d();
+      if (mounted.delete(el)) for (const d of (m as Map<string, () => void>).values()) d();
     }
   };
 
@@ -94,36 +114,26 @@ export const createRuntime = (options: RuntimeOptions): Sigmx => {
     m?.delete(attr);
   };
 
-  const mount = (el: El, attr: string, raw: string, value: string, only?: Set<string>): void => {
+  /** (Re)mount one attribute; a `null` value (the attribute was removed) only unmounts. */
+  const mount = (el: El, attr: string, raw: string, value: string | null, only?: Set<string>): void => {
+    unmountAttr(el, attr);
     const { plugin: name, key, mods } = parseAttr(raw);
     const plugin = attributes[name];
-    if (!plugin || (only && !only.has(name))) return;
-    unmountAttr(el, attr);
+    if (value === null || !plugin || (only && !only.has(name))) return;
 
-    const disposers: (() => void)[] = [];
+    const disposers = new Set<() => void>();
     const cleanup = (f: () => void) => {
-      disposers.push(f);
-      return () => {
-        const i = disposers.indexOf(f);
-        if (i >= 0) disposers.splice(i, 1);
-      };
+      disposers.add(f);
+      return () => disposers.delete(f);
     };
     const info = { plugin: name, el, attr };
+    // Messages are numeric codes plus detail, listed in website/src/content/docs/guides/errors.md.
     const error: Ctx['error'] = (message, extra) =>
       Object.assign(new Error(`${prefixes[0]}${name}: ${message}`), { info: { ...info, ...extra } });
     const report = (e: unknown) => onError(e, info);
     let fn: Evaluator | undefined;
-    const watched = new WeakSet<Promise<unknown>>(); // promises already routed to onError
-    const watch = (r: unknown) => {
-      if (r instanceof Promise && !watched.has(r)) {
-        watched.add(r);
-        r.catch(report);
-      }
-    };
     const ctx: Ctx = {
-      el,
-      plugin: name,
-      attr,
+      ...info,
       key,
       value,
       mods,
@@ -131,22 +141,11 @@ export const createRuntime = (options: RuntimeOptions): Sigmx => {
       evaluate: (evt, ...args) => {
         if (plugin.literal && !mods.has('dynamic')) return value;
         fn ??= expressions(value, ['el', 'evt', ...(plugin.args ?? [])]);
-        const actx: ActionCtx = { el, evt, store, runtime, error, cleanup, report };
-        const actions = new Proxy(
-          {},
-          {
-            get:
-              (_, name: string) =>
-              (...args: any[]) => {
-                const r = runtime.call(name, actx, args);
-                watch(r); // async actions (requests) reject long after the expression returned
-                return r;
-              },
-          },
+        // An expression's own rejected promise is reported too, once.
+        return watch(
+          fn(store, new Proxy({ el, evt, cleanup, error, report, store, runtime }, actions), el, evt, ...args),
+          report,
         );
-        const r = fn(store, actions, el, evt, ...args);
-        watch(r); // an expression's own rejected promise is reported too, once
-        return r;
       },
       // Root-owned: an attribute mounted from inside another effect must outlive that effect's re-runs.
       effect: (f) => {
@@ -170,27 +169,24 @@ export const createRuntime = (options: RuntimeOptions): Sigmx => {
       runtime,
     };
 
-    let m = mounted.get(el);
-    if (!m) {
-      m = new Map();
-      mounted.set(el, m);
-    }
-    m.set(attr, () => {
-      for (const d of disposers.splice(0)) d();
+    // `Map#set` returns the map, so a missing entry is created and used in one expression.
+    ((mounted.get(el) ?? mounted.set(el, new Map()).get(el)) as Map<string, () => void>).set(attr, () => {
+      // Each disposer leaves the set before it runs, so a second call (or a re-entrant one) finds nothing.
+      for (const d of disposers) {
+        disposers.delete(d);
+        d();
+      }
     });
 
     try {
       // Contract checks: a keyed directive without a key would otherwise write to the path ''.
-      for (const [k, v] of [
-        ['key', key],
-        ['value', value],
-      ] as const) {
+      for (const k of ['key', 'value'] as const) {
         const rule = plugin[k];
-        if (rule && (rule === 'required') === !v) throw error(`${rule === 'required' ? 'needs a' : 'takes no'} ${k}`);
+        if (rule && (rule === 'required') === !ctx[k]) throw error('5'); // the key or value contract is broken
       }
       const r: unknown = plugin.mount(ctx);
       if (typeof r === 'function') cleanup(r as () => void);
-      else watch(r); // an async mount that rejects is reported, not lost
+      else watch(r, report); // an async mount that rejects is reported, not lost
     } catch (e) {
       report(e);
     }
@@ -215,10 +211,7 @@ export const createRuntime = (options: RuntimeOptions): Sigmx => {
         for (const n of addedNodes) mountEls(tree(n));
       } else if (attributeName && isEl(target) && !ignored(target)) {
         const raw = cut(prefixes, attributeName);
-        if (!raw) continue;
-        const value = target.getAttribute(attributeName);
-        if (value === null) unmountAttr(target, attributeName);
-        else mount(target, attributeName, raw, value);
+        if (raw) mount(target, attributeName, raw, target.getAttribute(attributeName));
       }
     }
   });

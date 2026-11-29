@@ -4,7 +4,7 @@ description: "npx sigmx scan: every flag, what the generated module looks like, 
 sidebar: { order: 3 }
 ---
 
-The `sigmx` package installs one command. `sigmx scan` runs [auto mode](/tooling/auto-mode/) from the shell and writes the plugins module for projects without a bundler plugin, or as a step in CI that checks the committed module is current.
+The `sigmx` package installs one binary with two commands. `sigmx add` copies plugins from the [registry](/registry/) into your project; `sigmx scan` runs [auto mode](/tooling/auto-mode/) from the shell and writes the plugins module for projects without a bundler plugin, or as a step in CI that checks the committed module is current.
 
 ```bash
 npx sigmx scan src --out src/sigmx-plugins.js
@@ -30,7 +30,7 @@ wrote src/sigmx-plugins.js: 13 plugins, 37 unused
 ## Usage
 
 ```
-sigmx scan [paths...] [--out FILE] [--always a,b] [--custom name=path,...] [--prefix data-,hx-]
+sigmx scan [paths...] [--out FILE] [--always a,b] [--custom name=path,...] [--dir src/sigmx] [--prefix data-,hx-]
 ```
 
 | argument | default | meaning |
@@ -39,6 +39,7 @@ sigmx scan [paths...] [--out FILE] [--always a,b] [--custom name=path,...] [--pr
 | `--out FILE` | print to stdout | write the module here |
 | `--always a,b` | none | export names that ship regardless of the scan, with their implied dependencies |
 | `--custom name=path,...` | none | your own plugins: export name and file, relative to the current directory; the definition is read from the file, never run |
+| `--dir DIR` | `src/sigmx` | your plugin directory: every plugin defined in it is found without `--custom`; `--dir false` turns it off |
 | `--prefix data-,hx-` | `data-` | attribute prefixes in use |
 
 The scanned extensions are the defaults of the Vite plugin (`.astro`, `.html`, `.mdx`, `.md`, `.ts`, `.tsx`, `.js`, `.jsx`, `.svelte`, `.vue`, `.php`, `.erb`, `.twig`, `.hbs`); the CLI has no flag to change them, so pass `scanProject({ extensions })` from `sigmx/vite` in a script if you need another set. The project root is the current directory. Running `sigmx` with no command prints the usage and exits 0; an unknown command exits 1.
@@ -110,3 +111,20 @@ The `sigmx` crate ships the same scanner for projects without Node: `cargo insta
 | | `entry` only: `--preset all\|essentials\|minimal`, `--plugin name=specifier`, `--event-prefix`, `--expose NAME\|none` | build the entry from a preset instead of a scan; register extra plugins regardless; runtime options |
 
 Both print the selection to stderr; Rust's line is `sigmx: 13 plugins (…); 37 unused; 4 files scanned`.
+
+## sigmx add
+
+```
+sigmx add [names...] [--dir src/sigmx] [--ts | --js] [--force]
+```
+
+Copies [registry](/registry/) plugins into your project, one file each. With no names it lists the registry by category.
+
+| argument | default | meaning |
+|---|---|---|
+| `names...` | none | registry items to copy, such as `disclosure dialog` |
+| `--dir DIR` | `src/sigmx` | where to write them; auto mode looks in `src/sigmx` unless told otherwise |
+| `--ts` / `--js` | `.ts` if `tsconfig.json` exists, else `.js` | which copy to write; both carry the same comments |
+| `--force` | off | replace a file that already exists |
+
+An existing file is never overwritten without `--force`: it is reported as skipped and the command exits 1, so a script notices. An unknown name exits 1 before anything is written.

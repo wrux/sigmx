@@ -8,8 +8,7 @@ const put = (el: Element, name: string, v: unknown) => {
 /** `attr:title="expr"` or `attr="{ title: expr }"`. true → present, false/null → removed. */
 export const attr = dir('attr', 4, ({ el, key, cased, evaluate, effect }) => {
   effect(() => {
-    if (key) return put(el, cased('kebab'), evaluate());
-    const map = evaluate();
+    const map: Record<string, unknown> = key ? { [cased('kebab')]: evaluate() } : evaluate();
     for (const k in map) put(el, k, map[k]);
   });
 });

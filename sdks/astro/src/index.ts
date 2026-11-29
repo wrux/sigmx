@@ -31,7 +31,7 @@ export interface SigmxIntegrationOptions {
    * list of plugin export names from `sigmx/plugins`.
    */
   plugins?: 'all' | 'minimal' | 'auto' | string[];
-  /** Options for `plugins: 'auto'`: `always`, `custom`, `include`, `extensions`, `log`. */
+  /** Options for `plugins: 'auto'`: `always`, `custom`, `dir`, `include`, `extensions`, `log`. */
   auto?: Omit<AutoOptions, 'root' | 'prefixes'>;
   /** Attribute prefix(es) to scan. Default `data-`. */
   prefix?: string | string[];
@@ -86,6 +86,7 @@ export default function sigmx(options: SigmxIntegrationOptions = {}): AstroInteg
               include: po.include,
               extensions: po.extensions,
               custom: po.custom ?? options.auto?.custom,
+              dir: po.dir ?? options.auto?.dir,
               root,
               prefixes,
             }),

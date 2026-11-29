@@ -1,0 +1,15 @@
+<div class="reg-disclosure" data-disclosure="close-on-change">
+  <button type="button" aria-expanded="false" aria-controls="reg-sort">Sort: <span data-text="$sort">Newest</span></button>
+  <div id="reg-sort" class="reg-panel" data-signals="{ sort: 'Newest' }">
+    <label><input type="radio" name="sort" value="Newest" data-bind="sort" checked> Newest</label>
+    <label><input type="radio" name="sort" value="Price" data-bind="sort"> Price</label>
+    <label><input type="radio" name="sort" value="Rating" data-bind="sort"> Rating</label>
+  </div>
+</div>
+<style is:global>
+  .reg-disclosure { position: relative; display: inline-block; }
+  .reg-disclosure .reg-panel { position: absolute; z-index: 2; top: calc(100% + .4rem); left: 0; display: none; min-width: 12rem; padding: .5rem; border: 1px solid var(--sl-color-hairline); border-radius: .5rem; background: var(--sl-color-bg); box-shadow: var(--ex-shadow); }
+  .reg-disclosure .reg-panel[data-open] { display: grid; gap: .25rem; }
+  .reg-disclosure .reg-panel label { padding: .35rem .5rem; border-radius: .35rem; cursor: pointer; }
+  .reg-disclosure .reg-panel label:hover { background: var(--sl-color-gray-6); }
+</style>

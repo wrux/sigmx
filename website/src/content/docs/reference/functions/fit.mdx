@@ -6,17 +6,15 @@ sidebar: {"order": 5}
 import Live from '../../../../components/Live.astro'
 import Cost from '../../../../components/Cost.astro'
 
-Map a number from one range onto another by linear interpolation, with optional clamping and rounding.
+Map a number from one range onto another by linear interpolation. Clamp or round with plain `Math` around it.
 
 ## Syntax
 
 ```js
 @fit(value, inMin, inMax, outMin, outMax)
-@fit(value, inMin, inMax, outMin, outMax, clamp)          // clamp: keep inside the output range
-@fit(value, inMin, inMax, outMin, outMax, clamp, round)   // round: Math.round the result
 ```
 
-`@fit(50, 0, 100, 0, 255)` is `127.5`.
+`@fit(50, 0, 100, 0, 255)` is `127.5`. An empty input range (`inMin === inMax`) maps to `outMin`.
 
 ## Unit conversion
 
@@ -28,12 +26,12 @@ Map a number from one range onto another by linear interpolation, with optional 
 
 ## Clamp and round
 
-A slider mapped onto a byte, clamped so out-of-range input cannot escape 0–255 and rounded to an integer.
+A slider mapped onto a byte, clamped with `Math.min`/`Math.max` so out-of-range input cannot escape 0–255, and rounded with `Math.round`. A computed signal keeps the expression in one place.
 
 <Live title="slider to a byte" html={`
-<div data-signals="{ v: 40 }">
-  <div class="row"><input type="range" min="-20" max="120" data-bind:v> raw <b data-text="$v"></b> → <b data-text="@fit($v, 0, 100, 0, 255, true, true)"></b>/255</div>
-  <div class="box" data-style:background="'rgb(' + @fit($v, 0, 100, 0, 255, true, true) + ', 80, 120)'" style="height:1rem"></div>
+<div data-signals="{ v: 40 }" data-computed:byte="Math.round(Math.min(255, Math.max(0, @fit($v, 0, 100, 0, 255))))">
+  <div class="row"><input type="range" min="-20" max="120" data-bind:v> raw <b data-text="$v"></b> → <b data-text="$byte"></b>/255</div>
+  <div class="box" data-style:background="'rgb(' + $byte + ', 80, 120)'" style="height:1rem"></div>
 </div>
 `} />
 
