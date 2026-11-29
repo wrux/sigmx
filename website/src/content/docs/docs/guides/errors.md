@@ -39,8 +39,8 @@ The prefix is the first of the instance's attribute prefixes (`data-` unless you
 | `6` | the expression is missing from a precompiled table and no fallback compiler was given; rebuild the table or pass a fallback to `precompiled()` |
 | `7` | `cspCompiler()` was called without the page nonce |
 | `8` | the Content-Security-Policy blocked expression compilation; allow the nonce (and the `sigmx` Trusted Types policy) |
-| `9` | a request ran out of retries; this is the reason inside a code `10` |
-| `10` | a request failed for good (network error, retries exhausted, or a reply that is `application/json` but not JSON); the reason is on the `sigmx-fetch` `error` event, as `message` or `status` |
+| `9` | a request ran out of retries. Never thrown to you: it is the `message` of the `sigmx-fetch` `error` event that comes just before the code `10` |
+| `10` | a request failed for good: retries exhausted after network errors or a stream that kept failing, or a reply that is `application/json` but not JSON. The request's promise rejects with `data-<attribute>: 10` and `onError` receives it; the reason is on the `sigmx-fetch` `error` event before it, as `message`. A 4xx or 5xx reply alone does not cause it (see Requests below) |
 | `11` | `@get` (or another request function) was called without a URL |
 | `12` | `contentType: 'form'` found no form: the element is outside one and no `selector` was given (the selector, if any, is in `info`) |
 | `13` | `patch-elements` got an insertion mode other than `outer` or `replace` without a `selector` |
@@ -49,8 +49,18 @@ The prefix is the first of the instance's attribute prefixes (`data-` unless you
 | `16` | `data-custom-validity` is on an element that is not a form field |
 | `17` | `@intl` got a name that is not an `Intl` constructor, such as `NumberFormat` or `DateTimeFormat` |
 
-The build-time tools (`sigmx/server`, `sigmx/vite`, the precompiler and the CLI) do not ship to browsers and keep plain-language messages.
+The server and build tools (`sigmx/server`, `sigmx/vite`, the precompiler and the CLI) do not ship to browsers and keep plain-language messages.
 
 ## Requests
 
-Failed requests do not throw into your markup. They emit `sigmx-fetch` with `type: 'error'` and `status` or `message`; the retry policy runs quietly, and a `finished` event follows once it gives up. Listen with `data-on:sigmx-fetch__document="…"` or from JavaScript.
+A request never throws into your markup synchronously; everything it does is reported as a `sigmx-fetch` event on `document` with `type` `started`, `error` or `finished` (see [DOM events](/docs/api/events/)).
+
+| what happened | `sigmx-fetch` events | the promise from `@get(…)` | `onError` |
+|---|---|---|---|
+| a 2xx reply | `started`, `finished` | resolves with `{ url, status, redirected }` | not called |
+| a 4xx or 5xx reply | `started`, `error` with `status`, `finished` | resolves with that `status`; the body is not applied | not called |
+| the same with `retry: { onStatusError: true }` | `error` with `status` per attempt; once retries run out, `error` with `message: '9'`, `finished` | rejects with code `10` once retries run out | called with the `10` |
+| a network error | nothing while it retries (5 more attempts by default, waiting 1 s, 2 s, 4 s… up to 30 s); then `error` with `message: '9'`, `finished` | rejects with code `10` once retries run out | called with the `10` |
+| aborted (a newer request to the same URL, or the element was removed) | `finished` | resolves | not called |
+
+Listen with `data-on:sigmx-fetch__document="evt.detail.type === 'error' && …"` or from JavaScript, and use `.then()`/`.catch()` on the call when one element needs to react: `data-on:click="@post('/save').catch(() => $failed = true)"`.
