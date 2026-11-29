@@ -1,0 +1,75 @@
+---
+title: "Step sequencer"
+description: "Sixteen bars of jungle synthesised in the browser, with a live waveform and spectrum, played by a custom plugin whose audio engine loads only when it is needed."
+sidebar: { order: 8 }
+---
+
+import Workbench from '../../../components/Workbench.astro'
+import Sequencer from '../../../components/examples/sequencer/Sequencer.astro'
+import src from '../../../components/examples/sequencer/Sequencer.astro?raw'
+import plugin from '../../../components/examples/sequencer/plugin.ts?raw'
+import engine from '../../../components/examples/sequencer/engine.ts?raw'
+import shared from '../../../components/examples/sequencer/shared.ts?raw'
+import data from '../../../data/sequencer.ts?raw'
+
+Press **Play**. Sixteen bars of jungle in G minor: a chopped, ghost-heavy break, a sine sub that glides between notes, an organ skanking on the offbeats and a pad over Gm9, E♭maj7 and F6/9. Every sound is synthesised as it plays; nothing is sampled. The stage glows with the music's loudness and flashes on each kick, and each step lights as it sounds. Click a step to change the pattern on screen; it follows the song.
+
+The song is signals: four one-bar patterns, an array of sixteen steps per track, and a chain of sixteen pattern letters. Clicking a step changes its array through a custom function, `@sequencerEdit`; a custom directive, `data-sequencer`, reads the arrays a sixteenth at a time, a little ahead of the audio clock, and writes `step` back as each one is heard, which is what moves the playhead.
+
+<Workbench
+  name="sequencer"
+  stacked
+  fit
+  files={[
+    { path: 'src/components/examples/sequencer/Sequencer.astro', code: src, lang: 'astro' },
+    { path: 'src/components/examples/sequencer/plugin.ts', code: plugin, lang: 'ts' },
+    { path: 'src/components/examples/sequencer/engine.ts', code: engine, lang: 'ts' },
+    { path: 'src/components/examples/sequencer/shared.ts', code: shared, lang: 'ts' },
+    { path: 'src/data/sequencer.ts', code: data, lang: 'ts' },
+  ]}
+>
+  <Sequencer />
+</Workbench>
+
+## Lazy loading a large feature
+
+The sequencer is also a pattern for any big piece of client code: a chart library, an editor, a map. Auto mode puts every plugin your markup uses into the bundle every page loads, so a heavy one would cost each page on the site. Split it in two instead.
+
+- **A thin plugin** goes in the main bundle. It owns everything that has to be instant or synchronous: here, the step edits, the Space key, and making the `AudioContext` inside the click that the browser requires. It holds no state of its own.
+- **The heavy module** is loaded with `import()`, which the bundler turns into a separate chunk. It reads and writes the same signals as the rest of the page, and draws into elements the markup marks out (`canvas[data-scope]`, `[data-hit]`), so the markup never knows whether it has arrived.
+- **Fetch it before it is needed**, not on the click: when the element nears the screen, or a pointer or focus arrives. Keep one shared promise, so every trigger waits on the same download.
+- **Report its state in a signal**, so the page can show it like anything else. The line under the grid reads `_engine`.
+
+```ts
+// plugin.ts: in the main bundle
+let heavy: Promise<typeof import('./engine')> | undefined;
+const load = () => (heavy ??= import('./engine'));
+
+export const sequencer = attribute({
+  name: 'sequencer',
+  literal: true,
+  value: 'forbidden',
+  mount(ctx) {
+    const near = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && load(), { rootMargin: '400px' });
+    near.observe(ctx.el);
+    ctx.listen(ctx.el, 'pointerenter', load);
+    ctx.effect(() => {
+      const playing = !!ctx.store.get('playing');
+      queueMicrotask(async () => playing && (await load()).start(ctx.store));
+    });
+    return () => near.disconnect();
+  },
+});
+```
+
+Open your browser's network panel and reload: the `engine` chunk appears once the sequencer is in view, and on no other page.
+
+## What it uses
+
+- custom plugins made with `attribute()` and `action()`, found by auto mode through `auto.custom` in `astro.config.mjs`
+- a dynamic `import()` inside a plugin, so the heavy code is a separate chunk only this page fetches
+- `ctx.effect` on `playing` to start and stop the audio, and `store.get` and `store.set` for the engine to read the song and move the playhead
+- `data-attr` with an object, turning each step's number into `data-l` and `data-c` attributes the CSS draws
+- `data-style:grid-column` moving one playhead element across the grid, instead of every step watching the clock
+- a CSS variable the plugin sets every frame, `--level`, that the stage's glow and the play button's shadow read with `calc()`
+- `data-class` lighting the song's bars from `pos`, and `data-show` and `data-text` for the rest

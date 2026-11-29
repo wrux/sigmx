@@ -1,0 +1,125 @@
+---
+// A step sequencer playing sixteen bars of jungle. The page is signals and markup: the grid only
+// changes the pattern's arrays, and the `data-sequencer` plugin (plugin.ts) plays them, loading its
+// engine (engine.ts) on demand. The engine also draws: the waveform, the spectrum, a `--level`
+// variable the stage glows with, and a flash on each step and lamp as it sounds.
+import { INTERVALS, SONG, songSignals, TRACKS } from '../../../data/sequencer';
+
+const signals = JSON.stringify({
+  ...songSignals(),
+  playing: false,
+  step: -1,
+  bar: 0,
+  cur: 'A',
+  pos: -1,
+  _engine: { state: 'idle', why: '', kb: 0 },
+});
+const COLOR: Record<string, string> = {
+  kick: '#d7ff00',
+  snare: '#ff8a3d',
+  hat: '#62d2ff',
+  open: '#8f7bff',
+  stab: '#30c48d',
+  bass: '#e6ff70',
+};
+const steps = [...Array(16).keys()];
+const bars = [...Array(SONG.chain.length).keys()];
+const names = JSON.stringify(INTERVALS);
+const label = 'text-[.68rem] tracking-[.1em] text-muted uppercase';
+const grid = 'grid grid-cols-[6.25rem_repeat(16,minmax(1.5rem,1fr))] items-center gap-x-[3px] gap-y-[5px]';
+const cell =
+  'h-7 cursor-pointer rounded-[6px] transition-[background-color,opacity] duration-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent data-[l=1]:bg-(--c)/35 data-[l=2]:bg-(--c) data-[l=3]:bg-(--c) data-[c=1]:opacity-80 data-[c=2]:opacity-60 data-[c=3]:opacity-45';
+// Empty steps, a shade lighter on alternate beats so the bar reads in fours.
+const tint = (i: number) => (i % 8 < 4 ? 'bg-bright/[.07]' : 'bg-bright/[.04]');
+---
+<div class="ex @container grid content-start gap-4 p-4 outline-none" tabindex="-1" data-signals={signals} data-sequencer>
+
+  <!-- The stage. --level (0–1) is set by the engine every frame; the kick layer flashes on each kick. -->
+  <section class="relative isolate overflow-hidden rounded-2xl border border-line bg-[#070908] px-5 pt-4 pb-5" style="--level:0" aria-label="Now playing">
+    <div class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60%_80%_at_50%_45%,color-mix(in_oklab,var(--color-accent)_32%,transparent),transparent_70%)] opacity-[calc(.15+var(--level)*.85)]" aria-hidden="true"></div>
+    <div class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(45%_60%_at_50%_50%,color-mix(in_oklab,var(--color-accent)_40%,transparent),transparent_75%)] opacity-0" data-glow="kick" aria-hidden="true"></div>
+    <div class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(40%_50%_at_80%_30%,color-mix(in_oklab,#ff8a3d_30%,transparent),transparent_75%)] opacity-0" data-glow="snare" aria-hidden="true"></div>
+
+    <header class="flex items-start justify-between gap-4">
+      <div>
+        <span class={label}>{SONG.name}</span>
+        <p class="m-0 num text-[.8rem] text-soft">{SONG.bpm} BPM · G minor</p>
+      </div>
+      <div class="text-right">
+        <b class="block text-[1.6rem] leading-none tracking-tight" data-text="$kit.prog[$playing ? $bar % $kit.prog.length : 0].name">Gm9</b>
+        <small class="num text-[.72rem] text-muted" data-text="$playing ? 'bar ' + ($pos + 1) + ' of ' + $chain.length + ' · pattern ' + $cur : 'press play'">press play</small>
+      </div>
+    </header>
+
+    <canvas data-scope class="mt-2 block h-28 w-full bg-[linear-gradient(var(--color-line),var(--color-line))] bg-[length:100%_1px] bg-center bg-no-repeat text-accent" aria-hidden="true"></canvas>
+    <canvas data-spectrum class="block h-16 w-full [--cap:var(--color-bright)] [--from:var(--color-accent)] [--to:#8f7bff]" aria-hidden="true"></canvas>
+
+    <div class="mt-4 flex items-center gap-4">
+      <button type="button"
+              class="grid size-14 shrink-0 cursor-pointer place-items-center rounded-full bg-accent text-on-accent shadow-[0_0_calc(8px+var(--level)*40px)_color-mix(in_oklab,var(--color-accent)_60%,transparent)] transition-transform hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+              data-on:click="$playing = !$playing"
+              data-attr:aria-label="$playing ? 'Stop' : 'Play'"
+              aria-label="Play" title="Play or stop (Space)">
+        <svg class="size-5 translate-x-px" viewBox="0 0 16 16" aria-hidden="true" data-show="!$playing"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>
+        <svg class="size-5" viewBox="0 0 16 16" aria-hidden="true" data-show="$playing" style="display:none"><rect x="3" y="3" width="10" height="10" rx="1.5" fill="currentColor"/></svg>
+      </button>
+      <!-- The song: one segment per bar, lit as it plays. -->
+      <ol class="m-0 grid flex-1 list-none grid-cols-16 gap-[3px] p-0" aria-label="Song">
+        {bars.map((i) => (
+          <li class="group grid gap-1" title={`Bar ${i + 1}: pattern ${SONG.chain[i]}`}
+              data-class={`{ now: $playing && $pos === ${i}, done: $playing && $pos > ${i} }`}>
+            <i class="h-1.5 rounded-full bg-line transition-colors duration-300 group-[.done]:bg-accent/45 group-[.now]:bg-accent group-[.now]:shadow-[0_0_10px_var(--color-accent)]"></i>
+            <span class="text-center font-mono text-[.58rem] text-faint group-[.now]:text-accent">{SONG.chain[i]}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <!-- The pattern on screen follows the song. Click a step to switch it on or off. -->
+  <!-- Padded, and pulled back by as much, so the lamps can swell as they flash without being clipped. -->
+  <div class="-m-1.5 overflow-x-auto p-1.5">
+    <div class={`${grid} min-w-[36rem]`}>
+      <div class="pointer-events-none z-10 h-full rounded-md bg-bright/8 ring-1 ring-bright/30" aria-hidden="true"
+           style={`grid-row:1/${TRACKS.length + 1};display:none`}
+           data-show="$step >= 0"
+           data-style:grid-column="$step + 2"></div>
+      {TRACKS.map((t, r) => (
+        <>
+          <span class="flex items-center gap-2 text-[.78rem] font-semibold text-soft" style={`grid-area:${r + 1}/1`}>
+            <i class="size-2 shrink-0 rounded-full" style={`background:${COLOR[t.id]}`} data-lamp={t.id}></i><span class="whitespace-nowrap">{t.label}</span>
+          </span>
+          {steps.map((i) => {
+            const at = `$patterns[$edit].${t.id}[${i}]`;
+            const common = {
+              type: 'button',
+              style: `grid-area:${r + 1}/${i + 2};--c:${COLOR[t.id]}`,
+              'data-hit': `${t.id}-${i}`,
+              'data-on:click': `@sequencerEdit('${t.id}', ${i}, evt.shiftKey)`,
+            };
+            return t.id === 'bass' ? (
+              <button {...common} class={`${cell} ${tint(i)} num text-[.62rem] font-bold text-on-accent`}
+                      aria-label={`Sub, step ${i + 1}`}
+                      data-attr={`({ 'data-l': ${at} === null ? 0 : 2 })`}
+                      data-text={`(${names})[${at}] ?? ''`}></button>
+            ) : (
+              <button {...common} class={`${cell} ${tint(i)}`}
+                      aria-label={`${t.label}, step ${i + 1}`}
+                      data-attr={`((v) => ({ 'data-l': v % 10, 'data-c': Math.floor(v / 100), 'aria-pressed': v % 10 ? 'true' : 'false' }))(${at} ?? 0)`}></button>
+            );
+          })}
+        </>
+      ))}
+    </div>
+  </div>
+
+  <footer class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[.72rem] text-muted">
+    <span>Click a step to switch it on, <kbd class="font-mono text-soft">Shift</kbd>-click for a ghost note. <kbd class="font-mono text-soft">Space</kbd> plays.</span>
+    <!-- The engine is fetched on demand; the plugin reports its state in the _engine signal. -->
+    <span class="flex items-center gap-[.4rem]" aria-live="polite">
+      <i class="size-1.5 rounded-full bg-faint [&.loading]:animate-glow [&.loading]:bg-warm [&.ready]:bg-good [&.failed]:bg-bad"
+         data-class="{ loading: $_engine.state === 'loading', ready: $_engine.state === 'ready', failed: $_engine.state === 'failed' }"></i>
+      <span data-text="{ idle: 'Engine not loaded', loading: 'Loading engine…', ready: 'Engine loaded' + ($_engine.kb ? ' (' + $_engine.kb + ' KB)' : '') + ' when ' + $_engine.why, failed: 'Engine failed to load' }[$_engine.state]">Engine not loaded</span>
+    </span>
+  </footer>
+</div>

@@ -33,7 +33,14 @@ export default defineConfig({
       plugins: 'auto',
       // Registry plugins are synced into src/sigmx (scripts/sync-registry.mjs), where auto mode finds
       // them the way it would in any project that ran `npx sigmx add`.
-      auto: { always: ['jsonSignals'] },
+      // The sequencer example's plugins live beside it; its engine is loaded lazily from there.
+      auto: {
+        always: ['jsonSignals'],
+        custom: {
+          sequencer: 'src/components/examples/sequencer/plugin.ts',
+          sequencerEdit: 'src/components/examples/sequencer/plugin.ts',
+        },
+      },
       eventPrefix: ['sigmx-', 'datastar-'],
       precompile: true,
     }),

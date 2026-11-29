@@ -20,9 +20,11 @@ interface Props {
   name: string;
   /** Put the app full width on top and the code underneath, for apps too wide for half the panel. */
   stacked?: boolean;
+  /** With `stacked`, let the preview be as tall as the app instead of a fixed, scrolling height. */
+  fit?: boolean;
   files: File[];
 }
-const { name, files, stacked = false } = Astro.props;
+const { name, files, stacked = false, fit = false } = Astro.props;
 
 const DOT: Record<string, string> = {
   astro: 'bg-[#ff5d01]',
@@ -88,7 +90,7 @@ const githubFor = `[${files.map((f) => JSON.stringify(github(f.path ?? home))).j
   </section>
 
   <!-- Preview -->
-  <section aria-label={`${name} preview`} class:list={['flex min-h-0 min-w-0 flex-col', stacked ? 'order-1 h-[clamp(36rem,calc(100dvh-8rem),46rem)]' : 'max-lg:order-1']}>
+  <section aria-label={`${name} preview`} class:list={['flex min-h-0 min-w-0 flex-col', stacked ? (fit ? 'order-1' : 'order-1 h-[clamp(36rem,calc(100dvh-8rem),46rem)]') : 'max-lg:order-1']}>
     <div class="flex h-10 shrink-0 items-center gap-2 border-b border-line px-4 font-mono text-[0.72rem] tracking-[0.14em] text-muted uppercase">
       <span class="size-1.5 rounded-full bg-good shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-good)_25%,transparent)]"></span>
       Live preview
