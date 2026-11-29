@@ -76,6 +76,16 @@ export default defineConfig({
 
 The integration adds the same Vite plugin and injects a client that uses the table through `precompiled(table, fallback)`. Options: `precompile: { include: ['src', 'content'], extensions: ['.astro'], custom: { upper: 'src/plugins/upper.ts' }, fallback: false }`. The fallback is on by default and `fallback: false` leaves the runtime compiler out; the prefix comes from the integration's `prefix` option, and `custom` defaults to `auto.custom`, so directives of your own are precompiled once you have named their files.
 
+### One table per page
+
+A site-wide table grows with every page you add, and every page downloads all of it. So after `astro build` the integration reads each built page and writes it a table of its own: the expressions in that page's HTML, plus every expression that appears in your source but on no built page (markup the server sends later, or that scripts build), since those could turn up anywhere. Pages with the same set share one file. Each page gets a `<link rel="modulepreload" data-sigmx-expressions>` to its table, so it downloads alongside the client, and the client mounts once it has arrived. The build log says how it went:
+
+```
+[sigmx] per-page expressions: 85 tables for 113 pages; 155 expressions are in no page and go in every table
+```
+
+Reading the built HTML also catches expressions put together at render time, which the source scan cannot see, so a page's table usually covers more of it than the whole-site table did. Pages rendered on demand, and the dev server, load the whole-site table instead. On this site the change took the client from 28.5 KB to 13.5 KB brotli, with a 2–4 KB table per page. `precompile: { perPage: false }` goes back to the single table.
+
 ## The table
 
 `generateTable` writes one module:
