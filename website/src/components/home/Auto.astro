@@ -60,8 +60,7 @@ if (catalogue.filter((c) => c.p).length !== found.length)
 // The report, top to bottom. Each row prints a beat after the one before it.
 const fmtBytes = (n: number) => `${n.toLocaleString('en-GB')} B`;
 const skipped = catalogue.filter((c) => !c.p).map((c) => c.name);
-if (skipped.length !== sel.unused.length)
-  throw new Error('auto-mode sample: skipped plugins do not match the scanner');
+if (skipped.length !== sel.unused.length) throw new Error('auto-mode sample: skipped plugins do not match the scanner');
 type Row =
   | { kind: 'cmd' | 'gap' | 'skip' | 'done' }
   | { kind: 'read'; text: string }

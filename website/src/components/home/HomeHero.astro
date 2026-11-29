@@ -32,7 +32,7 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 const highlighted = demo
   .split('\n')
   .map((line) =>
-    line.replace(/(<\/?)([a-z]+)|([a-z:-]+)(?==")|("[^"]*")|([<>&])/g, (m, open, tag, attr, str, ch) => {
+    line.replace(/(<\/?)([a-z]+)|([a-z:-]+)(?==")|("[^"]*")|([<>&])/g, (_m, open, tag, attr, str, ch) => {
       if (tag) return `${esc(open)}<span class="t">${tag}</span>`;
       if (attr) return `<span class="a">${attr}</span>`;
       if (str) return `<span class="s">${esc(str)}</span>`;

@@ -15,7 +15,7 @@
     transparent 2.85rem 4.2rem
   );
 }
-:root[data-theme='light'] {
+:root[data-theme="light"] {
   --home-panel: #fbfaf3;
   --home-panel-bar: #efeee3;
   --home-line: #dddcd0;
@@ -109,7 +109,7 @@
   background: var(--home-panel);
   box-shadow: 0 30px 80px -50px rgb(0 0 0 / 0.8);
 }
-:root[data-theme='light'] .home-window {
+:root[data-theme="light"] .home-window {
   box-shadow: 0 24px 60px -40px rgb(40 44 30 / 0.35);
 }
 .home-bar {
@@ -177,7 +177,7 @@
   background: var(--sl-color-accent);
   color: #13160a;
 }
-:root[data-theme='light'] .home-btn.primary {
+:root[data-theme="light"] .home-btn.primary {
   border-color: #d7ff00;
   background: #d7ff00;
 }
