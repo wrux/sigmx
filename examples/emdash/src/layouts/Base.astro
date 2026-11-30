@@ -1,0 +1,47 @@
+---
+import '../styles/global.css';
+import { createPublicPageContext } from 'emdash/page';
+import { EmDashBodyEnd, EmDashBodyStart, EmDashHead } from 'emdash/ui';
+
+interface Props {
+  title: string;
+  description?: string;
+}
+const { title, description } = Astro.props;
+const page = createPublicPageContext({ Astro, kind: 'custom', pageType: 'website', title, description });
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <link rel="preconnect" href="https://api.fontshare.com" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" />
+    <EmDashHead page={page} />
+  </head>
+  <body>
+    <EmDashBodyStart page={page} />
+    <main class="mx-auto grid max-w-2xl gap-6 px-4 py-10">
+      <header class="grid gap-8 pb-2">
+        <nav class="flex items-center justify-between">
+          <a href="/" class="inline-flex items-center gap-2.5 text-lg font-bold tracking-tight text-bright">
+            <svg class="h-6 w-auto" viewBox="0 0 159.2 152.44" aria-hidden="true">
+              <path
+                fill="#d7ff00"
+                d="M77.77 0L77.77 35.87L20.12 72.96L62 94.31L62 125.89L7.1 97.9A13 13 0 0 1 0 86.32L0 57.14A13 13 0 0 1 5.97 46.2ZM81.44 152.44L81.44 116.58L139.09 79.48L97.21 58.13L97.21 26.55L152.11 54.54A13 13 0 0 1 159.2 66.12L159.2 95.31A13 13 0 0 1 153.24 106.24Z"
+              ></path>
+            </svg>
+            sigmx
+          </a>
+          <a href="/_emdash/admin" class="text-sm font-medium text-muted transition-colors hover:text-bright">Admin ↗</a>
+        </nav>
+        <slot name="header" />
+      </header>
+      <slot />
+    </main>
+    <EmDashBodyEnd page={page} />
+  </body>
+</html>

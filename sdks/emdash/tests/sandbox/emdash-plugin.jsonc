@@ -1,0 +1,14 @@
+{
+  // A test fixture, never published: the publisher is a placeholder DID.
+  "slug": "sigmx-sandbox-test",
+  "publisher": "did:plc:sigmxsandboxtest",
+  "license": "MIT",
+  "author": { "name": "sigmx" },
+  "security": { "url": "https://github.com/wrux/sigmx/security" },
+  "description": "sigmxRoute() under EmDash's production sandbox runner.",
+  "capabilities": [],
+  "allowedHosts": [],
+  "storage": {
+    "entries": { "indexes": ["createdAt"] }
+  }
+}

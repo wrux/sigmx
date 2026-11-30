@@ -1,0 +1,26 @@
+---
+import { decodeSlug, getEmDashEntry } from 'emdash';
+import PostBody from '../../components/PostBody.astro';
+import Base from '../../layouts/Base.astro';
+
+const slug = decodeSlug(Astro.params.slug);
+if (!slug) return Astro.rewrite('/404');
+const { entry: post, error } = await getEmDashEntry('posts', slug);
+if (error) throw error;
+if (!post) return Astro.rewrite('/404');
+const live = `/api/live/posts/${encodeURIComponent(slug)}`;
+---
+
+<Base title={post.data.title} description={post.data.excerpt}>
+  <div slot="header" class="flex items-center justify-between gap-4">
+    <a href="/" class="text-sm text-muted hover:text-bright">← All posts</a>
+    <!-- Stays open while the page is: an edit in the admin morphs a fresh <PostBody> in below. -->
+    <span
+      class="chip"
+      data-signals="{ updated: '' }"
+      data-init={`@get('${live}', { reconnect: true })`}
+      data-text="$updated ? 'live · updated ' + $updated : 'live'">live</span
+    >
+  </div>
+  <PostBody post={post} />
+</Base>

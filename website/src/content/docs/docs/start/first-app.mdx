@@ -60,6 +60,6 @@ export const GET = async (request: Request) => {
 }
 ```
 
-The demo above happens to be served by an Astro route on this site; the [Astro](/docs/sdks/astro/), [Hono](/docs/sdks/hono/) and [Rust](/docs/sdks/rust/) SDKs wrap the same protocol for their frameworks.
+The demo above happens to be served by an Astro route on this site; the [Astro](/docs/sdks/astro/), [EmDash](/docs/sdks/emdash/), [Hono](/docs/sdks/hono/) and [Rust](/docs/sdks/rust/) SDKs wrap the same protocol for their frameworks.
 
 Three things happen in that one response: the `<ul id="towns">` is morphed, the `results` signal is updated, and the `data-indicator:searching` signal flips back to `false` when the request finishes. Every other page on this site is built the same way; read on for the details.

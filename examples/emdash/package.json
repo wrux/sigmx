@@ -1,0 +1,33 @@
+{
+  "name": "sigmx-example-emdash",
+  "private": true,
+  "type": "module",
+  "emdash": {
+    "seed": "seed/seed.json"
+  },
+  "scripts": {
+    "setup": "emdash seed",
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "start": "node ./dist/server/entry.mjs",
+    "typecheck": "astro check",
+    "test:e2e": "node --test tests/e2e.test.mjs"
+  },
+  "dependencies": {
+    "@astrojs/node": "^11.1.14",
+    "@astrojs/react": "^7.1.9",
+    "@sigmx/emdash": "file:../../sdks/emdash",
+    "@tailwindcss/vite": "^4.1.0",
+    "astro": "^7.4.13",
+    "emdash": "^1.6.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "sigmx": "^0.3.0",
+    "tailwindcss": "^4.1.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "typescript": "^6.0.3"
+  }
+}

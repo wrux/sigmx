@@ -1,0 +1,257 @@
+{
+  "$schema": "https://emdashcms.com/seed.schema.json",
+  "version": "1",
+  "meta": {
+    "name": "sigmx + EmDash",
+    "description": "Field notes for the sigmx EmDash example",
+    "author": "sigmx"
+  },
+  "settings": {
+    "title": "Field Notes",
+    "tagline": "An EmDash site with sigmx"
+  },
+  "collections": [
+    {
+      "slug": "posts",
+      "label": "Posts",
+      "labelSingular": "Post",
+      "urlPattern": "/posts/{slug}",
+      "supports": ["drafts", "revisions", "search"],
+      "fields": [
+        {
+          "slug": "title",
+          "label": "Title",
+          "type": "string",
+          "required": true,
+          "searchable": true
+        },
+        {
+          "slug": "excerpt",
+          "label": "Excerpt",
+          "type": "text",
+          "searchable": true
+        },
+        {
+          "slug": "content",
+          "label": "Content",
+          "type": "portableText",
+          "searchable": true
+        }
+      ]
+    }
+  ],
+  "content": {
+    "posts": [
+      {
+        "id": "post-1",
+        "slug": "morning-tide-at-st-ives",
+        "status": "published",
+        "data": {
+          "title": "Morning tide at St Ives",
+          "excerpt": "The harbour empties twice a day, and the town changes shape with it.",
+          "content": [
+            {
+              "_type": "block",
+              "style": "normal",
+              "_key": "b0",
+              "children": [
+                {
+                  "_type": "span",
+                  "text": "Boats sit on the sand at low water, tilted like they have given up. Two hours later they float again and nobody remarks on it.",
+                  "_key": "s0"
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "style": "normal",
+              "_key": "b1",
+              "children": [
+                {
+                  "_type": "span",
+                  "text": "We timed the walk to the lighthouse against the tide table and lost by ten minutes.",
+                  "_key": "s1"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "post-2",
+        "slug": "a-week-of-bread",
+        "status": "published",
+        "data": {
+          "title": "A week of bread",
+          "excerpt": "Seven loaves, one starter, and a growing respect for patience.",
+          "content": [
+            {
+              "_type": "block",
+              "style": "normal",
+              "_key": "b0",
+              "children": [
+                {
+                  "_type": "span",
+                  "text": "The first loaf was flat. The fourth was good. The seventh was eaten before it cooled.",
+                  "_key": "s0"
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "style": "normal",
+              "_key": "b1",
+              "children": [
+                {
+                  "_type": "span",
+                  "text": "The lesson was mostly about temperature: a cold kitchen doubles every step.",
+                  "_key": "s1"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "post-3",
+        "slug": "walking-the-ridgeway",
+        "status": "published",
+        "data": {
+          "title": "Walking the Ridgeway",
+          "excerpt": "Eighty-seven miles of chalk path, older than most of the towns it passes.",
+          "content": [
+            {
+              "_type": "block",
+              "style": "normal",
+              "_key": "b0",
+              "children": [
+                {
+                  "_type": "span",
+                  "text": "The Ridgeway follows high ground because the valleys were once marsh. Walking it you feel how the route was chosen.",
+                  "_key": "s0"
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "style": "normal",
+              "_key": "b1",
+              "children": [
+                {
+                  "_type": "span",
+                  "text": "Water taps along the trail are marked on the map. Trust the map.",
+                  "_key": "s1"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "post-4",
+        "slug": "small-tools-last",
+        "status": "published",
+        "data": {
+          "title": "Small tools last",
+          "excerpt": "Why the shortest scripts in the repo are the ones still running.",
+          "content": [
+            {
+              "_type": "block",
+              "style": "normal",
+              "_key": "b0",
+              "children": [
+                {
+                  "_type": "span",
+                  "text": "A forty-line tool with no dependencies outlives three rewrites of the system around it.",
+                  "_key": "s0"
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "style": "normal",
+              "_key": "b1",
+              "children": [
+                {
+                  "_type": "span",
+                  "text": "Every dependency is a promise someone else has to keep.",
+                  "_key": "s1"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "post-5",
+        "slug": "night-trains",
+        "status": "published",
+        "data": {
+          "title": "Night trains",
+          "excerpt": "Falling asleep in one country and waking in another never gets old.",
+          "content": [
+            {
+              "_type": "block",
+              "style": "normal",
+              "_key": "b0",
+              "children": [
+                {
+                  "_type": "span",
+                  "text": "The sleeper from London reaches the Highlands before breakfast. The coffee is terrible and the view makes up for it.",
+                  "_key": "s0"
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "style": "normal",
+              "_key": "b1",
+              "children": [
+                {
+                  "_type": "span",
+                  "text": "Bring earplugs and a paper book; the signal drops for hours.",
+                  "_key": "s1"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "post-6",
+        "slug": "a-garden-in-pots",
+        "status": "published",
+        "data": {
+          "title": "A garden in pots",
+          "excerpt": "Tomatoes, herbs and one stubborn lemon tree on a north-facing balcony.",
+          "content": [
+            {
+              "_type": "block",
+              "style": "normal",
+              "_key": "b0",
+              "children": [
+                {
+                  "_type": "span",
+                  "text": "Basil sulks in the shade. Mint does not care. The lemon tree has produced one lemon in three years and we are very proud of it.",
+                  "_key": "s0"
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "style": "normal",
+              "_key": "b1",
+              "children": [
+                {
+                  "_type": "span",
+                  "text": "Water in the evening, and lift the pots off the floor so the roots can drain.",
+                  "_key": "s1"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

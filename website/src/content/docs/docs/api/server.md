@@ -4,7 +4,7 @@ description: "Every export of sigmx/server with its signature: reading signals, 
 sidebar: {"order": 5.5, "label": "sigmx/server"}
 ---
 
-`sigmx/server` is plain Fetch-API code: functions that take a `Request` and build a `Response`, with no framework and no dependencies. It runs anywhere `Request`, `Response` and `ReadableStream` exist: Node 20+, Bun, Deno, Cloudflare Workers, Hono, Astro, SvelteKit, Next route handlers. [`@sigmx/astro`](/docs/sdks/astro/) re-exports it and [`@sigmx/hono`](/docs/sdks/hono/) wraps it; the wire format it writes is described in [server events](/docs/api/server-events/).
+`sigmx/server` is plain Fetch-API code: functions that take a `Request` and build a `Response`, with no framework and no dependencies. It runs anywhere `Request`, `Response` and `ReadableStream` exist: Node 20+, Bun, Deno, Cloudflare Workers, Hono, Astro, SvelteKit, Next route handlers. [`@sigmx/astro`](/docs/sdks/astro/) and [`@sigmx/emdash`](/docs/sdks/emdash/) re-export it and [`@sigmx/hono`](/docs/sdks/hono/) wraps it; the wire format it writes is described in [server events](/docs/api/server-events/).
 
 ```ts
 import {
