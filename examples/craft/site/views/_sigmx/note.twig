@@ -1,0 +1,4 @@
+{# POST /sigmx/note: appends one item to #notes instead of morphing by id. #}
+{% do sigmx.target('#notes', 'append') %}
+{% set note = (signals.note ?? '')|trim %}
+{% if note %}<li>{{ note }}</li>{% endif %}

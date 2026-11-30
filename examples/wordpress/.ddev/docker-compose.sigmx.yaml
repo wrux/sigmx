@@ -1,0 +1,6 @@
+# Mount the plugin and the demo straight from the repo, so edits show up without copying.
+services:
+  web:
+    volumes:
+      - ../../../sdks/wordpress/sigmx:/var/www/html/web/wp-content/plugins/sigmx
+      - ../sigmx-demo:/var/www/html/web/wp-content/plugins/sigmx-demo

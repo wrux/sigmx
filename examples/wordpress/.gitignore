@@ -1,0 +1,4 @@
+web/
+.ddev/*
+!.ddev/config.yaml
+!.ddev/docker-compose.sigmx.yaml
