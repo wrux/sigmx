@@ -1,0 +1,81 @@
+{
+  "name": "@sigmx/emdash",
+  "version": "0.3.0",
+  "description": "sigmx for EmDash sites: inject the client into theme pages, answer sigmx requests from Astro routes and from native or sandboxed plugin routes.",
+  "keywords": [
+    "emdash",
+    "emdash-plugin",
+    "astro",
+    "sigmx",
+    "hypermedia",
+    "sse"
+  ],
+  "author": "Callum Bonnyman",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wrux/sigmx.git",
+    "directory": "sdks/emdash"
+  },
+  "homepage": "https://github.com/wrux/sigmx#readme",
+  "bugs": {
+    "url": "https://github.com/wrux/sigmx/issues"
+  },
+  "type": "module",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./client": {
+      "types": "./dist/client.d.ts",
+      "default": "./dist/client.js"
+    },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "default": "./dist/server.js"
+    },
+    "./plugin": {
+      "types": "./dist/plugin.d.ts",
+      "default": "./dist/plugin.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "engines": {
+    "node": ">=22.16"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "prepublishOnly": "npm test",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@sigmx/astro": "^0.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.1",
+    "astro": "^7.4.13",
+    "emdash": "^1.6.0",
+    "sigmx": "file:../..",
+    "typescript": "^5.9.0"
+  },
+  "peerDependencies": {
+    "astro": "^6.0.0 || ^7.0.0",
+    "emdash": "^1.0.0",
+    "sigmx": "^0.3.0"
+  },
+  "peerDependenciesMeta": {
+    "emdash": {
+      "optional": true
+    }
+  }
+}
