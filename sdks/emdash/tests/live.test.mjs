@@ -187,3 +187,49 @@ test('liveContent sends keep-alive comments and survives a render that throws', 
     console.error = original;
   }
 });
+
+test('every open stream gets the change, and one stream never runs two renders at once', async () => {
+  const log = [];
+  const open = (name, ms) =>
+    reader(
+      liveContent({
+        request: new Request('http://site/live'),
+        debounce: 5,
+        render: async ({ changes }) => {
+          log.push(`${name} start ${changes.length}`);
+          await wait(ms);
+          log.push(`${name} end`);
+        },
+      }),
+    );
+  const a = open('a', 40);
+  const b = open('b', 0);
+  await a.until(/: open/);
+  await b.until(/: open/);
+  emitContentChange({ kind: 'save', collection: 'posts', id: '1' });
+  await wait(20); // a is still rendering the first change
+  emitContentChange({ kind: 'publish', collection: 'posts', id: '1' });
+  await wait(120);
+  const forA = log.filter((l) => l.startsWith('a'));
+  assert.deepEqual(forA, ['a start 1', 'a end', 'a start 1', 'a end'], 'the second render waits for the first');
+  assert.equal(log.filter((l) => l === 'b start 1').length, 2);
+  await a.cancel();
+  await b.cancel();
+});
+
+test('a function filter sees every change', async () => {
+  const seen = [];
+  const res = liveContent({
+    request: new Request('http://site/live'),
+    debounce: 5,
+    filter: (c) => c.slug === 'keep',
+    render: ({ changes }) => seen.push(...changes.map((c) => c.slug)),
+  });
+  const body = reader(res);
+  await body.until(/: open/);
+  emitContentChange({ kind: 'save', collection: 'posts', id: '1', slug: 'skip' });
+  emitContentChange({ kind: 'save', collection: 'posts', id: '2', slug: 'keep' });
+  await wait(30);
+  assert.deepEqual(seen, ['keep']);
+  await body.cancel();
+});

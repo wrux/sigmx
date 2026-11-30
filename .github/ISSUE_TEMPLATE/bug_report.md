@@ -24,7 +24,7 @@ The smallest markup and server response that shows the problem. A single HTML fi
 
 ## Environment
 
-- sigmx version (and `@sigmx/astro`, `@sigmx/hono` or the Rust crate, if used):
+- sigmx version (and `@sigmx/astro`, `@sigmx/emdash`, `@sigmx/hono` or the Rust crate, if used):
 - How the client is loaded (bundler, script tag, auto mode, precompiled expressions):
 - Browser and version:
 - Anything reported through `onError` or in the console:

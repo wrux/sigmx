@@ -13,7 +13,8 @@ export default defineConfig({
   integrations: [
     react(),
     emdash({
-      database: sqlite({ url: 'file:./data.db' }),
+      // EXAMPLE_DB lets the end-to-end test run against a throwaway database.
+      database: sqlite({ url: process.env.EXAMPLE_DB ?? 'file:./data.db' }),
       storage: local({ directory: './uploads', baseUrl: '/_emdash/api/media/file' }),
       // A native plugin that lives in this repo. Its route answers sigmx requests through
       // `sigmxRoute()` from `@sigmx/emdash/plugin`, so the same code would run sandboxed.

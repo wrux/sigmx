@@ -1,0 +1,22 @@
+{
+  "name": "sigmx-sandbox-test",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A sandboxed EmDash plugin built from @sigmx/emdash/plugin, run through EmDash's production Cloudflare sandbox runner and route dispatcher by @emdash-cms/plugin-test.",
+  "type": "module",
+  "scripts": {
+    "build": "emdash-plugin build",
+    "test": "emdash-plugin validate && vitest run"
+  },
+  "devDependencies": {
+    "@emdash-cms/plugin-cli": "^0.13.7",
+    "@emdash-cms/plugin-test": "^0.2.13",
+    "@sigmx/emdash": "file:../..",
+    "emdash": "^1.6.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^5.9.0",
+    "vite": "^8.0.0",
+    "vitest": "^4.1.0"
+  }
+}

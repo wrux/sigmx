@@ -11,7 +11,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "start": "node ./dist/server/entry.mjs",
-    "typecheck": "astro check"
+    "typecheck": "astro check",
+    "test:e2e": "node --test tests/e2e.test.mjs"
   },
   "dependencies": {
     "@astrojs/node": "^11.1.14",

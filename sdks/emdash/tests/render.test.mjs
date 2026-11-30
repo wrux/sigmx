@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createComponent, render } from 'astro/runtime/server/index.js';
+import { createComponent, render, renderSlot } from 'astro/runtime/server/index.js';
 import { componentPatch, componentResponse, createComponentRenderer, renderComponent } from '../dist/render.js';
 
 // What the Astro compiler emits for:  <p id="card">{Astro.props.title} · {Astro.url.pathname}</p>
@@ -30,6 +30,23 @@ test('componentResponse is an HTML response with the sigmx headers', async () =>
   assert.equal(res.headers.get('sigmx-selector'), '#x');
   assert.equal(res.headers.get('sigmx-mode'), 'inner');
   assert.equal(await res.text(), '<p id="card">C · /</p>');
+});
+
+test('slots, locals and params reach the component', async () => {
+  const Slotted = createComponent((result, props, slots) => {
+    const Astro = result.createAstro(props, slots);
+    return render`<section id="s" data-user="${Astro.locals.user}" data-slug="${Astro.params.slug}">${renderSlot(result, slots.default)}</section>`;
+  });
+  const html = await renderComponent(Slotted, {
+    slots: { default: '<em>inside</em>' },
+    locals: { user: 'ada' },
+    params: { slug: 'night-trains' },
+  });
+  assert.equal(html, '<section id="s" data-user="ada" data-slug="night-trains"><em>inside</em></section>');
+});
+
+test('props are escaped like any Astro expression', async () => {
+  assert.equal(await renderComponent(Card, { props: { title: '<script>' } }), '<p id="card">&lt;script&gt; · /</p>');
 });
 
 test('a renderer made with createComponentRenderer has its own container', async () => {

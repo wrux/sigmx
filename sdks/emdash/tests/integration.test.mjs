@@ -75,3 +75,40 @@ test('the integration is named for EmDash and keeps the build hooks', () => {
   assert.equal(typeof integration.hooks['astro:build:done'], 'function');
   assert.equal(typeof integration.hooks['astro:config:done'], 'function');
 });
+
+test('precompile with the admin guard still writes per-page tables and links each page to its own', async (t) => {
+  const { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { pathToFileURL } = await import('node:url');
+  const root = mkdtempSync(join(tmpdir(), 'sigmx-emdash-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, 'src'));
+  mkdirSync(join(root, 'dist', 'posts'), { recursive: true });
+  writeFileSync(join(root, 'dist', 'index.html'), '<html><head></head><body><b data-text="$a"></b></body></html>');
+  writeFileSync(
+    join(root, 'dist', 'posts', 'index.html'),
+    '<html><head></head><body><b data-text="$b"></b></body></html>',
+  );
+  const integration = sigmx({ plugins: 'auto', precompile: true });
+  const injected = [];
+  const updates = [];
+  integration.hooks['astro:config:setup']({
+    injectScript: (_stage, src) => injected.push(src),
+    updateConfig: (c) => updates.push(c),
+    config: { root: pathToFileURL(`${root}/`).href },
+  });
+  integration.hooks['astro:config:done']({ config: { build: { assets: '_astro' }, base: '/' } });
+  const logs = [];
+  integration.hooks['astro:build:done']({
+    dir: pathToFileURL(`${join(root, 'dist')}/`),
+    logger: { info: (m) => logs.push(m) },
+  });
+  assert.equal(injected[0], guardScript(['/_emdash/']));
+  assert.equal(readdirSync(join(root, 'dist', '_astro')).length, 2);
+  assert.match(readFileSync(join(root, 'dist', 'index.html'), 'utf8'), /data-sigmx-expressions><\/head>/);
+  // The guarded boot module is the one that reads the link.
+  const plugin = bootPlugin(updates);
+  assert.match(plugin.load(plugin.resolveId('virtual:sigmx-emdash-boot')), /link\[data-sigmx-expressions\]/);
+  assert.match(logs[0], /2 tables for 2 pages/);
+});
