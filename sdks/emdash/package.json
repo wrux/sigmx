@@ -1,7 +1,7 @@
 {
   "name": "@sigmx/emdash",
   "version": "0.3.0",
-  "description": "sigmx for EmDash sites: inject the client into theme pages, answer sigmx requests from Astro routes and from native or sandboxed plugin routes.",
+  "description": "sigmx for EmDash sites: the client on theme pages, Astro components rendered as patches, live pages that update when content is edited, and helpers for plugin routes.",
   "keywords": [
     "emdash",
     "emdash-plugin",
@@ -43,6 +43,14 @@
     "./plugin": {
       "types": "./dist/plugin.d.ts",
       "default": "./dist/plugin.js"
+    },
+    "./render": {
+      "types": "./dist/render.d.ts",
+      "default": "./dist/render.js"
+    },
+    "./live": {
+      "types": "./dist/live.d.ts",
+      "default": "./dist/live.js"
     },
     "./package.json": "./package.json"
   },

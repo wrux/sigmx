@@ -1,0 +1,14 @@
+---
+// One row of the streamed digest, appended to #digest.
+import { type PostSummary, words } from '../lib/posts';
+
+interface Props {
+  post: PostSummary;
+}
+const { post } = Astro.props;
+---
+
+<li class="flex justify-between gap-4">
+  <span class="text-soft">{post.title}</span>
+  <span class="font-mono text-sm text-muted tabular-nums">{words(post)} words</span>
+</li>

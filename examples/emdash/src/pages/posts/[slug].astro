@@ -1,6 +1,6 @@
 ---
 import { decodeSlug, getEmDashEntry } from 'emdash';
-import { PortableText } from 'emdash/ui';
+import PostBody from '../../components/PostBody.astro';
 import Base from '../../layouts/Base.astro';
 
 const slug = decodeSlug(Astro.params.slug);
@@ -8,15 +8,19 @@ if (!slug) return Astro.rewrite('/404');
 const { entry: post, error } = await getEmDashEntry('posts', slug);
 if (error) throw error;
 if (!post) return Astro.rewrite('/404');
+const live = `/api/live/posts/${encodeURIComponent(slug)}`;
 ---
 
 <Base title={post.data.title} description={post.data.excerpt}>
-  <div slot="header" class="grid gap-2">
+  <div slot="header" class="flex items-center justify-between gap-4">
     <a href="/" class="text-sm text-muted hover:text-bright">← All posts</a>
-    <h1 class="text-4xl font-black tracking-tight text-bright">{post.data.title}</h1>
-    <p class="text-muted">{post.data.excerpt}</p>
+    <!-- Stays open while the page is: an edit in the admin morphs a fresh <PostBody> in below. -->
+    <span
+      class="chip"
+      data-signals="{ updated: '' }"
+      data-init={`@get('${live}', { reconnect: true })`}
+      data-text="$updated ? 'live · updated ' + $updated : 'live'">live</span
+    >
   </div>
-  <article class="card grid gap-4 text-soft">
-    <PortableText value={post.data.content} />
-  </article>
+  <PostBody post={post} />
 </Base>

@@ -12,6 +12,19 @@ export interface SigmxEmDashOptions extends SigmxIntegrationOptions {
   exclude?: string[];
 }
 
+/**
+ * The descriptor of the `sigmx-live` native plugin, for `emdash({ plugins: [sigmxLive()] })`. It
+ * turns EmDash's content hooks into notices that `liveContent()` from `@sigmx/emdash/live` streams
+ * to open pages. Its runtime lives in `@sigmx/emdash/live`, which EmDash loads on its own.
+ */
+export const sigmxLive = () => ({
+  id: 'sigmx-live',
+  version: '0.3.0',
+  format: 'native' as const,
+  entrypoint: '@sigmx/emdash/live',
+  options: {},
+});
+
 const BOOT = 'virtual:sigmx-emdash-boot';
 const RESOLVED = `\0${BOOT}`;
 

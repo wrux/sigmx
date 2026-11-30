@@ -1,0 +1,23 @@
+---
+// The search results. The index page renders it first; /api/search sends it back as a patch.
+import type { PostSummary } from '../lib/posts';
+
+interface Props {
+  posts: PostSummary[];
+}
+const { posts } = Astro.props;
+---
+
+<ul id="results" class="list" data-class="{ 'opacity-40': $stale }">
+  {
+    posts.map((p) => (
+      <li class="grid gap-0.5">
+        <a class="font-medium text-bright hover:text-accent" href={`/posts/${encodeURIComponent(p.slug)}`}>
+          {p.title}
+        </a>
+        <span class="text-sm text-muted">{p.excerpt}</span>
+      </li>
+    ))
+  }
+  {posts.length === 0 && <li class="text-faint">No posts match.</li>}
+</ul>

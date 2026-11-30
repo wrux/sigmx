@@ -1,6 +1,11 @@
 # @sigmx/emdash
 
-[sigmx](https://github.com/wrux/sigmx) for [EmDash](https://github.com/emdash-cms/emdash) sites. An EmDash site is an Astro site, so this package is `@sigmx/astro` with EmDash's two extra surfaces in mind: the admin under `/_emdash/`, and plugin routes.
+[sigmx](https://github.com/wrux/sigmx) for [EmDash](https://github.com/emdash-cms/emdash) sites. On top of the `@sigmx/astro` client it gives you:
+
+- **Live content.** Pages update while an editor works in the admin: a small native plugin turns EmDash's content hooks into change notices, and `liveContent()` streams fresh markup to the pages that care.
+- **Astro components as patches.** Endpoints send the theme's own components (`componentPatch(PostCard, { props })`) and not hand-built HTML strings.
+- **Plugin routes that speak sigmx**, despite EmDash buffering them and refusing HTML.
+- **No client in the admin.** The client boots on theme pages and stays out of `/_emdash/`.
 
 ```bash
 npm install sigmx @sigmx/emdash
@@ -10,6 +15,8 @@ npm install sigmx @sigmx/emdash
 | --- | --- | --- |
 | `@sigmx/emdash` | `astro.config.mjs` | the integration: boots the client on theme pages, never on the admin |
 | `@sigmx/emdash/server` | Astro endpoints in `src/pages` | `sigmx/server`: `readSignals`, `sse`, `sseStream`, `html`, `json`, the event builders. Long-lived streams work here |
+| `@sigmx/emdash/live` | Astro endpoints, plus EmDash's plugin loader | `liveContent()`, `onContentChange()`, `emitContentChange()`, and the runtime of the `sigmx-live` plugin (register it with `sigmxLive()` from `@sigmx/emdash`) |
+| `@sigmx/emdash/render` | Astro endpoints and native plugin routes | `componentPatch()`, `componentResponse()`, `renderComponent()`, `createComponentRenderer()` |
 | `@sigmx/emdash/plugin` | native or sandboxed plugin routes | `sigmxRoute()`, `readRouteSignals()`, `pluginEvents()` / `pluginHtml()` / `pluginSignals()`, `pluginRouteUrl()`, `CSRF_HEADERS`. Imports only `sigmx/server` and `emdash/plugin`, so it bundles into a sandboxed plugin |
 | `@sigmx/emdash/client` | a custom client entrypoint | the runtime, plugins and presets |
 
@@ -47,6 +54,66 @@ export const GET = async ({ request }) => {
   return sse(patchElements(renderList(hits)), patchSignals({ stale: false }));
 };
 ```
+
+## Live content
+
+Register the plugin next to your others, then answer an endpoint with `liveContent()`:
+
+```js
+// astro.config.mjs
+import sigmx, { sigmxLive } from '@sigmx/emdash';
+
+integrations: [react(), emdash({ plugins: [sigmxLive()] }), sigmx({ plugins: 'auto' })],
+```
+
+```ts
+// src/pages/api/live/posts/[slug].ts
+import { liveContent } from '@sigmx/emdash/live';
+import { componentPatch } from '@sigmx/emdash/render';
+import { getEmDashEntry } from 'emdash';
+import PostBody from '../../../../components/PostBody.astro';
+
+export const prerender = false;
+export const GET = ({ request, locals, params }) =>
+  liveContent({
+    request,
+    filter: { collection: 'posts', slug: params.slug },
+    render: async ({ stream }) => {
+      const { entry } = await getEmDashEntry('posts', params.slug);
+      stream.send(await componentPatch(PostBody, { props: { post: entry }, request, locals }));
+    },
+  });
+```
+
+```astro
+<span data-init="@get('/api/live/posts/night-trains', { reconnect: true })"></span>
+<PostBody post={post} />  <!-- its root is <article id="post"> -->
+```
+
+The `sigmx-live` plugin hooks `content:afterSave`, `afterPublish`, `afterUnpublish`, `afterDelete`, `afterRestore`, `afterSchedule` and `afterUnschedule`, and announces each as `{ kind, collection, id, slug, at }`. `liveContent()` keeps the response open, filters the notices (`filter` takes `collection`, `id`, `slug` and `kind`, each a value or a list, or a function), gathers the ones that arrive within `debounce` ms (150 by default; one edit fires several hooks) and calls `render({ changes, stream })` once for them. `stream` has the sigmx event builders. Pass `initial: true` to render once as soon as the stream opens. A keep-alive comment goes out every 20 s (`heartbeat`), and the stream stops listening when the visitor leaves.
+
+**Each render reads fresh content.** EmDash caches queries for the life of a request, and a live request lives for minutes. A change notice also arrives inside the editor's request, which may be in preview or edit mode. So `liveContent()` runs every render in a new EmDash request context, copied from the stream's own but without its cache, preview, edit mode or site settings. Saving a draft therefore re-renders the published version, and only a publish shows the new text.
+
+**Re-running a query instead.** When the right markup depends on what the visitor has typed, send a signal and let the page fetch again. The example's index page does this: `stream.patchSignals({ version: Date.now() })` plus `data-effect="$version && @get('/api/search')"`.
+
+`onContentChange(fn)` and `emitContentChange(change)` are the bus itself, for other transports or for changes EmDash does not hook.
+
+**One process only.** The bus lives in memory, so live content works where the site runs as one process: Node with `@astrojs/node`, which is what the EmDash templates use. On Cloudflare Workers, each isolate has its own memory, so an edit reaches only the streams that happen to share its isolate. Carrying notices across isolates would need a Durable Object. The plugin is native: a sandboxed plugin cannot share memory with the site.
+
+## Astro components as patches
+
+```ts
+import { componentPatch, componentResponse, renderComponent } from '@sigmx/emdash/render';
+import Results from '../../components/Results.astro';
+
+return sse(await componentPatch(Results, { props: { hits }, request, locals }), patchSignals({ stale: false }));
+return componentResponse(Results, { props: { hits } }); // a plain HTML response; the client morphs it by id
+const html = await renderComponent(Results, { props: { hits } }); // a string, e.g. for stream.patchElements
+```
+
+The page and the endpoint render the same component, so the markup lives in one place. The options are `props`, `slots`, `request` and `locals` (pass the endpoint's, so `Astro.url` and `Astro.locals` match the page), `params`, plus the patch options `selector`, `mode`, `id` and `retry`. EmDash's own components, such as `<PortableText>`, render this way too.
+
+Rendering goes through Astro's container API, which Astro still exports as `experimental_AstroContainer`, so a future Astro release may change it. A component rendered on its own brings no scoped `<style>`. Style patched components with utility classes or global CSS, or render them somewhere on the page as well, or import them with `?container`, which prepends their styles. For framework islands (React and others), build a renderer with `createComponentRenderer({ renderers })`. This runs in the site process: in Astro endpoints and native plugin routes, not in sandboxed plugins.
 
 ## Plugin routes
 

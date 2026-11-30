@@ -1,0 +1,189 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { getRequestContext, runWithContext } from 'emdash/request-context';
+import { sigmxLive } from '../dist/index.js';
+import {
+  changeFromHook,
+  createPlugin,
+  emitContentChange,
+  LIVE_PLUGIN_ID,
+  liveContent,
+  matchesChange,
+  onContentChange,
+} from '../dist/live.js';
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** Read a live response's body as text until `until` matches or the time runs out. */
+const reader = (res) => {
+  const r = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let text = '';
+  return {
+    async until(re, ms = 1000) {
+      const end = Date.now() + ms;
+      while (!re.test(text) && Date.now() < end) {
+        const next = await Promise.race([r.read(), wait(end - Date.now()).then(() => ({ timeout: true }))]);
+        if (next.done || next.timeout) break;
+        text += next.value;
+      }
+      return text;
+    },
+    cancel: () => r.cancel(),
+  };
+};
+
+test('sigmxLive() describes the native plugin whose runtime is @sigmx/emdash/live', () => {
+  assert.deepEqual(sigmxLive(), {
+    id: LIVE_PLUGIN_ID,
+    version: '0.3.0',
+    format: 'native',
+    entrypoint: '@sigmx/emdash/live',
+    options: {},
+  });
+});
+
+test('createPlugin hooks every content lifecycle event and announces it on the bus', async () => {
+  const plugin = createPlugin();
+  assert.equal(plugin.id, LIVE_PLUGIN_ID);
+  const hooks = Object.keys(plugin.hooks);
+  for (const h of ['content:afterSave', 'content:afterPublish', 'content:afterUnpublish', 'content:afterDelete'])
+    assert.ok(hooks.includes(h), h);
+  const seen = [];
+  const stop = onContentChange((c) => seen.push(c));
+  const run = (name, event) => {
+    const h = plugin.hooks[name];
+    return (typeof h === 'function' ? h : h.handler)(event, {});
+  };
+  await run('content:afterPublish', { collection: 'posts', content: { id: '01A', slug: 'night-trains' } });
+  await run('content:afterDelete', { collection: 'posts', id: '01B', permanent: false });
+  await run('content:afterSave', { collection: 'posts', content: {} }); // no id: nothing to announce
+  stop();
+  assert.deepEqual(
+    seen.map(({ at, ...c }) => c),
+    [
+      { kind: 'publish', collection: 'posts', id: '01A', slug: 'night-trains' },
+      { kind: 'delete', collection: 'posts', id: '01B', slug: null },
+    ],
+  );
+});
+
+test('changeFromHook and matchesChange', () => {
+  const c = changeFromHook('save', { collection: 'posts', content: { id: 7, slug: 'a' } });
+  assert.equal(c.id, '7');
+  assert.equal(changeFromHook('save', { content: { id: 1 } }), undefined, 'no collection');
+  assert.ok(matchesChange({}, c));
+  assert.ok(matchesChange({ collection: ['pages', 'posts'], slug: 'a' }, c));
+  assert.ok(!matchesChange({ collection: 'pages' }, c));
+  assert.ok(!matchesChange({ kind: 'publish' }, c));
+  assert.ok(!matchesChange({ id: '8' }, c));
+  assert.ok(matchesChange((x) => x.id === '7', c));
+});
+
+test('liveContent streams a render for matching changes, batched, and ignores the rest', async () => {
+  const calls = [];
+  const res = liveContent({
+    request: new Request('http://site/live'),
+    filter: { collection: 'posts' },
+    debounce: 20,
+    render: ({ changes, stream }) => {
+      calls.push(changes.map((c) => c.kind));
+      stream.patchSignals({ n: calls.length });
+    },
+  });
+  assert.equal(res.headers.get('content-type'), 'text/event-stream');
+  const body = reader(res);
+  assert.match(await body.until(/: open/), /^: open\n\n/);
+  emitContentChange({ kind: 'save', collection: 'posts', id: '1' });
+  emitContentChange({ kind: 'publish', collection: 'posts', id: '1' });
+  emitContentChange({ kind: 'save', collection: 'pages', id: '2' });
+  const text = await body.until(/signals \{"n":1\}/);
+  assert.match(text, /event: sigmx-patch-signals\ndata: signals \{"n":1\}/);
+  assert.deepEqual(calls, [['save', 'publish']], 'one render for both hooks of one edit; pages filtered out');
+  await body.cancel();
+});
+
+test('liveContent renders in a fresh request context, never the editor request that emitted the change', async () => {
+  const contexts = [];
+  const streamCtx = { editMode: false, locale: 'en', db: 'stream-db', siteSettings: { title: 'old' } };
+  const res = runWithContext(streamCtx, () =>
+    liveContent({
+      request: new Request('http://site/live'),
+      debounce: 5,
+      initial: true,
+      render: () => {
+        contexts.push(getRequestContext());
+      },
+    }),
+  );
+  const body = reader(res);
+  await body.until(/: open/);
+  const editor = { editMode: true, preview: { id: 'draft' }, locale: 'en', db: 'editor-db' };
+  runWithContext(editor, () => emitContentChange({ kind: 'save', collection: 'posts', id: '1' }));
+  await wait(60);
+  assert.equal(contexts.length, 2, 'the initial render and one for the change');
+  for (const ctx of contexts) {
+    assert.notEqual(ctx, streamCtx, 'a new object each time, so EmDash’s per-request cache is empty');
+    assert.notEqual(ctx, editor);
+    assert.equal(ctx.db, 'stream-db');
+    assert.equal(ctx.editMode, false);
+    assert.equal(ctx.preview, undefined);
+    assert.equal(ctx.siteSettings, undefined);
+  }
+  assert.notEqual(contexts[0], contexts[1]);
+  await body.cancel();
+});
+
+test('liveContent stops listening when the client goes away', async () => {
+  const ac = new AbortController();
+  let renders = 0;
+  const res = liveContent({
+    request: new Request('http://site/live', { signal: ac.signal }),
+    debounce: 5,
+    render: () => {
+      renders++;
+    },
+  });
+  const body = reader(res);
+  await body.until(/: open/);
+  ac.abort();
+  emitContentChange({ kind: 'save', collection: 'posts', id: '1' });
+  await wait(30);
+  assert.equal(renders, 0);
+  // Cancelling the body (the other way a runtime reports a disconnect) closes it too.
+  let after = 0;
+  const res2 = liveContent({ request: new Request('http://site/live'), debounce: 5, render: () => void after++ });
+  const body2 = reader(res2);
+  await body2.until(/: open/);
+  await body2.cancel();
+  emitContentChange({ kind: 'save', collection: 'posts', id: '1' });
+  await wait(30);
+  assert.equal(after, 0);
+});
+
+test('liveContent sends keep-alive comments and survives a render that throws', async () => {
+  const errors = [];
+  const original = console.error;
+  console.error = (...a) => errors.push(a.join(' '));
+  try {
+    let n = 0;
+    const res = liveContent({
+      request: new Request('http://site/live'),
+      heartbeat: 20,
+      debounce: 5,
+      render: ({ stream }) => {
+        if (++n === 1) throw new Error('boom');
+        stream.patchSignals({ ok: n });
+      },
+    });
+    const body = reader(res);
+    assert.match(await body.until(/keep-alive/), /: keep-alive\n\n/);
+    emitContentChange({ kind: 'save', collection: 'posts', id: '1' });
+    await wait(30);
+    emitContentChange({ kind: 'save', collection: 'posts', id: '1' });
+    assert.match(await body.until(/"ok":2/), /signals \{"ok":2\}/);
+    assert.ok(errors.some((e) => /render failed/.test(e) && /boom/.test(e)));
+    await body.cancel();
+  } finally {
+    console.error = original;
+  }
+});

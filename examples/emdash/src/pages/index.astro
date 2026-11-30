@@ -1,7 +1,8 @@
 ---
 import { pluginRouteUrl } from '@sigmx/emdash/plugin';
+import Results from '../components/Results.astro';
 import Base from '../layouts/Base.astro';
-import { loadPosts, renderResults } from '../lib/posts';
+import { loadPosts } from '../lib/posts';
 
 // The page renders the first state itself; every request after that only morphs a part of it.
 const posts = await loadPosts();
@@ -13,12 +14,20 @@ const sign = pluginRouteUrl('guestbook', 'sign');
   <div slot="header" class="grid gap-2">
     <h1 class="text-4xl font-black tracking-tight text-bright">sigmx <span class="text-accent">+</span> EmDash</h1>
     <p class="max-w-xl text-muted">
-      An EmDash site whose posts live in the CMS. <code>@sigmx/emdash</code> boots the client on these pages (auto mode,
-      off the admin), Astro endpoints answer search and stream, and a native plugin route takes the form.
+      An EmDash site whose posts live in the CMS. <code>@sigmx/emdash</code> boots the client on these pages, renders
+      the theme's Astro components as patches, and keeps the list and every post page live while you edit in the
+      <a class="text-bright underline" href="/_emdash/admin">admin</a>. A native plugin route takes the form.
     </p>
   </div>
 
-  <section class="card" data-signals={`{ q: '', stale: false, hits: ${posts.length} }`}>
+  <!-- Live content: /api/live/posts stays open and bumps $version whenever a post changes in the
+       admin; data-effect then runs the current search again. -->
+  <section
+    class="card"
+    data-signals={`{ q: '', stale: false, hits: ${posts.length}, version: 0, edited: '' }`}
+    data-init="@get('/api/live/posts', { reconnect: true })"
+    data-effect="$version && @get('/api/search')"
+  >
     <div class="card-head"><h2>Live search over CMS posts</h2><span class="tag">GET /api/search</span></div>
     <div class="row">
       <input
@@ -32,7 +41,8 @@ const sign = pluginRouteUrl('guestbook', 'sign');
       />
       <span class="font-mono text-sm text-muted tabular-nums" data-text="$hits + ' found'">{posts.length} found</span>
     </div>
-    <Fragment set:html={renderResults(posts)} />
+    <Results posts={posts} />
+    <p class="text-sm text-muted" data-cloak data-show="$edited" data-text="'Updated live after ' + $edited"></p>
   </section>
 
   <section class="card" data-signals="{ name: '', message: '', error: '' }">
