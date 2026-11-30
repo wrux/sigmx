@@ -21,7 +21,7 @@ sigmx is an attempt to have the first bargain's power at the second bargain's pr
 1. **A runtime the browser barely notices.** The core is 4.3 KB brotli; a typical page with server requests, signals, forms and the morph is about 8 KB; every plugin together is 10.3 KB, less than htmx on its own. Precompiling expressions takes the core to 3.6 KB.
 2. **Powerful enough to build real applications.** Streaming responses, a morph that keeps state, two-way binding for every input type, computed values, effects, persisted and URL-synced state, animation, WebSocket, boosted navigation, and the plugins people otherwise bolt on to Alpine and htmx.
 3. **The build does the work.** A scanner reads your source and registers exactly the plugins it uses. A precompiler turns every attribute expression into a function at build time, so the browser never compiles anything and a strict Content-Security-Policy needs no exceptions. Both run as a CLI for any build, a Vite plugin for any framework, an Astro integration and a Rust crate.
-4. **Any server, any language.** The protocol is HTML over HTTP and a text event stream. A backend in Go, Python, Rust, PHP, Elixir or JavaScript speaks it by writing a response; helper packages exist for JavaScript runtimes, Astro, Hono and Rust, and none of them is required.
+4. **Any server, any language.** The protocol is HTML over HTTP and a text event stream. A backend in Go, Python, Rust, PHP, Elixir or JavaScript speaks it by writing a response; helper packages exist for JavaScript runtimes, Astro, EmDash, Hono and Rust, and none of them is required.
 5. **Easy to extend.** Every built-in is a plain object made with the same three helpers you get: `attribute()`, `action()` and `handler()`. Your plugins are scanned, precompiled and torn down exactly like the built-ins.
 6. **Something you can leave alone.** Zero dependencies, semantic versioning on a documented surface, and a feature audit that fails the build when a behaviour disappears. See [Stability](/docs/project/stability/).
 
@@ -54,7 +54,7 @@ Three libraries shaped it.
 | functions | `@get` `@post` `@put` `@patch` `@delete`, `@ws`, `@peek`, `@setAll`, `@toggleAll`, `@fit`, `@clipboard`, `@intl`, `@dispatch`, `@confirm` |
 | server events | `patch-signals`, `patch-elements` with an id-aware DOM morph |
 | build tooling | auto mode, precompiled expressions, a CLI and a Vite plugin: see [Build tooling](/docs/tooling/) |
-| server side | a protocol any language can speak, `sigmx/server` for JavaScript runtimes, and SDKs for [Astro](/docs/sdks/astro/), [Hono](/docs/sdks/hono/) and [Rust](/docs/sdks/rust/) |
+| server side | a protocol any language can speak, `sigmx/server` for JavaScript runtimes, and SDKs for [Astro](/docs/sdks/astro/), [EmDash](/docs/sdks/emdash/), [Hono](/docs/sdks/hono/) and [Rust](/docs/sdks/rust/) |
 
 ## Where next
 

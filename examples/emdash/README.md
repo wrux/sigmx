@@ -30,4 +30,6 @@ npm run dev
 
 For a production build, run `npm run build`, then `npm start`.
 
+`npm run typecheck` runs `astro check`, which needs TypeScript 6 because it doesn't support TypeScript 7 yet. `npm run test:e2e` is the end-to-end test. It seeds a throwaway database, starts `astro dev`, and checks the search, the plugin routes and the streamed digest. It also edits posts through the admin API (signed in with the dev bypass) and checks that the open live streams receive the published version and never a draft. It leaves `data.db` alone. The docs for everything used here are at [sigmx.dev/docs/sdks/emdash](https://sigmx.dev/docs/sdks/emdash/).
+
 `@sigmx/emdash` is not on npm yet, so `package.json` installs it from `../../sdks/emdash`. `.npmrc` sets `install-links`, which installs a packed copy and not a symlink, so the site has one copy of `emdash` and `astro`. After changing the SDK, rebuild it (`npm --prefix ../../sdks/emdash run build`), delete `node_modules/@sigmx/emdash`, and run `npm install` again: npm reuses the packed copy otherwise.

@@ -86,7 +86,7 @@ import {
 } from 'sigmx/server'
 ```
 
-Use it directly wherever handlers take a `Request` and return a `Response` (Hono, Bun, Deno, Cloudflare Workers, SvelteKit, Next route handlers). With Node's `http` or Express, two small adapter functions turn the request and response into Fetch ones; the [`sigmx/server` reference](/docs/api/server/) has them, with every export's signature. The framework packages build on the same module: [`@sigmx/astro`](/docs/sdks/astro/) re-exports it and [`@sigmx/hono`](/docs/sdks/hono/) wraps it in middleware. Outside JavaScript, the [Rust crate](/docs/sdks/rust/) implements the same protocol for axum, Cloudflare Workers and anything on the `http` crate, and a server in any other language writes the same headers and event lines by hand.
+Use it directly wherever handlers take a `Request` and return a `Response` (Hono, Bun, Deno, Cloudflare Workers, SvelteKit, Next route handlers). With Node's `http` or Express, two small adapter functions turn the request and response into Fetch ones; the [`sigmx/server` reference](/docs/api/server/) has them, with every export's signature. The framework packages build on the same module: [`@sigmx/astro`](/docs/sdks/astro/) re-exports it, [`@sigmx/emdash`](/docs/sdks/emdash/) adds component patches, live content and EmDash plugin routes on top, and [`@sigmx/hono`](/docs/sdks/hono/) wraps it in middleware. Outside JavaScript, the [Rust crate](/docs/sdks/rust/) implements the same protocol for axum, Cloudflare Workers and anything on the `http` crate, and a server in any other language writes the same headers and event lines by hand.
 
 ## Options
 

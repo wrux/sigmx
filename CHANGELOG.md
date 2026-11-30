@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Added: `@sigmx/emdash`, sigmx for [EmDash](https://github.com/emdash-cms/emdash) sites (not yet published).
+  - The `@sigmx/astro` integration with an `exclude` option that keeps the client out of EmDash's admin.
+  - `@sigmx/emdash/render` renders the theme's Astro components as patches: `componentPatch()`, `componentResponse()` and `renderComponent()`, through Astro's container API.
+  - `@sigmx/emdash/live` updates open pages while content is edited. The `sigmx-live` native plugin (`sigmxLive()`) turns EmDash's content hooks into change notices, and `liveContent()` streams fresh markup to the pages that care, each render in a fresh EmDash request context.
+  - `@sigmx/emdash/plugin` lets native and sandboxed plugin routes answer sigmx requests with one batch of events (`sigmxRoute()` and friends), since EmDash buffers plugin routes and refuses HTML from them. A sandboxed fixture plugin is tested through EmDash's production sandbox runner.
+  - The docs page is [EmDash](https://sigmx.dev/docs/sdks/emdash/), and `examples/emdash` is a site that uses every part, with an end-to-end test that drives live updates through the admin API.
 - Added: a `scroll-lock` registry plugin (`npx sigmx add scroll-lock`). `data-scroll-lock` keeps the page from scrolling behind an open modal `<dialog>`, a disclosure panel with `data-open`, or while an expression is truthy, padding `<body>` by the scrollbar's width so nothing shifts and counting locks so stacked overlays release only when the last one closes. The Dialog and Sheet UI components and the docs site's mobile menu use it.
 
 ## 0.3.0 (2026-11-29)

@@ -141,8 +141,8 @@ export interface SigmxRouteArgs<S, Ctx> {
   /** EmDash's route context: `input`, `request`, `requestMeta`, `user`. */
   route: { input: unknown; request: unknown; user?: unknown; [k: string]: unknown };
   /**
-   * True when the sigmx client made the request. A sandboxed route only sees headers it declares,
-   * so declare `sigmx-request` in `request.headers` if you rely on this there.
+   * True when the sigmx client made the request. A route that declares `request` only sees the
+   * headers listed in `request.headers`, so add `sigmx-request` there if you rely on this.
    */
   isRequest: boolean;
 }
