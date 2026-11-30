@@ -1,0 +1,42 @@
+{
+  "name": "sigmx/sigmx",
+  "description": "PHP server SDK for sigmx: read signals, answer with HTML, JSON or a stream of patches.",
+  "type": "library",
+  "license": "MIT",
+  "keywords": [
+    "sigmx",
+    "hypermedia",
+    "sse",
+    "server-sent-events"
+  ],
+  "homepage": "https://sigmx.dev",
+  "require": {
+    "php": ">=8.2"
+  },
+  "require-dev": {
+    "phpunit/phpunit": "^11.0"
+  },
+  "autoload": {
+    "psr-4": {
+      "Sigmx\\": "src/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "Sigmx\\Tests\\": "tests/"
+    }
+  },
+  "scripts": {
+    "test": "phpunit tests"
+  },
+  "suggest": {
+    "laravel/framework": "for the Sigmx\\Laravel responses and request macros"
+  },
+  "extra": {
+    "laravel": {
+      "providers": [
+        "Sigmx\\Laravel\\SigmxServiceProvider"
+      ]
+    }
+  }
+}
