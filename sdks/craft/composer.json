@@ -1,0 +1,22 @@
+{
+  "name": "sigmx/craft",
+  "description": "sigmx for Craft CMS 6: the client, Twig helpers, and Laravel responses for HTML, JSON and streamed patches.",
+  "type": "craft-plugin",
+  "license": "MIT",
+  "keywords": ["craftcms", "craft-plugin", "sigmx", "hypermedia", "sse"],
+  "homepage": "https://sigmx.dev",
+  "require": {
+    "php": ">=8.4",
+    "craftcms/cms": "^6.0.0-beta.1",
+    "sigmx/sigmx": "*"
+  },
+  "autoload": { "psr-4": { "Sigmx\\Craft\\": "src/" } },
+  "extra": {
+    "handle": "sigmx",
+    "name": "sigmx",
+    "developer": "Callum Bonnyman",
+    "documentationUrl": "https://sigmx.dev",
+    "class": "Sigmx\\Craft\\Plugin"
+  },
+  "minimum-stability": "beta"
+}

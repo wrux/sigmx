@@ -1,0 +1,11 @@
+{# GET /sigmx/search: renders with the request's signals and is morphed over #results by id. #}
+{% set teas = ['Assam', 'Darjeeling', 'Earl Grey', 'Genmaicha', 'Gunpowder', 'Lapsang Souchong', 'Oolong', 'Rooibos', 'Sencha', 'White Peony'] %}
+{% set q = (signals.q ?? '')|trim|lower %}
+{% set found = q ? teas|filter(t => q in t|lower) : [] %}
+<ul id="results">
+  {% for tea in found %}
+    <li>{{ tea }}</li>
+  {% else %}
+    <li class="muted">{{ q ? 'No teas match.' : 'Type to search teas.' }}</li>
+  {% endfor %}
+</ul>

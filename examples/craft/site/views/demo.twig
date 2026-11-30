@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>sigmx on Craft</title>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; }
+    section { border: 1px solid #ccc; border-radius: 8px; padding: 1rem 1.25rem; margin-block: 1.25rem; }
+    .muted { opacity: .6; }
+    progress { width: 100%; }
+  </style>
+</head>
+<body data-signals="{{ sigmx_signals({ q: '', note: '', kudos: 0, progress: 0, brewing: false }) }}">
+  <h1>sigmx on Craft 6</h1>
+
+  <section>
+    <h2>Live search <small class="muted">(Twig only)</small></h2>
+    <input type="search" placeholder="Search teas…" data-bind:q data-on:input__debounce.250ms="@get('{{ sigmx_url('search') }}')">
+    <ul id="results"><li class="muted">Type to search teas.</li></ul>
+  </section>
+
+  <section>
+    <h2>Notes <small class="muted">(Twig only, appended)</small></h2>
+    <form data-on:submit__prevent="@post('{{ sigmx_url('note') }}'); $note = ''">
+      <input data-bind:note placeholder="Add a note">
+      <button>Add</button>
+    </form>
+    <ul id="notes"></ul>
+  </section>
+
+  <section>
+    <h2>Kudos <small class="muted">(PHP route, JSON)</small></h2>
+    <button data-init="@get('{{ url('demo/kudos') }}')" data-on:click="@post('{{ url('demo/kudos') }}')">Give kudos (<span data-text="$kudos"></span>)</button>
+  </section>
+
+  <section>
+    <h2>Brew <small class="muted">(PHP route, streamed)</small></h2>
+    <button data-on:click="@post('{{ url('demo/brew') }}')" data-attr:disabled="$brewing">Brew a pot</button>
+    <progress max="100" data-attr:value="$progress"></progress>
+    <ol id="brew-log"></ol>
+  </section>
+</body>
+</html>
