@@ -6,7 +6,6 @@ type Rule = 'required' | 'forbidden' | undefined;
 const rule = (flags: number, required: number, forbidden: number): Rule =>
   flags & required ? 'required' : flags & forbidden ? 'forbidden' : undefined;
 
-
 /** Flags: 1 key required, 2 key forbidden, 4 value required, 8 value forbidden, 32 the value is a literal (`__dynamic` opts into an expression). */
 export const dir = (
   name: string,

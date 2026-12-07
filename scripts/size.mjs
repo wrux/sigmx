@@ -164,7 +164,7 @@ if (json || process.argv.includes('--plugins') || process.argv.includes('--compa
 if (json) {
   const out = { measuredAt: new Date().toISOString().slice(0, 10), bundles, perPlugin };
   const file = process.argv[process.argv.indexOf('--json') + 1];
-  if (file && !file.startsWith('-')) writeFileSync(file, JSON.stringify(out, null, 2));
+  if (file && !file.startsWith('-')) writeFileSync(file, `${JSON.stringify(out, null, 2)}\n`);
   else console.log(JSON.stringify(out, null, 2));
 } else {
   // `--compare <file>`: a `--json` file from an earlier run; prints the brotli change against it.
