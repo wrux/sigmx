@@ -1,6 +1,7 @@
 //! `sigmx`: the client and the scanner from the command line, for builds without Node.
 //!
-//!   sigmx client standalone <out.js>        write the script-tag build (every plugin)
+//!   sigmx client standalone <out.js>        write the compact 40-plugin script-tag build
+//!   sigmx client standalone-all <out.js>    write the full 50-plugin script-tag build
 //!   sigmx client unpack <dir>               write the ES module tree (kernel/, plugins/, presets/)
 //!   sigmx scan [paths…] [options]           print or write the plugins module auto mode selects
 //!   sigmx entry [paths…] --out <file>       write a complete entry module (scan + createSigmx)
@@ -12,6 +13,7 @@ use std::process::exit;
 
 const USAGE: &str = "usage:
   sigmx client standalone <out.js>
+  sigmx client standalone-all <out.js>
   sigmx client unpack <dir>
   sigmx scan [paths...] [--root DIR] [--out FILE] [--from ./vendor/sigmx | sigmx]
              [--always a,b] [--custom name=path[:kind:name],...] [--prefix data-,hx-] [--ext .rs,.html]
@@ -67,6 +69,15 @@ fn client(args: Vec<String>) -> Result<(), String> {
             );
             Ok(())
         }
+        (Some("standalone-all"), Some(out)) => {
+            sigmx::client::write_standalone_all(out).map_err(|e| format!("{out}: {e}"))?;
+            eprintln!(
+                "sigmx: wrote {out} ({} bytes, sigmx {})",
+                sigmx::client::STANDALONE_ALL.len(),
+                sigmx::client::VERSION
+            );
+            Ok(())
+        }
         (Some("unpack"), Some(dir)) => {
             let files = sigmx::client::write_esm(dir).map_err(|e| format!("{dir}: {e}"))?;
             eprintln!(
@@ -77,7 +88,7 @@ fn client(args: Vec<String>) -> Result<(), String> {
             Ok(())
         }
         _ => Err(format!(
-            "client needs 'standalone <out.js>' or 'unpack <dir>'\n{USAGE}"
+            "client needs 'standalone <out.js>', 'standalone-all <out.js>' or 'unpack <dir>'\n{USAGE}"
         )),
     }
 }

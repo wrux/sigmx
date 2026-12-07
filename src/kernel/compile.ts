@@ -11,7 +11,7 @@ export type Compiler = (params: string[], body: string) => (...args: any[]) => a
 export const functionCompiler: Compiler = (params, body) => Function(...params, body) as (...args: any[]) => any;
 
 /** After these a `/` starts a regular expression rather than a division. */
-const BEFORE_REGEX = /(^|[(,=:[!&|?{};+\-*%<>~^]|\b(?:return|typeof|case|in|of|do|else|void|delete|throw|new))$/;
+const BEFORE_REGEX = /(^|[(,=:[!&|?{};+\-*%<>~^]|\b(?:return|typeof|case|in|of|do|else|void|delete|throw|new))\s*$/;
 /**
  * One token of code: a string literal (copied), a comment (dropped), a signal, an action call,
  * a run of word characters, or any single character. Templates and regexes are read separately.
@@ -35,7 +35,7 @@ const rewrite = (src: string, i: number, hole: boolean): [string, number] => {
   const read = (re: RegExp): string[] => {
     re.lastIndex = i;
     const m = re.exec(src) ?? [''];
-    i = re.lastIndex || i;
+    i += m[0].length;
     return m;
   };
   while (i < src.length) {
@@ -52,14 +52,14 @@ const rewrite = (src: string, i: number, hole: boolean): [string, number] => {
       i++;
     } else if (t[1] && t[0] === '/')
       t = ''; // the only longer tokens that start with `/` are comments
-    else if (t === '/' && BEFORE_REGEX.test(out.trimEnd())) {
+    else if (t === '/' && BEFORE_REGEX.test(out)) {
       i--;
       t = read(REGEX)[0];
     } else if (hole && t === '{') depth++;
     else if (hole && t === '}' && !depth--) return [out, i];
     else if (m[2]) t = `__a.${m[2]}(`;
     // `obj.$x` is a member access and `a$b` one name, so both stay; `...$x` is a spread and is a signal.
-    else if (t[0] === '$' && t[1] && !/[\w$]$/.test(out) && !/(?<!\.\.)\.$/.test(out.trimEnd())) t = `$.${t.slice(1)}`;
+    else if (t[0] === '$' && t[1] && !/[\w$]$/.test(out) && !/(?<!\.\.)\.\s*$/.test(out)) t = `$.${t.slice(1)}`;
     out += t;
   }
   return [out, i];
@@ -103,7 +103,7 @@ const CACHE_LIMIT = 2000; // a long-lived page streaming unique expressions must
 
 /** Compile with a cache keyed by parameter names and source. */
 export const compile = (compiler: Compiler, src: string, params: string[]): ((...args: any[]) => any) => {
-  const key = `${params.join()}|${src}`;
+  const key = `${params}|${src}`;
   const hit = cache.get(key);
   if (hit) return hit;
   if (cache.size >= CACHE_LIMIT) cache.delete(cache.keys().next().value as string);

@@ -56,7 +56,7 @@ If you define your own `app.onError`, return `error.getResponse()` for `HTTPExce
 
 ## Serving the client
 
-`serveClient()` from `@sigmx/hono/node` reads `sigmx.standalone.js` from the installed `sigmx` package and serves it with an ETag and `cache-control`. It needs a filesystem, so it is a separate entry for Node, Bun and Deno; on Workers, bundle the client with your app instead. Pass `{ file, maxAge }` to serve another file from sigmx's `dist` or change the cache lifetime. Pass `path` to serve a bundle you built yourself (for example with `sigmxAuto()` from `sigmx/vite`) with the same headers: `serveClient({ path: 'public/sigmx.js' })`.
+`serveClient()` from `@sigmx/hono/node` reads the compact 40-plugin `sigmx.standalone.js` from the installed `sigmx` package and serves it with an ETag and `cache-control`. To serve all 50 plugins, pass `{ file: 'sigmx.standalone.all.js' }`. It needs a filesystem, so it is a separate entry for Node, Bun and Deno; on Workers, bundle the client with your app instead. Pass `{ file, maxAge }` to serve another file from sigmx's `dist` or change the cache lifetime. Pass `path` to serve a bundle you built yourself (for example with `sigmxAuto()` from `sigmx/vite`) with the same headers: `serveClient({ path: 'public/sigmx.js' })`.
 
 ## JSX
 

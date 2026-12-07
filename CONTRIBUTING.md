@@ -54,6 +54,8 @@ Bundle size is recorded, not capped. After a change to `src`, run `npm run size`
 
 To judge a change before recording it, save a baseline first (`node scripts/size.mjs --json base.json`) and compare afterwards with `node scripts/size.mjs --compare base.json`. Brotli moves by twenty bytes or so with nothing but the order of the code, so read the raw and gzip columns alongside it. `npm run bench` times the reactive graph, the store, the compiler and (under happy-dom) mounting and morphing; `node scripts/bench.mjs --json base.json` and `--compare base.json` do the same before-and-after for speed, where differences under ten per cent are noise.
 
+Before trying bundle-size rewrites, check [`docs/bundle-optimization.md`](docs/bundle-optimization.md) for measured experiments and the current standalone target.
+
 After adding or removing a plugin in `src/presets/all.ts`, run `node scripts/tune-order.mjs 2000 --write`: the import order there decides the module order of the script-tag build, which brotli is sensitive to.
 
 ## Changelog

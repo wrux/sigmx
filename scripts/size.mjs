@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 import * as esbuild from 'esbuild';
+import { privateMangleCache } from './private-mangle-cache.mjs';
 
 const build = async (contents) => {
   const r = await esbuild.build({
@@ -11,6 +12,7 @@ const build = async (contents) => {
     target: 'es2022',
     write: false,
     mangleProps: /^_/,
+    mangleCache: { ...privateMangleCache },
     logLevel: 'silent',
   });
   const out = r.outputFiles[0].contents;
@@ -40,6 +42,7 @@ const cases = {
     'applyState',
     'indicator',
   ]),
+  'everything (compact standalone, 40 plugins)': `import { sigmx } from './standalone-compact'; console.log(sigmx)`,
   'everything (standalone build)': `import { sigmx } from './standalone'; console.log(sigmx)`,
 };
 const plugins = [
@@ -129,16 +132,21 @@ const attrNames = {
 const json = process.argv.includes('--json');
 const bundles = [];
 for (const [name, src] of Object.entries(cases)) bundles.push({ name, ...(await build(src)) });
-// The shipped standalone file is additionally passed through terser by the build; report it when present.
-try {
-  const out = readFileSync('dist/sigmx.standalone.js');
-  bundles.push({
-    name: 'everything, shipped dist/sigmx.standalone.js (esbuild + terser)',
-    raw: out.length,
-    gzip: gzipSync(out, { level: 9 }).length,
-    brotli: brotliCompressSync(out, { params: { [constants.BROTLI_PARAM_QUALITY]: 11 } }).length,
-  });
-} catch {}
+// Both shipped script-tag builds are passed through terser after esbuild.
+for (const [file, name] of [
+  ['dist/sigmx.standalone.js', 'compact standalone, shipped (40 plugins)'],
+  ['dist/sigmx.standalone.all.js', 'full standalone, shipped (50 plugins)'],
+]) {
+  try {
+    const out = readFileSync(file);
+    bundles.push({
+      name: `${name} (esbuild + terser)`,
+      raw: out.length,
+      gzip: gzipSync(out, { level: 9 }).length,
+      brotli: brotliCompressSync(out, { params: { [constants.BROTLI_PARAM_QUALITY]: 11 } }).length,
+    });
+  } catch {}
+}
 const core = bundles[0];
 const perPlugin = [];
 if (json || process.argv.includes('--plugins') || process.argv.includes('--compare')) {

@@ -41,7 +41,7 @@ The instance scans the document once the DOM is ready and keeps watching it, so 
 
 ## Script tag
 
-The standalone build registers every plugin and starts immediately. Copy `dist/sigmx.standalone.js` from the package or serve it from your own CDN.
+The default standalone build registers 40 common plugins and starts immediately. All 50 plugins remain available as package modules and in `sigmx/presets/all`. For a script containing every plugin, use `dist/sigmx.standalone.all.js`.
 
 ```html
 <script type="module" src="/sigmx.standalone.js"></script>

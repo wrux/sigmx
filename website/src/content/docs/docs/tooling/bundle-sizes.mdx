@@ -32,7 +32,7 @@ Each row is the increase over the core-only build when that plugin alone is regi
 - The **request functions** share one client, so registering all five costs about the same as one.
 - **patch-elements** carries the DOM morph. Register it only if the server sends HTML; [auto mode](/docs/tooling/auto-mode/) adds it whenever a request function is used.
 - Import from `sigmx/plugins` freely: the barrel is side-effect free and tree-shakes to what you name. Auto mode picks the list from your source for you.
-- The shipped `dist/sigmx.standalone.js` is passed through terser after esbuild, which is worth {Math.round((1 - bundle('everything, shipped').brotli / bundle('everything (standalone').brotli) * 100)}% brotli against the plain esbuild build of the same file. When you bundle sigmx yourself, your minifier decides; repeated plain statements compress better than clever compaction, which is why the source is written that way.
+- The shipped compact `dist/sigmx.standalone.js` (40 plugins) is passed through terser after esbuild, which is worth {Math.round((1 - bundle('compact standalone, shipped').brotli / bundle('everything (compact standalone').brotli) * 100)}% brotli against the plain esbuild build of the same file. The full 50-plugin build is `dist/sigmx.standalone.all.js`. When you bundle sigmx yourself, your minifier decides; repeated plain statements compress better than clever compaction, which is why the source is written that way.
 
 ## What real projects ship
 
@@ -66,11 +66,11 @@ Two levers change nothing for people who do not use the feature and are the natu
 
 ## Exotic options, measured
 
-Transport matters more than code at this size. Three rows below were re-measured on the shipped {kb(bundle('everything, shipped').raw)} KB standalone file on {sizes.measuredAt}; the rest were measured on the 0.1.x standalone file (30.1 KB minified, 11.6 KB gzip, 10.5 KB brotli) and are marked as such.
+Transport matters more than code at this size. Three rows below were re-measured on the shipped {kb(bundle('full standalone, shipped').raw)} KB 50-plugin standalone file on {sizes.measuredAt}; the rest were measured on the 0.1.x standalone file (30.1 KB minified, 11.6 KB gzip, 10.5 KB brotli) and are marked as such.
 
 | approach | result | verdict |
 |---|---|---|
-| **brotli instead of gzip** | {kb(bundle('everything, shipped').gzip)} KB → {kb(bundle('everything, shipped').brotli)} KB (−{Math.round((1 - bundle('everything, shipped').brotli / bundle('everything, shipped').gzip) * 100)}%), current build | do it: precompress and serve `Content-Encoding: br` |
+| **brotli instead of gzip** | {kb(bundle('full standalone, shipped').gzip)} KB → {kb(bundle('full standalone, shipped').brotli)} KB (−{Math.round((1 - bundle('full standalone, shipped').brotli / bundle('full standalone, shipped').gzip) * 100)}%), current full build | do it: precompress and serve `Content-Encoding: br` |
 | **zstd** (`Content-Encoding: zstd`, Chrome and Firefox) | 12.3 KB at level 19, current build | between gzip and brotli; no reason to prefer it here |
 | **Precompiled expressions** (a build plugin turns every attribute expression into a function table) | core {kb(bundle('core only').brotli)} KB → {kb(bundle('core, precompiled').brotli)} KB (−{Math.round((1 - bundle('core, precompiled').brotli / bundle('core only').brotli) * 100)}%), current build, and no `new Function` at all | implemented: see [precompiled expressions](/docs/tooling/precompiled-expressions/) |
 | **Shared-dictionary brotli** (Compression Dictionary Transport, `Use-As-Dictionary`) | a new release compressed against the previous one: 10.5 KB → 4.9 KB (−54%), 0.1.x build | real for returning visitors on Chromium; a server header, not a code change |

@@ -50,7 +50,8 @@ The same selection with no bundler plugin at all is `npx sigmx scan index.html s
 | `examples/vite`: auto mode with a custom plugin, runtime compiler | 12 | 9.2 KB | 10.1 KB | 23.6 KB |
 | `examples/astro`: auto mode and precompiled expressions | 13 | **8.2 KB** | 8.9 KB | 21.8 KB |
 | the essentials preset, hand-picked | 17 | {kb(bundle('essentials').brotli)} KB | {kb(bundle('essentials').gzip)} KB | {kb(bundle('essentials').raw)} KB |
-| everything, the shipped `sigmx.standalone.js` | {sizes.perPlugin.length} | {kb(bundle('everything, shipped').brotli)} KB | {kb(bundle('everything, shipped').gzip)} KB | {kb(bundle('everything, shipped').raw)} KB |
+| compact, the shipped `sigmx.standalone.js` | 40 | {kb(bundle('compact standalone, shipped').brotli)} KB | {kb(bundle('compact standalone, shipped').gzip)} KB | {kb(bundle('compact standalone, shipped').raw)} KB |
+| full, `sigmx.standalone.all.js` | {sizes.perPlugin.length} | {kb(bundle('full standalone, shipped').brotli)} KB | {kb(bundle('full standalone, shipped').gzip)} KB | {kb(bundle('full standalone, shipped').raw)} KB |
 
 The Express build has three fewer plugins than the essentials preset and weighs 105 bytes more: it carries `cloak` and `style`, which `essentials` does not, while the extra request functions in `essentials` share one client and cost almost nothing. The gap from there to the Astro build is almost entirely the compiler. Nobody chose those lists. Add `data-persist` to a template and the next build ships `persist`; remove the last `@get` and the request client and both handlers go.
 

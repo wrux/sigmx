@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import type { Handler } from 'hono';
 
 export interface ServeClientOptions {
-  /** File inside sigmx's `dist` to serve (default `sigmx.standalone.js`, every plugin, minified). */
+  /** File inside sigmx's `dist` to serve (default `sigmx.standalone.js`, 40 common plugins, minified). */
   file?: string;
   /**
    * Serve this file instead of one from sigmx's `dist`: a bundle you built yourself, for example with

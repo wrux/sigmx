@@ -1,5 +1,5 @@
-//! The client, embedded at build time from the same release: the script-tag build with every
-//! plugin, and the ES module tree for projects that bundle their own selection (see
+//! The client, embedded at build time from the same release: compact and full script-tag builds,
+//! and the ES module tree for projects that bundle their own selection (see
 //! [`crate::scan`]). Both can be written to disk from a build step, or served from memory.
 
 use std::io;
@@ -30,6 +30,15 @@ pub fn write_standalone(path: impl AsRef<Path>) -> io::Result<()> {
         std::fs::create_dir_all(parent)?;
     }
     std::fs::write(path, STANDALONE)
+}
+
+/// Write the full 50-plugin script-tag build to `path`, creating parent directories.
+pub fn write_standalone_all(path: impl AsRef<Path>) -> io::Result<()> {
+    let path = path.as_ref();
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    std::fs::write(path, STANDALONE_ALL)
 }
 
 /// Write the ES module tree under `dir` (`dir/kernel/index.js`, `dir/plugins/index.js`, …).
