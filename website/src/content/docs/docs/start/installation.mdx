@@ -41,7 +41,7 @@ The instance scans the document once the DOM is ready and keeps watching it, so 
 
 ## Script tag
 
-The default standalone build registers 40 common plugins and starts immediately. All 50 plugins remain available as package modules and in `sigmx/presets/all`. For a script containing every plugin, use `dist/sigmx.standalone.all.js`.
+The default standalone build registers 40 plugins and starts immediately. It keeps the five HTTP verbs, `queryString`, state, rendering, forms, and morphing. It leaves out `animate`, `clipboard`, `fit`, `intl`, `peek`, `setAll`, `toggleAll`, `confirm`, `dispatch`, and WebSocket support. All 50 plugins remain available as package modules and in `sigmx/presets/all`; use `dist/sigmx.standalone.all.js` for a single script containing every plugin.
 
 ```html
 <script type="module" src="/sigmx.standalone.js"></script>

@@ -63,6 +63,8 @@ Or pick plugins by hand (`sigmx/plugins` is tree-shakeable), use the `minimal` o
 <script type="module" src="/sigmx.standalone.js"></script>
 ```
 
+This default script includes 40 plugins. To serve all 50 in one file, use `dist/sigmx.standalone.all.js`; every plugin is also available through `sigmx/plugins` and `sigmx/presets/all`.
+
 | your stack | |
 | --- | --- |
 | **Astro** | `npm install sigmx @sigmx/astro`, add `sigmx()` to the integrations ([sdks/astro](sdks/astro)) |
