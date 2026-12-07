@@ -59,7 +59,9 @@ const axis = 'absolute -top-[1.35rem] font-mono text-[0.68rem] leading-normal fo
 ---
 <Section id="size" title="Every kilobyte, counted.">
   <Fragment slot="lede">
-    Every size here is brotli-compressed the way a CDN serves it. The solid part of each sigmx bar is the core;
+    The default standalone build packs 40 plugins into just {kb(compact)} KB Brotli; auto mode can make your app
+    smaller by bundling only the plugins your markup uses. Every size here is Brotli-compressed the way a CDN serves
+    it. The solid part of each sigmx bar is the core;
     everything after it is plugins, and you only ship the ones you register. All {sizes.perPlugin.length} of them
     together, including the Alpine and htmx extensions, come to {vsHtmx}% less than htmx alone and {datastarLine}.
   </Fragment>
