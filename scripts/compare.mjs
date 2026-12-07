@@ -6,8 +6,8 @@ import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 const libs = [
   {
     name: 'htmx',
-    version: '2.0.10',
-    url: 'https://unpkg.com/htmx.org@2.0.10/dist/htmx.min.js',
+    version: '4.0.2',
+    url: 'https://unpkg.com/htmx.org@4.0.2/dist/htmx.min.js',
     note: 'htmx.min.js, core only',
   },
   {
@@ -18,8 +18,8 @@ const libs = [
   },
   {
     name: 'Alpine.js',
-    version: '3.17.1',
-    url: 'https://unpkg.com/alpinejs@3.17.1/dist/cdn.min.js',
+    version: '3.17.6',
+    url: 'https://unpkg.com/alpinejs@3.17.6/dist/cdn.min.js',
     note: 'cdn.min.js, core only',
   },
 ];
@@ -44,4 +44,4 @@ for (const l of libs) {
 }
 const file = process.argv[2];
 if (file)
-  writeFileSync(file, JSON.stringify({ measuredAt: new Date().toISOString().slice(0, 10), libraries: out }, null, 2));
+  writeFileSync(file, `${JSON.stringify({ measuredAt: new Date().toISOString().slice(0, 10), libraries: out }, null, 2)}\n`);

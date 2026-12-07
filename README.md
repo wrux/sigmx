@@ -165,8 +165,8 @@ Brotli, measured from the real source by `npm run size` and `npm run compare`:
 | **sigmx** compact standalone, 40 plugins | **9.7 KB** |
 | **sigmx** everything, 50 plugins | **10.2 KB** |
 | Datastar 1.0.3 | 11.8 KB |
-| htmx 2.0.10 | 14.6 KB |
-| Alpine.js 3.17.1 | 17.6 KB |
+| htmx 4.0.2 | 11.8 KB |
+| Alpine.js 3.17.6 | 17.6 KB |
 
 ## For language models
 

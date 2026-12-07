@@ -1,14 +1,14 @@
 {
-  "measuredAt": "2026-09-06",
+  "measuredAt": "2026-12-07",
   "libraries": [
     {
       "name": "htmx",
-      "version": "2.0.10",
-      "url": "https://unpkg.com/htmx.org@2.0.10/dist/htmx.min.js",
+      "version": "4.0.2",
+      "url": "https://unpkg.com/htmx.org@4.0.2/dist/htmx.min.js",
       "note": "htmx.min.js, core only",
-      "raw": 51238,
-      "gzip": 16585,
-      "brotli": 14996
+      "raw": 37477,
+      "gzip": 13433,
+      "brotli": 12043
     },
     {
       "name": "Datastar",
@@ -21,12 +21,12 @@
     },
     {
       "name": "Alpine.js",
-      "version": "3.17.1",
-      "url": "https://unpkg.com/alpinejs@3.17.1/dist/cdn.min.js",
+      "version": "3.17.6",
+      "url": "https://unpkg.com/alpinejs@3.17.6/dist/cdn.min.js",
       "note": "cdn.min.js, core only",
-      "raw": 55744,
-      "gzip": 19844,
-      "brotli": 17976
+      "raw": 55969,
+      "gzip": 19903,
+      "brotli": 18036
     }
   ]
 }
