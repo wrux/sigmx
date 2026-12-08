@@ -120,7 +120,12 @@ test('file inputs bind selected files as data URLs without the prefix', async (t
   Object.defineProperty(el, 'files', { configurable: true, value: [file] });
   el.dispatchEvent(new Event('change', { bubbles: true }));
   await until(() => $.uploads);
-  assert.deepEqual($.uploads, [{ name: 'hello.txt', type: 'text/plain', size: 5, contents: 'aGVsbG8=' }]);
+  assert.equal($.uploads.length, 1);
+  const [upload] = $.uploads;
+  assert.equal(upload.name, 'hello.txt');
+  assert.equal(upload.type, 'text/plain');
+  assert.equal(upload.size, 5);
+  assert.equal(upload.contents, 'aGVsbG8=');
 });
 
 test('bind falls back to a value attribute for elements without a value property', async (t) => {
