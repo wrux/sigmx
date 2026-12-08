@@ -32,7 +32,7 @@ export const GET: APIRoute = async () => {
 - Licence: MIT. Author: Callum Bonnyman
 - Docs: ${SITE} · Repository: ${REPO} · npm: https://www.npmjs.com/package/sigmx (\`npm install sigmx\`)
 - Cite a page by its URL line (every page in these files starts with one). Cite the project as: Bonnyman, C. sigmx (version ${VERSION}) [software]. MIT licence. ${REPO}. Machine-readable metadata: ${REPO}/blob/main/CITATION.cff
-- Server SDKs: \`@sigmx/astro\`, \`@sigmx/hono\` (npm) and \`sigmx\` (crates.io, Rust)
+- Server SDKs: \`@sigmx/astro\`, \`@sigmx/emdash\`, \`@sigmx/hono\` (npm) and \`sigmx\` (crates.io, Rust)
 
 ## Reading these docs
 
@@ -47,7 +47,7 @@ export const GET: APIRoute = async () => {
 - Markup: attribute syntax ${SITE}/docs/concepts/attributes.md, expressions ${SITE}/docs/concepts/expressions.md, then the directive pages below
 - Requests from the browser (\`@get\`, options, \`filter\`, retries): ${SITE}/plugins/functions/http.md
 - Responses from the server: the model ${SITE}/docs/concepts/server.md; every \`sigmx/server\` export with signatures, and a plain Node \`http\` adapter, ${SITE}/docs/api/server.md; the wire format ${SITE}/docs/api/server-events.md
-- Framework SDKs: Astro ${SITE}/docs/sdks/astro.md, Hono ${SITE}/docs/sdks/hono.md, Rust ${SITE}/docs/sdks/rust.md
+- Framework SDKs: Astro ${SITE}/docs/sdks/astro.md, EmDash ${SITE}/docs/sdks/emdash.md, Hono ${SITE}/docs/sdks/hono.md, Rust ${SITE}/docs/sdks/rust.md
 - Writing a plugin: ${SITE}/plugins/writing/directives.md and ${SITE}/plugins/writing/functions.md
 - Choosing what ships: ${SITE}/docs/tooling/auto-mode.md; strict CSP: ${SITE}/docs/tooling/csp.md
 - Failed requests and what \`onError\` sees: ${SITE}/docs/guides/errors.md

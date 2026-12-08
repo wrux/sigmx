@@ -10,7 +10,7 @@ You will get an acknowledgement, a fix or a mitigation, and credit in the releas
 
 - The client: the `sigmx` npm package, its plugins, presets, the standalone build and the precompiler.
 - The server helpers in `sigmx/server`.
-- The SDKs: `@sigmx/astro`, `@sigmx/hono` and the `sigmx` Rust crate.
+- The SDKs: `@sigmx/astro`, `@sigmx/emdash`, `@sigmx/hono` and the `sigmx` Rust crate.
 
 Vulnerabilities in the example applications or the documentation site are welcome reports too, though they are not shipped to users.
 

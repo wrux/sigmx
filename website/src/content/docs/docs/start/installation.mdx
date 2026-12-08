@@ -67,7 +67,7 @@ The integration injects the client on every page and gives your endpoints helper
 
 ## Any other server
 
-The client does not care what produced the response. The protocol is HTML over HTTP, optionally a JSON object of signals, and a plain text event stream for several patches in one request; it is described in full in [Talking to the server](/docs/concepts/server/). Use whatever renders your HTML today: `sigmx/server` gives JavaScript runtimes (Node, Bun, Deno, Cloudflare Workers) the request readers and response builders, the [Rust crate](/docs/sdks/rust/) does the same for axum and Workers, [`@sigmx/hono`](/docs/sdks/hono/) is middleware for Hono, and any other language writes the responses by hand: a `text/html` body whose root element carries the id to morph, or `event:` and `data:` lines for a stream.
+The client does not care what produced the response. The protocol is HTML over HTTP, optionally a JSON object of signals, and a plain text event stream for several patches in one request; it is described in full in [Talking to the server](/docs/concepts/server/). Use whatever renders your HTML today: `sigmx/server` gives JavaScript runtimes (Node, Bun, Deno, Cloudflare Workers) the request readers and response builders, the [Rust crate](/docs/sdks/rust/) does the same for axum and Workers, [`@sigmx/hono`](/docs/sdks/hono/) is middleware for Hono, [`@sigmx/emdash`](/docs/sdks/emdash/) serves EmDash sites and plugins, and any other language writes the responses by hand: a `text/html` body whose root element carries the id to morph, or `event:` and `data:` lines for a stream.
 
 ## Options
 

@@ -1,0 +1,29 @@
+---
+// A post's title, excerpt and body. The post page renders it; /api/live/posts/[slug] renders it
+// again and morphs it in whenever the post is edited in the admin.
+import { PortableText } from 'emdash/ui';
+import type { PostData } from '../lib/posts';
+
+interface Props {
+  post: { data: PostData } | null;
+}
+const { post } = Astro.props;
+---
+
+<article id="post" class="grid gap-6">
+  {
+    post ? (
+      <>
+        <div class="grid gap-2">
+          <h1 class="text-4xl font-black tracking-tight text-bright">{post.data.title}</h1>
+          <p class="text-muted">{post.data.excerpt}</p>
+        </div>
+        <div class="card grid gap-4 text-soft">
+          <PortableText value={post.data.content ?? []} />
+        </div>
+      </>
+    ) : (
+      <p class="card text-muted">This post is no longer published.</p>
+    )
+  }
+</article>

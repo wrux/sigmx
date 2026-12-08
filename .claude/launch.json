@@ -32,6 +32,26 @@
       "port": 4322
     },
     {
+      "name": "emdash-example",
+      "runtimeExecutable": "fnm",
+      "runtimeArgs": [
+        "exec",
+        "--using=24",
+        "--",
+        "npm",
+        "--prefix",
+        "examples/emdash",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "4324",
+        "--host",
+        "127.0.0.1"
+      ],
+      "port": 4324
+    },
+    {
       "name": "express-example",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["--prefix", "examples/express", "run", "dev"],

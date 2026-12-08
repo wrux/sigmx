@@ -68,6 +68,7 @@ This default script includes 40 plugins. To serve all 50 in one file, use `dist/
 | your stack | |
 | --- | --- |
 | **Astro** | `npm install sigmx @sigmx/astro`, add `sigmx()` to the integrations ([sdks/astro](sdks/astro)) |
+| **EmDash** | `npm install sigmx @sigmx/emdash`: the client on theme pages, Astro components as patches, pages that update live while content is edited, and EmDash plugin routes ([sdks/emdash](sdks/emdash)) |
 | **Hono** | `npm install sigmx @sigmx/hono`; `app.use(sigmx())` gives every handler `c.var.sigmx` ([sdks/hono](sdks/hono)) |
 | **Rust** | the `sigmx` crate for axum and Cloudflare Workers, with the client embedded ([sdks/rust](sdks/rust)) |
 | **Anything else** | `sigmx/server` has the event builders, responses, streams and signal reading as plain Fetch-API code |
@@ -181,8 +182,8 @@ src/presets/    minimal, essentials, all
 src/server.ts   sigmx/server: event builders, sse/html/json responses, readSignals
 src/vite.ts     sigmx/vite: auto mode and precompilation; src/cli.ts is `npx sigmx`
 registry/       plugins for `npx sigmx add`
-sdks/           @sigmx/astro, @sigmx/hono and the Rust crate
-examples/       standalone Vite, Express, Hono and Astro projects
+sdks/           @sigmx/astro, @sigmx/emdash, @sigmx/hono and the Rust crate
+examples/       standalone Vite, Express, Hono, Astro and EmDash projects
 website/        sigmx.dev: docs, UI components and example apps (Astro, Tailwind)
 tests/          unit (node:test), dom (happy-dom) and browser (Playwright) suites
 ```

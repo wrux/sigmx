@@ -45,6 +45,7 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             sdks/*/package-lock.json
+            sdks/emdash/tests/sandbox/package-lock.json
       - run: npm ci
       - run: npm run build
       - name: astro
@@ -57,6 +58,16 @@ jobs:
         run: |
           npm ci
           npm test
+      - name: emdash
+        working-directory: sdks/emdash
+        run: |
+          npm ci
+          npm test
+      # A sandboxed plugin built from @sigmx/emdash/plugin, run in a Worker Loader isolate behind
+      # EmDash's production route dispatcher (@emdash-cms/plugin-test).
+      - name: emdash sandbox
+        working-directory: sdks/emdash
+        run: npm run test:sandbox
 
   rust:
     name: rust sdk
@@ -164,6 +175,7 @@ jobs:
         run: |
           (cd sdks/hono && npm ci && npm run build)
           (cd sdks/astro && npm ci && npm run build)
+          (cd sdks/emdash && npm ci && npm run build)
       # Each example installs its published dependencies from its lockfile, then the packages built
       # from this checkout are linked over them (without touching the lockfile), so the examples are
       # tested against the code in the pull request rather than the last release.
@@ -186,6 +198,17 @@ jobs:
           npm install --no-save ../.. ../../sdks/hono
           npm run build
           npm run check
+      # @sigmx/emdash is not on npm yet: the lockfile already points at ../../sdks/emdash, which
+      # .npmrc installs as a packed copy. The end-to-end test seeds its own database, runs
+      # `astro dev`, and edits a post through the admin API to drive live content.
+      - name: emdash
+        working-directory: examples/emdash
+        run: |
+          npm ci
+          npm install --no-save ../..
+          npm run build
+          npm run typecheck
+          npm run test:e2e
       - name: express
         working-directory: examples/express
         run: |

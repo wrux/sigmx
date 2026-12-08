@@ -18,7 +18,7 @@ The test suite has five layers; run the one you are working in.
 | `npm run test:dom` | every plugin, the morph, the request client with a mocked `fetch`, and the runtime, under happy-dom |
 | `npm run test:audit` | the feature audit: `tests/audit/probes.mjs` against the built `dist`, with `tests/audit/features.test.mjs` pinning which probes must pass and which are flagged as removed |
 | `npm run test:browser` | Playwright in headless Chromium for what a simulated DOM cannot do (needs `npx playwright install chromium` once) |
-| `npm run test:sdks` | the Astro integration and the Hono middleware |
+| `npm run test:sdks` | the Astro integration, the Hono middleware and the EmDash package (its sandbox suite is `npm --prefix sdks/emdash run test:sandbox`) |
 
 `npm run test:all` runs everything. `npm run check` type-checks, `npm run lint` runs Biome and `npm run format` fixes formatting: two-space indentation, single quotes, semicolons, trailing commas, run from the repository root. `npm run dev` starts the dev server the browser layer uses (`http://localhost:8765`). The Rust SDK in `sdks/rust` has its own suite: `cargo test --all-features`, plus `cargo fmt --all --check` and `cargo clippy --all-features --all-targets -- -D warnings`, after `npm run build` has written the embedded client.
 
@@ -29,7 +29,7 @@ src/kernel/      the reactive graph, store, expression compiler and runtime (no 
 src/plugins/     directives/, functions/ and server-events/, one file per plugin
 src/presets/     minimal, essentials, all
 src/server.ts    the Fetch-API server helpers
-sdks/            @sigmx/astro, @sigmx/hono and the Rust crate
+sdks/            @sigmx/astro, @sigmx/emdash, @sigmx/hono and the Rust crate
 tests/           unit/, dom/, audit/, browser/
 website/         the documentation site (Astro and Tailwind CSS)
 ```
