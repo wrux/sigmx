@@ -58,3 +58,23 @@ test('patch-elements applies mounted directives inside new markup', async (t) =>
   $.n = 2;
   assert.equal(el.querySelector('span').textContent, '2');
 });
+
+test('patch-elements updates a full document response', async (t) => {
+  const originalHtml = document.documentElement.outerHTML;
+  const { sigmx } = app(t);
+  t.after(() => {
+    document.documentElement.innerHTML = originalHtml.match(/<html[^>]*>([\s\S]*)<\/html>/i)?.[1] ?? '';
+    document.documentElement.removeAttribute('data-theme');
+  });
+  document.head.innerHTML = '<meta name="keep" content="same"><meta name="old" content="remove">';
+  document.body.innerHTML = '<main id="page">old</main>';
+  handle(sigmx, 'patch-elements', {
+    elements:
+      '<!doctype html><html data-theme="dark"><head><meta name="keep" content="same"><title>New title</title></head><body><main id="page">new</main></body></html>',
+  });
+  assert.equal(document.documentElement.getAttribute('data-theme'), 'dark');
+  assert.equal(document.head.querySelector('meta[name="old"]'), null);
+  assert.ok(document.head.querySelector('meta[name="keep"]'));
+  assert.equal(document.head.querySelector('title')?.textContent, 'New title');
+  assert.equal(document.body.querySelector('#page')?.textContent, 'new');
+});

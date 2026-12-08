@@ -11,6 +11,7 @@ import {
   matchesChange,
   onContentChange,
 } from '../dist/live.js';
+import { patchSignals } from '../dist/server.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -46,7 +47,15 @@ test('createPlugin hooks every content lifecycle event and announces it on the b
   const plugin = createPlugin();
   assert.equal(plugin.id, LIVE_PLUGIN_ID);
   const hooks = Object.keys(plugin.hooks);
-  for (const h of ['content:afterSave', 'content:afterPublish', 'content:afterUnpublish', 'content:afterDelete'])
+  for (const h of [
+    'content:afterSave',
+    'content:afterPublish',
+    'content:afterUnpublish',
+    'content:afterDelete',
+    'content:afterRestore',
+    'content:afterSchedule',
+    'content:afterUnschedule',
+  ])
     assert.ok(hooks.includes(h), h);
   const seen = [];
   const stop = onContentChange((c) => seen.push(c));
@@ -56,6 +65,10 @@ test('createPlugin hooks every content lifecycle event and announces it on the b
   };
   await run('content:afterPublish', { collection: 'posts', content: { id: '01A', slug: 'night-trains' } });
   await run('content:afterDelete', { collection: 'posts', id: '01B', permanent: false });
+  await run('content:afterUnpublish', { collection: 'posts', content: { id: '01C' } });
+  await run('content:afterRestore', { collection: 'posts', content: { id: '01D' } });
+  await run('content:afterSchedule', { collection: 'posts', content: { id: '01E' } });
+  await run('content:afterUnschedule', { collection: 'posts', content: { id: '01F' } });
   await run('content:afterSave', { collection: 'posts', content: {} }); // no id: nothing to announce
   stop();
   assert.deepEqual(
@@ -63,6 +76,10 @@ test('createPlugin hooks every content lifecycle event and announces it on the b
     [
       { kind: 'publish', collection: 'posts', id: '01A', slug: 'night-trains' },
       { kind: 'delete', collection: 'posts', id: '01B', slug: null },
+      { kind: 'unpublish', collection: 'posts', id: '01C', slug: null },
+      { kind: 'restore', collection: 'posts', id: '01D', slug: null },
+      { kind: 'schedule', collection: 'posts', id: '01E', slug: null },
+      { kind: 'unschedule', collection: 'posts', id: '01F', slug: null },
     ],
   );
 });
@@ -77,6 +94,26 @@ test('changeFromHook and matchesChange', () => {
   assert.ok(!matchesChange({ kind: 'publish' }, c));
   assert.ok(!matchesChange({ id: '8' }, c));
   assert.ok(matchesChange((x) => x.id === '7', c));
+});
+
+test('a failing change listener is reported without preventing other listeners', () => {
+  const errors = [];
+  const original = console.error;
+  console.error = (...args) => errors.push(args);
+  const seen = [];
+  const stopFailing = onContentChange(() => {
+    throw new Error('listener failed');
+  });
+  const stopWorking = onContentChange((change) => seen.push(change.id));
+  try {
+    emitContentChange({ kind: 'save', collection: 'posts', id: 'listener-test' });
+  } finally {
+    stopFailing();
+    stopWorking();
+    console.error = original;
+  }
+  assert.deepEqual(seen, ['listener-test']);
+  assert.match(errors[0][0], /listener failed/);
 });
 
 test('liveContent streams a render for matching changes, batched, and ignores the rest', async () => {
@@ -100,6 +137,36 @@ test('liveContent streams a render for matching changes, batched, and ignores th
   assert.match(text, /event: sigmx-patch-signals\ndata: signals \{"n":1\}/);
   assert.deepEqual(calls, [['save', 'publish']], 'one render for both hooks of one edit; pages filtered out');
   await body.cancel();
+});
+
+test('a live stream exposes its open state to render callbacks', async () => {
+  let duringRender;
+  let stream;
+  const res = liveContent({
+    request: new Request('http://site/live'),
+    initial: true,
+    render: (args) => {
+      stream = args.stream;
+      duringRender = stream.closed;
+      stream.send(patchSignals({ sent: true }));
+      stream.patchElements('<b id="added">added</b>');
+      stream.removeElements('#removed');
+      stream.patchSignals({ patched: true });
+      stream.removeSignals(['old']);
+      stream.executeScript('window.sigmxLiveTest = true');
+    },
+  });
+  const body = reader(res);
+  const text = await body.until(/window\.sigmxLiveTest/);
+  await wait(0);
+  assert.equal(duringRender, false);
+  assert.match(text, /sigmx-patch-signals/);
+  assert.match(text, /sigmx-patch-elements/);
+  assert.match(text, /selector #removed[\s\S]*mode remove/);
+  assert.match(text, /signals \{"old":null\}/);
+  assert.match(text, /window\.sigmxLiveTest/);
+  await body.cancel();
+  assert.equal(stream.closed, true);
 });
 
 test('liveContent renders in a fresh request context, never the editor request that emitted the change', async () => {

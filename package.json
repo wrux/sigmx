@@ -110,7 +110,7 @@
     "test:dom": "node --test tests/dom/*.test.mjs tests/dom/*/*.test.mjs",
     "test:audit": "node --test tests/audit/*.test.mjs",
     "test:browser": "playwright test",
-    "test:coverage": "node --test --experimental-test-coverage tests/unit/*.test.mjs tests/dom/*.test.mjs tests/dom/*/*.test.mjs",
+    "test:coverage": "npm run build && node --test --experimental-test-coverage --test-coverage-include='dist/**' tests/unit/*.test.mjs tests/dom/*.test.mjs tests/dom/*/*.test.mjs",
     "test:sdks": "npm --prefix sdks/astro test && npm --prefix sdks/hono test && npm --prefix sdks/emdash test",
     "test:all": "npm test && npm run test:browser && npm run test:sdks",
     "dev": "node scripts/dev.mjs",
