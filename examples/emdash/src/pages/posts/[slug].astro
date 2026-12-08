@@ -2,10 +2,11 @@
 import { decodeSlug, getEmDashEntry } from 'emdash';
 import PostBody from '../../components/PostBody.astro';
 import Base from '../../layouts/Base.astro';
+import type { PostData } from '../../lib/posts';
 
 const slug = decodeSlug(Astro.params.slug);
 if (!slug) return Astro.rewrite('/404');
-const { entry: post, error } = await getEmDashEntry('posts', slug);
+const { entry: post, error } = await getEmDashEntry<'posts', PostData>('posts', slug);
 if (error) throw error;
 if (!post) return Astro.rewrite('/404');
 const live = `/api/live/posts/${encodeURIComponent(slug)}`;

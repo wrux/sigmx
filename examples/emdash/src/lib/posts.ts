@@ -7,9 +7,15 @@ export interface PostSummary {
   text: string;
 }
 
+export interface PostData {
+  title: string;
+  excerpt?: string;
+  content?: any[];
+}
+
 /** Published posts with their Portable Text flattened to plain text for searching and counting. */
 export async function loadPosts(): Promise<PostSummary[]> {
-  const { entries } = await getEmDashCollection('posts', { orderBy: { title: 'asc' } });
+  const { entries } = await getEmDashCollection<'posts', PostData>('posts', { orderBy: { title: 'asc' } });
   return entries.map((p) => ({
     slug: p.id,
     title: p.data.title,

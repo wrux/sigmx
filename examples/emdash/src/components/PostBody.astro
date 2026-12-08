@@ -2,9 +2,10 @@
 // A post's title, excerpt and body. The post page renders it; /api/live/posts/[slug] renders it
 // again and morphs it in whenever the post is edited in the admin.
 import { PortableText } from 'emdash/ui';
+import type { PostData } from '../lib/posts';
 
 interface Props {
-  post: { data: { title: string; excerpt?: string; content?: any[] } } | null;
+  post: { data: PostData } | null;
 }
 const { post } = Astro.props;
 ---
