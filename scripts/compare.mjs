@@ -44,4 +44,7 @@ for (const l of libs) {
 }
 const file = process.argv[2];
 if (file)
-  writeFileSync(file, `${JSON.stringify({ measuredAt: new Date().toISOString().slice(0, 10), libraries: out }, null, 2)}\n`);
+  writeFileSync(
+    file,
+    `${JSON.stringify({ measuredAt: new Date().toISOString().slice(0, 10), libraries: out }, null, 2)}\n`,
+  );
