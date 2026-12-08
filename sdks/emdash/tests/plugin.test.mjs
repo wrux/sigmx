@@ -153,6 +153,21 @@ test('sigmxRoute: validation errors become a status, raw responses pass through,
   );
 });
 
+test('sigmxRoute lets unexpected schema failures reach the caller', async () => {
+  const failure = new Error('schema implementation failed');
+  const route = sigmxRoute({
+    schema: {
+      '~standard': {
+        validate: () => {
+          throw failure;
+        },
+      },
+    },
+    handler: () => assert.fail('handler must not run'),
+  });
+  await assert.rejects(route.handler({ input: {} }), (error) => error === failure);
+});
+
 test('the server entry is sigmx/server for Astro endpoints', async () => {
   const res = sse(patchSignals({ a: 1 }));
   assert.equal(res.headers.get('content-type'), 'text/event-stream');

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { app } from '../helpers.mjs';
+import { app, until } from '../helpers.mjs';
 
 const input = (el, value) => {
   el.value = value;
@@ -111,4 +111,22 @@ test('bind resyncs when the morph changes a default value', async (t) => {
   el.value = 'server';
   el.dispatchEvent(new Event('sigmx-prop-change', { bubbles: true }));
   assert.equal($.v, 'server');
+});
+
+test('file inputs bind selected files as data URLs without the prefix', async (t) => {
+  const { $, render } = app(t);
+  const el = await render('<input type="file" data-bind:uploads>');
+  const file = new File(['hello'], 'hello.txt', { type: 'text/plain' });
+  Object.defineProperty(el, 'files', { configurable: true, value: [file] });
+  el.dispatchEvent(new Event('change', { bubbles: true }));
+  await until(() => $.uploads);
+  assert.deepEqual($.uploads, [{ name: 'hello.txt', type: 'text/plain', size: 5, contents: 'aGVsbG8=' }]);
+});
+
+test('bind falls back to a value attribute for elements without a value property', async (t) => {
+  const { $, render } = app(t);
+  const el = await render('<div data-bind:label value="initial"></div>');
+  assert.equal($.label, 'initial');
+  $.label = 'updated';
+  assert.equal(el.getAttribute('value'), 'updated');
 });

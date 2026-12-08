@@ -63,6 +63,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "test": "npm run build && node --test tests/*.test.mjs",
+    "test:coverage": "npm run build && node --experimental-test-coverage --test-coverage-include='dist/**' --test tests/*.test.mjs",
     "prepublishOnly": "npm test",
     "prepack": "npm run build",
     "test:sandbox": "npm --prefix tests/sandbox ci && npm --prefix tests/sandbox test"
