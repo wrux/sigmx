@@ -58,6 +58,27 @@ test('batch coalesces and untracked does not subscribe', () => {
   assert.equal(runs, 2);
 });
 
+test('undefined errors stay errors and do not starve later effects', () => {
+  const source = signal(false);
+  const value = computed(() => {
+    if (source.value) throw undefined;
+    return 1;
+  });
+  const errors = [];
+  const seen = [];
+  effect(
+    () => seen.push(value.value),
+    (error) => errors.push(error),
+  );
+  effect(() => seen.push(source.value));
+
+  source.value = true;
+  assert.deepEqual(errors, [undefined]);
+  assert.deepEqual(seen, [1, false, true]);
+  source.value = false;
+  assert.deepEqual(seen, [1, false, true, 1, false]);
+});
+
 test('dispose stops an effect and nested effects die with their parent run', () => {
   const a = signal(0),
     b = signal(0);

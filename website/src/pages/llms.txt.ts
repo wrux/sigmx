@@ -23,7 +23,7 @@ export const GET: APIRoute = async () => {
 
   const text = `# sigmx
 
-> sigmx is a hypermedia framework for the browser. The server renders HTML; \`data-*\` attributes declare signals, bindings and event handlers; \`@get\`/\`@post\` requests return HTML that is morphed into the page by id (keeping focus, input and scroll), JSON that merges into signals, or a server-sent event stream of patches. ${kb(size('core only'))} brotli core, ${kb(size('everything, shipped'))} with all ${sizes.perPlugin.length} plugins, zero runtime dependencies. Attribute syntax is compatible with Datastar.
+> sigmx is a hypermedia framework for the browser. The server renders HTML; \`data-*\` attributes declare signals, bindings and event handlers; \`@get\`/\`@post\` requests return HTML that is morphed into the page by id (keeping focus, input and scroll), JSON that merges into signals, or a server-sent event stream of patches. ${kb(size('core only'))} brotli core, ${kb(size('compact standalone, shipped'))} default 40-plugin standalone, ${kb(size('full standalone, shipped'))} with all ${sizes.perPlugin.length} plugins, zero runtime dependencies. Attribute syntax is compatible with Datastar.
 
 ## Citing
 

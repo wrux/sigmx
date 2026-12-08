@@ -17,6 +17,7 @@ sidebar: {"order": 6}
 | `sigmx/precompile` | the build-time expression compiler |
 | `sigmx/scan`, `sigmx/vite` | auto mode: the source scanner and the Vite plugins |
 | `sigmx/standalone` | creates an instance with every plugin and exposes it as `window.sigmx` |
-| `dist/sigmx.standalone.js` | the same, minified, for a script tag |
+| `dist/sigmx.standalone.js` | compact 40-plugin script-tag build; all plugins remain available in `sigmx/plugins` and `sigmx/presets/all` |
+| `dist/sigmx.standalone.all.js` | full 50-plugin script-tag build |
 
 The package is ESM only, ships `.d.ts` files for every module, and declares `sideEffects` for the standalone and CLI entries only, so bundlers drop everything you do not import.

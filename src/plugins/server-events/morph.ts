@@ -133,7 +133,11 @@ const entry =
   (target: Element, next: N, o: MorphOptions = {}): void => {
     const wanted = new Map(idsIn(next as Element).map((e) => [e.id, e.tagName]));
     step(target, next as Node, {
-      _keep: new Map(idsIn(target).flatMap((e) => (wanted.get(e.id) === e.tagName ? [[e.id, e] as const] : []))),
+      _keep: new Map(
+        idsIn(target)
+          .filter((e) => wanted.get(e.id) === e.tagName)
+          .map((e) => [e.id, e]),
+      ),
       _ignore: o.ignoreAttr ?? 'data-ignore-morph',
       _preserve: o.preserveAttr ?? 'data-preserve-attr',
     });

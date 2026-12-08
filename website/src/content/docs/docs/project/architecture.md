@@ -11,15 +11,16 @@ src/
     state.ts       createStore(): path-keyed signals, merge-patch, snapshot, proxies   (no DOM)
     compile.ts     transform(): $name/@action rewrite; compile(): strict-mode functions of ($, __a, el, evt, …)   (no DOM)
     strict-csp.ts  cspCompiler(nonce)
-    runtime.ts     createSigmx(): scanning, mounting, MutationObserver, error isolation
+    runtime.ts     createRuntime(): scanning, mounting, MutationObserver, error isolation
     contracts.ts   Ctx, Runtime, plugin and option types
   lib/             objects (isPlain, expand, filters), casing, schedule (debounce, throttle, mods), sse
   plugins/
     directives/    one file per attribute
     functions/     @-functions, including the request client
     server-events/ patch-signals, patch-elements, morph
-  presets/         minimal, essentials, all
-  standalone.ts    script-tag entry
+  presets/         minimal, essentials, compact, all
+  standalone.ts         full package entry (all 50 plugins)
+  standalone-compact.ts default script-tag entry (40 plugins)
 ```
 
 ## Reactivity

@@ -36,7 +36,7 @@ Everything beyond the **4.3 KB** core is a plugin, and the build reads your mark
 
 ## Why sigmx
 
-- **Tiny.** 4.3 KB core, 8.2 KB with the essentials, 10.3 KB with all 50 plugins (brotli). Zero runtime dependencies.
+- **Tiny.** Just 9.7 KB Brotli for the default standalone build with 40 plugins; auto mode can shrink your bundle further by including only the plugins your markup uses. The full 50-plugin build is 10.2 KB. Zero runtime dependencies.
 - **Server-driven.** Return HTML from any endpoint and it is morphed in by id. Return JSON to merge signals, or an event stream to push many patches over one request, with `Last-Event-ID` reconnects.
 - **Reactive where it matters.** Signals declared in markup; `bind`, `show`, `class`, computed values and effects. No component model, no virtual DOM.
 - **The build decides what ships.** Auto mode scans your source and bundles only the plugins it finds. Precompilation turns every expression into a function at build time, so the browser never calls `new Function` and a strict CSP needs no exceptions.
@@ -62,6 +62,8 @@ Or pick plugins by hand (`sigmx/plugins` is tree-shakeable), use the `minimal` o
 ```html
 <script type="module" src="/sigmx.standalone.js"></script>
 ```
+
+This default script includes 40 plugins. To serve all 50 in one file, use `dist/sigmx.standalone.all.js`; every plugin is also available through `sigmx/plugins` and `sigmx/presets/all`.
 
 | your stack | |
 | --- | --- |
@@ -160,10 +162,11 @@ Brotli, measured from the real source by `npm run size` and `npm run compare`:
 | **sigmx** core | **4.3 KB** |
 | **sigmx** core, precompiled expressions | **3.6 KB** |
 | **sigmx** essentials (state, rendering, forms, requests, morph) | **8.2 KB** |
-| **sigmx** everything, 50 plugins | **10.3 KB** |
+| **sigmx** compact standalone, 40 plugins | **9.7 KB** |
+| **sigmx** everything, 50 plugins | **10.2 KB** |
 | Datastar 1.0.3 | 11.8 KB |
-| htmx 2.0.10 | 14.6 KB |
-| Alpine.js 3.17.1 | 17.6 KB |
+| htmx 4.0.2 | 11.8 KB |
+| Alpine.js 3.17.6 | 17.6 KB |
 
 ## For language models
 

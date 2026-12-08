@@ -28,11 +28,13 @@ mkdirSync(join(out, 'esm'), { recursive: true });
 
 const standalone = readFileSync(join(dist, 'sigmx.standalone.js'), 'utf8');
 writeFileSync(join(out, 'sigmx.standalone.js'), standalone);
+const standaloneAll = readFileSync(join(dist, 'sigmx.standalone.all.js'), 'utf8');
+writeFileSync(join(out, 'sigmx.standalone.all.js'), standaloneAll);
 const etag = `"${createHash('sha256').update(standalone).digest('hex').slice(0, 16)}"`;
 
 const files = walk(dist)
   .map((p) => relative(dist, p).split('\\').join('/'))
-  .filter((p) => p !== 'sigmx.standalone.js' && !EXCLUDE.has(p))
+  .filter((p) => !['sigmx.standalone.js', 'sigmx.standalone.all.js'].includes(p) && !EXCLUDE.has(p))
   .sort();
 for (const f of files) {
   mkdirSync(dirname(join(out, 'esm', f)), { recursive: true });
@@ -47,8 +49,10 @@ writeFileSync(
 pub const VERSION: &str = ${rs(version)};
 /// ETag of the script-tag build (a hash of its content, quoted).
 pub const ETAG: &str = ${rs(etag)};
-/// The script-tag build: every plugin, minified, starts on load and exposes \`window.sigmx\`.
+/// The compact script-tag build: 40 plugins, minified, starts on load and exposes \`window.sigmx\`.
 pub const STANDALONE: &str = include_str!("sigmx.standalone.js");
+/// The full script-tag build: all 50 plugins, minified, starts on load and exposes \`window.sigmx\`.
+pub const STANDALONE_ALL: &str = include_str!("sigmx.standalone.all.js");
 /// The ES module tree as (path, source) pairs: \`kernel/index.js\`, \`plugins/index.js\`, \`presets/all.js\`, …
 pub const FILES: &[(&str, &str)] = &[
 ${files.map((f) => `    (${rs(f)}, include_str!(${rs(`esm/${f}`)})),`).join('\n')}

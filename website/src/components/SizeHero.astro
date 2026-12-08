@@ -15,12 +15,12 @@ const find = (prefix: string) => {
   return b.brotli;
 };
 const core = find('core only');
-const everything = find('everything, shipped');
+const compact = find('compact standalone, shipped');
+const everything = find('full standalone, shipped');
 const mine = [
   { name: 'sigmx core', sub: 'signals, store, expressions, the engine', size: core },
-  { name: 'sigmx minimal', sub: 'core + signals, text, show, on', size: find('minimal preset') },
-  { name: 'a typical sigmx page', sub: 'minimal + fetch + morph', size: find('minimal + fetch') },
   { name: 'sigmx essentials', sub: 'state, rendering, forms, requests, morph', size: find('essentials preset') },
+  { name: 'sigmx standalone', sub: '40 common plugins in one file', size: compact },
   { name: 'sigmx, everything', sub: `all ${sizes.perPlugin.length} plugins in one file`, size: everything },
 ].map((r) => ({ ...r, mine: true }));
 const theirs = compare.libraries.map((l: any) => ({
@@ -59,7 +59,9 @@ const axis = 'absolute -top-[1.35rem] font-mono text-[0.68rem] leading-normal fo
 ---
 <Section id="size" title="Every kilobyte, counted.">
   <Fragment slot="lede">
-    Every size here is brotli-compressed the way a CDN serves it. The solid part of each sigmx bar is the core;
+    The default standalone build packs 40 plugins into just {kb(compact)} KB Brotli; auto mode can make your app
+    smaller by bundling only the plugins your markup uses. Every size here is Brotli-compressed the way a CDN serves
+    it. The solid part of each sigmx bar is the core;
     everything after it is plugins, and you only ship the ones you register. All {sizes.perPlugin.length} of them
     together, including the Alpine and htmx extensions, come to {vsHtmx}% less than htmx alone and {datastarLine}.
   </Fragment>

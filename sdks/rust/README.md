@@ -44,7 +44,7 @@ let app = Router::new()
 | `sigmx::axum` | `axum` | `ReadSignals<T>` and `IsSigmxRequest` extractors, `IntoResponse` for every builder, `Sse` (fixed, stream, channel, or a future that writes as it runs), `serve_client`. Does not enable axum's `tokio` feature, so it builds for wasm32 |
 | `sigmx::worker` | `worker` | the same for handlers written against `worker::Request` and `worker::Response`; streams accept non-`Send` futures |
 | `sigmx::http` | `http` | `http::Response<String>` from every builder and `read_signals` from `http::request::Parts`, for anything else built on the `http` crate |
-| `sigmx::client` | `client` (default) | the client embedded from the same release: `STANDALONE` (the script-tag build) and `FILES` (the ES module tree), `write_standalone`, `write_esm`, `ETAG` |
+| `sigmx::client` | `client` (default) | the client embedded from the same release: `STANDALONE` (compact), `STANDALONE_ALL` (full), `FILES` (the ES module tree), `write_standalone`, `write_standalone_all`, `write_esm`, `ETAG` |
 | `sigmx::scan` | `scan` | auto mode: scan `.rs`, `.html` and template files for the directives and functions in use, select the plugins, generate the entry module |
 | `sigmx` binary | `cli` | the two above from the command line |
 | `sigmx::stream` | `stream` | the runtime-free `SseWriter` and event streams the framework modules build on |
@@ -88,7 +88,8 @@ Every release of the crate embeds the client of the same version, so a Rust proj
 
 ```bash
 cargo install sigmx --features cli
-sigmx client standalone public/sigmx.js      # every plugin, 12 KB brotli: <script type="module" src="/sigmx.js">
+sigmx client standalone public/sigmx.js      # compact 40-plugin script, under 10 KB brotli
+sigmx client standalone-all public/sigmx.js  # full 50-plugin script
 sigmx client unpack public/vendor/sigmx      # the ES modules, for a bundle of your own
 sigmx entry src --from ./vendor/sigmx --out public/sigmx.js   # auto mode: an entry registering only what src/ uses
 ```

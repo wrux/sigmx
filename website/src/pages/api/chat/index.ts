@@ -49,7 +49,7 @@ const think = (prompt: string): { reply: string; tool?: Tool } => {
     };
   if (p.includes('bundle') || (p.includes('sigmx') && (p.includes('big') || p.includes('size'))))
     return {
-      reply: `The whole library, every plugin included, is **${kb('everything, shipped')}** brotli. The minimal preset is **${kb('minimal preset')}**, and there are no runtime dependencies.\n\nInstall it with:\n\n\`\`\`\nnpm install sigmx\n\`\`\`\n\nEvery number on the bundle-sizes page is measured from the real source.`,
+      reply: `The compact standalone bundle is **${kb('compact standalone, shipped')}** brotli with 40 plugins. The full build with all 50 plugins is **${kb('full standalone, shipped')}**. The minimal preset is **${kb('minimal preset')}**, and there are no runtime dependencies.\n\nInstall it with:\n\n\`\`\`\nnpm install sigmx\n\`\`\`\n\nEvery number on the bundle-sizes page is measured from the real source.`,
     };
   if (p.includes('how') || p.includes('sigmx'))
     return {

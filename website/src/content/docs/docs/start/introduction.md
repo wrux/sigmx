@@ -18,7 +18,7 @@ A hypermedia library goes the other way. htmx is a few kilobytes and lets the se
 
 sigmx is an attempt to have the first bargain's power at the second bargain's price. Its goals, in order:
 
-1. **A runtime the browser barely notices.** The core is 4.3 KB brotli; a typical page with server requests, signals, forms and the morph is about 8 KB; every plugin together is 10.3 KB, less than htmx on its own. Precompiling expressions takes the core to 3.6 KB.
+1. **A runtime the browser barely notices.** The core is 4.3 KB brotli; a typical page with server requests, signals, forms and the morph is about 8 KB; the compact standalone is 9.7 KB with 40 plugins, and all 50 together are 10.2 KB, less than htmx on its own. Precompiling expressions takes the core to 3.6 KB.
 2. **Powerful enough to build real applications.** Streaming responses, a morph that keeps state, two-way binding for every input type, computed values, effects, persisted and URL-synced state, animation, WebSocket, boosted navigation, and the plugins people otherwise bolt on to Alpine and htmx.
 3. **The build does the work.** A scanner reads your source and registers exactly the plugins it uses. A precompiler turns every attribute expression into a function at build time, so the browser never compiles anything and a strict Content-Security-Policy needs no exceptions. Both run as a CLI for any build, a Vite plugin for any framework, an Astro integration and a Rust crate.
 4. **Any server, any language.** The protocol is HTML over HTTP and a text event stream. A backend in Go, Python, Rust, PHP, Elixir or JavaScript speaks it by writing a response; helper packages exist for JavaScript runtimes, Astro, Hono and Rust, and none of them is required.
