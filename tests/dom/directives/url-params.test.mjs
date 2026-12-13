@@ -18,3 +18,17 @@ test('query-string:key declares a default, reads the URL, writes changes and dro
   $.sort = 'date';
   assert.equal(new URLSearchParams(location.search).get('sort'), 'date');
 });
+
+test('query-string history mode restores typed URL values on popstate', async (t) => {
+  const before = location.href;
+  t.after(() => history.replaceState(null, '', before));
+  history.replaceState(null, '', '/list?page=not-json');
+  const { $, render } = app(t);
+  await render('<div data-query-string:page__history="1"></div>');
+  assert.equal($.page, 'not-json', 'invalid JSON remains a usable string');
+  $.page = 4;
+  assert.equal(new URLSearchParams(location.search).get('page'), '4');
+  history.replaceState(null, '', '/list?page=9');
+  window.dispatchEvent(new PopStateEvent('popstate'));
+  assert.equal($.page, 9, 'URL state is restored without pushing another entry');
+});
