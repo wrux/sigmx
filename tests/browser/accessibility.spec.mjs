@@ -1,0 +1,136 @@
+import { createRequire } from 'node:module';
+import { expect, test } from '@playwright/test';
+
+const axe = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
+const controls = `
+  <button type="button" aria-controls="details" data-attr:aria-expanded="$open"
+    data-on:click="$open = !$open">Contact details</button>
+  <div id="details" data-collapse="$open">
+    <label for="email">Email</label>
+    <input id="email" type="email" data-bind:email aria-describedby="hint"
+      data-attr="{ 'aria-invalid': $invalid }">
+    <p id="hint">Use your work email.</p>
+  </div>
+  <label for="notes">Notes</label><input id="notes">
+  <p role="status" id="status">Ready</p>`;
+
+test.beforeEach(async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.route('**/contact.html', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html>
+    <html lang="en"><title>Profile</title><style>button,input{min-height:32px}</style><body>
+      <main data-signals="{ open: false, invalid: false }"><h1>Profile</h1>${controls}</main>
+      <script type="module" src="/dist/sigmx.standalone.all.js"></script>
+    </body></html>`,
+    }),
+  );
+  await page.goto('/contact.html');
+  await page.waitForFunction(() => window.sigmx?.$.open === false);
+});
+
+const toggle = (page) => page.getByRole('button', { name: 'Contact details' });
+
+test('keyboard navigation skips closed controls and enters them when expanded', async ({ page }) => {
+  const button = toggle(page);
+  await button.focus();
+  await page.keyboard.press('Tab');
+  await expect(page.getByLabel('Notes')).toBeFocused();
+  await button.focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await expect(page.getByLabel('Email')).toBeFocused();
+});
+
+test('a server refresh leaves a closed panel out of the tab order', async ({ page, browserName }) => {
+  await page.evaluate(
+    (html) =>
+      window.sigmx.runtime.handle('sigmx-patch-elements', {
+        selector: 'main',
+        mode: 'inner',
+        elements: `<h1>Updated profile</h1>${html}`,
+      }),
+    controls,
+  );
+  await toggle(page).focus();
+  await page.keyboard.press('Tab');
+  await expect(page.getByLabel('Notes')).toBeFocused();
+  await expect(page.locator('#details')).toHaveJSProperty('inert', true);
+  // Role locators include inert descendants. Check Chromium's native accessibility tree directly.
+  if (browserName === 'chromium') {
+    const session = await page.context().newCDPSession(page);
+    const fields = async () =>
+      (await session.send('Accessibility.getFullAXTree')).nodes
+        .filter((node) => !node.ignored && node.role?.value === 'textbox')
+        .map((node) => node.name?.value)
+        .sort();
+    expect(await fields()).toEqual(['Notes']);
+    await toggle(page).press('Enter');
+    expect(await fields()).toEqual(['Email', 'Notes']);
+  }
+});
+
+test('ARIA booleans track signals and null removes an optional state', async ({ page }) => {
+  const button = toggle(page);
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+  await button.press('Space');
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+  const email = page.getByRole('textbox', { name: 'Email' });
+  await expect(email).toHaveAttribute('aria-invalid', 'false');
+  await page.evaluate(() => {
+    window.sigmx.$.invalid = true;
+  });
+  await expect(email).toHaveAttribute('aria-invalid', 'true');
+  await page.evaluate(() => {
+    window.sigmx.$.invalid = null;
+  });
+  await expect(email).not.toHaveAttribute('aria-invalid');
+});
+
+test('server feedback updates the accessible description and status without interrupting editing', async ({ page }) => {
+  await toggle(page).press('Enter');
+  const field = page.getByRole('textbox', { name: 'Email' });
+  await field.fill('draft@example.org');
+  await expect(field).toHaveAccessibleDescription('Use your work email.');
+  await page.evaluate(() =>
+    window.sigmx.runtime.handle('sigmx-patch-elements', {
+      elements: '<p id="hint">Check your inbox.</p><p id="status" role="status">Saved</p>',
+    }),
+  );
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('draft@example.org');
+  await expect(field).toHaveAccessibleDescription('Check your inbox.');
+  await expect(page.getByRole('status')).toHaveText('Saved');
+});
+
+test('reduced motion is honoured even when enabled after mount', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.reload();
+  await page.waitForFunction(() => window.sigmx?.$.open === false);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.waitForFunction(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const animations = await page.evaluate(() => {
+    window.sigmx.$.open = true;
+    return document.getAnimations().length;
+  });
+  expect(animations).toBe(0);
+});
+
+test('axe checks the closed and expanded form, including server validation feedback', async ({ page }) => {
+  await page.addScriptTag({ path: axe });
+  const audit = async () =>
+    page.evaluate(async () => {
+      const result = await window.axe.run(document, {
+        runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
+      });
+      return result.violations.map((v) => [v.id, v.nodes.map((n) => [n.target, n.failureSummary])]);
+    });
+  expect.soft(await audit()).toEqual([]);
+  await toggle(page).press('Enter');
+  await page.evaluate(() => {
+    window.sigmx.$.invalid = true;
+    window.sigmx.runtime.handle('sigmx-patch-elements', { elements: '<p id="hint">Enter a valid email address.</p>' });
+  });
+  expect(await audit()).toEqual([]);
+});

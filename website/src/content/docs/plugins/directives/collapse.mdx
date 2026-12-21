@@ -9,6 +9,8 @@ import Cost from '../../../../components/Cost.astro'
 
 Animate an element open and closed by height (Alpine's x-collapse). The height transitions from zero to the content's natural height and back; once open, the inline height is cleared so the content can grow freely.
 
+A closed panel is inert, so keyboard users skip its controls. An existing `inert` attribute stays in place when the panel opens. Use `data-attr:aria-expanded="$open"` on the button and point its `aria-controls` at the panel’s ID.
+
 ## Syntax
 
 ```html
@@ -31,8 +33,8 @@ data-collapse__duration.400ms="$open"
 
 <Live title="default duration" html={`
 <div data-signals="{ open: false }">
-  <button data-on:click="$open = !$open" data-text="$open ? 'Collapse' : 'Expand'">Expand</button>
-  <div data-collapse="$open" class="mt-2 rounded-md border border-line"><p class="m-0 p-3">The height animates from zero to the content's natural height and back. After the animation, height is cleared so the content can grow freely.</p></div>
+  <button aria-controls="details" data-attr:aria-expanded="$open" data-on:click="$open = !$open" data-text="$open ? 'Collapse' : 'Expand'">Expand</button>
+  <div id="details" data-collapse="$open" class="mt-2 rounded-md border border-line"><p class="m-0 p-3">The height animates from zero to the content's natural height and back. After the animation, height is cleared so the content can grow freely.</p></div>
 </div>
 `} />
 

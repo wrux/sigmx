@@ -22,6 +22,18 @@ The test suite has five layers; run the one you are working in.
 
 `npm run test:all` runs everything. `npm run check` type-checks, `npm run lint` runs Biome and `npm run format` fixes formatting: two-space indentation, single quotes, semicolons, trailing commas, run from the repository root. `npm run dev` starts the dev server the browser layer uses (`http://localhost:8765`). The Rust SDK in `sdks/rust` has its own suite: `cargo test --all-features`, plus `cargo fmt --all --check` and `cargo clippy --all-features --all-targets -- -D warnings`, after `npm run build` has written the embedded client.
 
+### Browser regression checks
+
+The browser job runs Chromium, Firefox and WebKit. To reproduce it locally, build first and run the following commands.
+
+```bash
+npx playwright install chromium firefox webkit
+SIGMX_CROSS_BROWSER=1 npm run test:browser
+```
+
+- `npm run test:browser -- accessibility.spec` exercises the shipped standalone with a keyboard, checks form labels, focus, status updates and reduced motion, and runs axe-core on a closed and expanded form. Chromium also checks the native accessibility tree. For interaction changes, verify announcements with a screen reader as well.
+- `npm run test:browser -- performance.spec --workers=1` checks actual DOM writes, row identity and scroll position. Chromium counts layout passes across eight rotations of 500 rows. The median time is diagnostic. Compare runs on the same machine and browser. Avoid elapsed-time assertions on shared CI runners.
+
 ## Where things live
 
 ```

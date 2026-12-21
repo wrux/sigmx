@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Fixed keyboard access to closed `data-collapse` panels. They now become inert until opened. Motion directives check the current reduced-motion preference on each change and restore their state after a server patch.
+- Fixed boolean `data-attr:aria-*` values. They now write `"true"` and `"false"`. Use `null` or `undefined` to remove an ARIA attribute.
+- Batched scroll position reads during morphs so moving a long list avoids a separate browser layout for every row.
 - Added: `@sigmx/emdash`, sigmx for [EmDash](https://github.com/emdash-cms/emdash) sites (not yet published).
   - The `@sigmx/astro` integration with an `exclude` option that keeps the client out of EmDash's admin.
   - `@sigmx/emdash/render` renders the theme's Astro components as patches: `componentPatch()`, `componentResponse()` and `renderComponent()`, through Astro's container API.

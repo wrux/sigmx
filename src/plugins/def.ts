@@ -31,12 +31,15 @@ export const srv = (name: string, handle: HandlerPlugin['handle']): HandlerPlugi
 // A morph can overwrite rendered output without changing the directive or its signals.
 // Replay only visual bindings, using their last value so expressions run just once.
 export const renders = new WeakMap<Element, Set<() => void>>();
-export const render = ({ el, attr, value, evaluate, effect, cleanup }: Ctx, draw: (result: any) => void) => {
+export const render = (
+  { el, attr, value, evaluate, effect, cleanup }: Ctx,
+  draw: (result: any, replay?: boolean) => void,
+) => {
   const set = renders.get(el) ?? new Set<() => void>();
   renders.set(el, set);
   let result: unknown;
   const replay = () => {
-    if (el.getAttribute(attr) === value) draw(result);
+    if (el.getAttribute(attr) === value) draw(result, true);
   };
   set.add(replay);
   cleanup(() => set.delete(replay));

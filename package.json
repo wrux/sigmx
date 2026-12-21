@@ -123,6 +123,7 @@
     "@happy-dom/global-registrator": "^20.14.0",
     "@playwright/test": "^1.63.0",
     "@types/node": "^22.20.1",
+    "axe-core": "4.14.1",
     "esbuild": "^0.28.2",
     "happy-dom": "^20.14.0",
     "terser": "^5.51.2",

@@ -1,6 +1,7 @@
 import { dir, render } from '../def.js';
 
 const put = (el: Element, name: string, v: unknown) => {
+  if (name.startsWith('aria-') && typeof v === 'boolean') v = String(v);
   if (v === false || v == null) el.removeAttribute(name);
   else el.setAttribute(name, v === true ? '' : String(v));
 };

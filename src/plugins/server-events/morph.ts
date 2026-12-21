@@ -11,7 +11,13 @@ export type MorphOptions = {
 };
 
 /** `_keep`: id → the old element to reuse wherever the new tree wants that id. */
-type Ctx = { _keep: Map<string, Element>; _ignore: string; _preserve: string };
+type Ctx = {
+  _root: Element;
+  _scroll?: Map<Element, number[]>;
+  _keep: Map<string, Element>;
+  _ignore: string;
+  _preserve: string;
+};
 
 /** Scripts `activateScripts` created, so a second pass over the same tree does not run them again. */
 const ran = new WeakSet<Node>();
@@ -105,16 +111,21 @@ const morphChildren = (parent: Node, next: Node, ctx: Ctx): void => {
       }
     }
     if (node !== cur) {
-      const el = node as Element;
-      const x = el.scrollLeft;
-      const y = el.scrollTop;
+      // Read scroll offsets together before moving nodes. Reading after each
+      // insertion forces the browser to lay out the entire list again.
+      if (node.parentNode && !ctx._scroll) {
+        ctx._scroll = new Map();
+        for (const el of ctx._root.querySelectorAll('*')) {
+          const x = el.scrollLeft;
+          const y = el.scrollTop;
+          if (x || y) ctx._scroll.set(el, [x, y]);
+        }
+      }
       try {
         (parent as any).moveBefore(node, cur);
       } catch {
         parent.insertBefore(node, cur);
       }
-      if (x) el.scrollLeft = x;
-      if (y) el.scrollTop = y;
     }
     morphNode(node, child, ctx);
   }
@@ -132,7 +143,8 @@ const entry =
     const visible = (n: ParentNode) => idsIn(n).filter((e) => !islands || !e.parentElement?.closest(marker));
     const wanted = new Map(visible(next).map((e) => [id(e), e.tagName]));
     const active = document.activeElement as HTMLElement | null;
-    step(target, next, {
+    const ctx: Ctx = {
+      _root: target,
       _keep: new Map(
         visible(target)
           .filter((e) => wanted.get(id(e)) === e.tagName)
@@ -140,6 +152,11 @@ const entry =
       ),
       _ignore: ignore,
       _preserve: o.preserveAttr ?? 'data-preserve-attr',
+    };
+    step(target, next, ctx);
+    ctx._scroll?.forEach(([x, y], el) => {
+      el.scrollLeft = x;
+      el.scrollTop = y;
     });
     if (active && active !== document.activeElement && target.contains(active)) active.focus({ preventScroll: true });
   };

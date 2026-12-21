@@ -8,6 +8,7 @@ import { flip } from './motion.js';
 export const collapse = dir('collapse', 6, (ctx) => {
   const el = ctx.el;
   const style = el.style;
+  const inert = el.hasAttribute('inert');
   const own = [style.height, style.overflow];
   flip(
     ctx,
@@ -19,11 +20,13 @@ export const collapse = dir('collapse', 6, (ctx) => {
       return { height: [from, open ? `${el.scrollHeight}px` : '0px'] };
     },
     (open) => {
+      el.toggleAttribute('inert', inert || !open);
       style.overflow = open ? '' : 'hidden';
       style.height = open ? '' : '0px';
     },
   );
   return () => {
+    el.toggleAttribute('inert', inert);
     [style.height, style.overflow] = own;
   };
 });
