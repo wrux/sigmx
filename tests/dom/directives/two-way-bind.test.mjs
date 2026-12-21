@@ -415,7 +415,8 @@ test('a queued reset ignores controls moved out of a form and preserves indeterm
 
 for (const scenario of ['new identity', 'more files', 'missing list', 'missing result']) {
   test(`file reads recheck the browser selection after asynchronous completion: ${scenario}`, async (t) => {
-    const { $, render, errors } = app(t);
+    const errors = [];
+    const { $, render } = app(t, { onError: (e, info) => errors.push([e.name, e.message, info.attr]) });
     const field = await render('<input type="file" data-bind:uploads>');
     const first = new File(['a'], 'same.txt');
     const next = new File(['b'], 'same.txt');
@@ -433,8 +434,7 @@ for (const scenario of ['new identity', 'more files', 'missing list', 'missing r
     await tick();
     if (scenario === 'missing result') {
       assert.deepEqual([...$.uploads], []);
-      assert.equal(errors.length, 1);
-      assert.equal(errors[0].info.attr, 'data-bind:uploads');
+      assert.deepEqual(errors, [['AbortError', '', 'data-bind:uploads']]);
     } else {
       assert.equal($.uploads, undefined);
       assert.equal(errors.length, 0);
