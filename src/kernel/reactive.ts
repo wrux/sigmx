@@ -1,6 +1,7 @@
 // Members prefixed with `_` are internal and get mangled by the build.
 
 interface Tracker {
+  _dead?: boolean;
   _deps: Map<Signal<any>, number>;
   _invalidate(): void;
 }
@@ -21,7 +22,8 @@ export class Signal<T> {
     this._v = v as T;
   }
   get value(): T {
-    if (active) {
+    // A nested run can restore a tracker that was disposed while suspended.
+    if (active && !active._dead) {
       active._deps.set(this, this._ver);
       this._subs.add(active);
     }
@@ -81,6 +83,7 @@ export class Computed<T> extends Signal<T> implements Tracker {
   declare _fn: () => T;
   _deps = new Map<Signal<any>, number>();
   _dirty = true;
+  declare _dead?: boolean;
   /** The last run threw: `_v` holds what it threw, and every read rethrows it until a dependency changes. */
   declare _bad?: boolean;
   constructor(fn: () => T) {
@@ -123,6 +126,7 @@ export class Computed<T> extends Signal<T> implements Tracker {
   }
   /** Unsubscribe from every dependency; the computed is no longer recalculated. Public: the store calls it. */
   dispose(): void {
+    this._dead = true;
     release(this);
     this._dirty = false;
   }
@@ -167,7 +171,6 @@ class Effect implements Tracker {
   _dispose(): void {
     this._dead = true;
     release(this);
-    if (active === this) active = undefined; // disposed from inside its own run: stop subscribing
     this._drop();
     queue.delete(this);
   }
@@ -178,6 +181,7 @@ export const computed = <T>(fn: () => T): Computed<T> => new Computed(fn);
 
 /** Create, run and return the disposer of an effect, owned by `parent` when there is one. */
 const make = (fn: () => void, onError?: (e: unknown) => void, parent?: Effect): (() => void) => {
+  if (parent?._dead) return () => {};
   const e = new Effect(fn, onError);
   parent?._kids.add(e);
   try {

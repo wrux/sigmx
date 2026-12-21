@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Disposed effects and computed values no longer subscribe again when nested code returns. A stopped effect cannot start a new child effect.
+
 - Disclosure menus skip hidden and disabled items, and preserve native keyboard navigation in editable fields.
 
 - Registry plugins now preserve focus after rapid disclosure navigation, ignore delayed close events on reopened dialogs and restore the previous scroll-lock gap.
