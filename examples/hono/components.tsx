@@ -180,16 +180,29 @@ export const Home: FC = () => (
       </div>
     </section>
 
-    <section class="card" data-signals="{ progress: 0, running: false }">
+    <section class="card" data-signals="{ progress: 0, _started: false }">
       <CardHead title="Streamed progress" tag="GET /api/progress · event stream" />
       <div class="row">
-        <button type="button" class="btn" data-on:click="@get('/api/progress')" data-attr:disabled="$running">
+        <button
+          type="button"
+          class="btn aria-disabled:pointer-events-none aria-disabled:opacity-60"
+          data-indicator="_running"
+          data-on:click="if (!$_running) { $progress = 0; @get('/api/progress'); $_started = true }"
+          data-attr:aria-disabled="String($_running)"
+        >
           Start
         </button>
         <span class="font-mono text-sm text-soft tabular-nums" data-text="$progress + '%'">
           0%
         </span>
       </div>
+      <p
+        role="status"
+        class="text-sm text-soft"
+        data-text="$_running ? 'Streaming' : $progress === 100 ? 'Stream complete' : $_started ? 'Stream interrupted' : 'Ready'"
+      >
+        Ready
+      </p>
       <div class="track" role="progressbar" aria-label="Streamed progress" data-attr:aria-valuenow="$progress">
         <div class="fill" data-style:width="$progress + '%'"></div>
       </div>

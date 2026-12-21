@@ -59,12 +59,11 @@ app.get('/api/progress', (_req, res) =>
   pipe(
     res,
     sseStream(async (s) => {
-      s.patchSignals({ running: true, progress: 0 });
+      s.patchSignals({ progress: 0 });
       for (let step = 1; step <= 10 && !s.closed; step++) {
         await new Promise((r) => setTimeout(r, 150));
         s.patchSignals({ progress: step * 10 });
       }
-      s.patchSignals({ running: false });
     }),
   ),
 );

@@ -1,5 +1,6 @@
 import { createRequire } from 'node:module';
 import { expect, test } from '@playwright/test';
+import { accessibleNodes, expectAnnouncement } from '../accessibility.mjs';
 
 const require = createRequire(import.meta.url);
 const errors = new WeakMap();
@@ -94,6 +95,12 @@ test(
   },
 );
 
+async function expectStatus(page, text) {
+  await expect(page.getByRole('status').filter({ hasText: text })).toBeVisible();
+  if (test.info().project.use.browserName === 'chromium')
+    expectAnnouncement(await accessibleNodes(page), 'status', 'polite', text);
+}
+
 test('debounced filtering and streamed progress expose intermediate and final state', { tag: '@stream' }, async ({
   page,
 }) => {
@@ -112,10 +119,40 @@ test('debounced filtering and streamed progress expose intermediate and final st
   const start = page.getByRole('button', { name: 'Start' });
   await start.press('Enter');
   await expect(start).toBeDisabled();
+  await expect(start).toBeFocused();
   await expect(bar).toHaveAttribute('aria-valuenow', /^[1-9]0$/);
   await expect(bar).toHaveAttribute('aria-valuenow', '100');
   await expect(start).toBeEnabled();
+  await expect(start).toBeFocused();
+  await expectStatus(page, 'Stream complete');
   await audit(page);
+});
+
+test('progress rejects repeat activation before headers and releases the button on failure', {
+  tag: '@stream',
+}, async ({ page }) => {
+  const requests = [];
+  await page.route('**/api/progress*', (route) => {
+    requests.push(route);
+  });
+  const start = page.getByRole('button', { name: 'Start' });
+  await start.press('Enter');
+  await expect.poll(() => requests.length).toBe(1);
+  await expect(start).toBeDisabled();
+  await expect(start).toBeFocused();
+  await expectStatus(page, 'Streaming');
+  await page.keyboard.press('Space');
+  await page.keyboard.press('Enter');
+  await page.getByRole('searchbox').focus();
+  await requests[0].fulfill({ status: 503 });
+  await expect(start).toBeEnabled();
+  await expect(page.getByRole('searchbox')).toBeFocused();
+  expect(requests).toHaveLength(1);
+  await expectStatus(page, 'Stream interrupted');
+  await page.unroute('**/api/progress*');
+  await start.press('Space');
+  await expectStatus(page, 'Stream complete');
+  await expect(start).toBeFocused();
 });
 
 test('controls and server results reflow on narrow screens and with enlarged text', async ({ page }, { project }) => {
