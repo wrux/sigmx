@@ -46,12 +46,18 @@ const make = (name: string) =>
         headers.set('Content-Type', 'application/json');
       } else query.set('sigmx', json);
     } else {
-      const form = (o.selector ? document.querySelector(o.selector) : el.closest('form')) as HTMLFormElement | null;
+      const form = (
+        o.selector ? document.querySelector(o.selector) : el instanceof HTMLFormElement ? el : el.closest('form')
+      ) as HTMLFormElement | null;
       if (!form) throw error('12', { selector: o.selector }); // no form found
-      // Only a real submit button may be the submitter; FormData throws for anything else.
+      // A selector can point at a different form. Its submitter alone may override validation and encoding.
+      const button = (evt as SubmitEvent | undefined)?.submitter ?? el;
       const submitter =
-        (evt as SubmitEvent | undefined)?.submitter ??
-        (el instanceof HTMLButtonElement && el.form === form && el.type === 'submit' ? el : null);
+        (button instanceof HTMLButtonElement || button instanceof HTMLInputElement) &&
+        button.form === form &&
+        (button.type === 'submit' || button.type === 'image')
+          ? button
+          : null;
       // A named control can shadow form.reportValidity, form.noValidate or form.enctype.
       if (
         !form.hasAttribute('novalidate') &&
@@ -63,9 +69,11 @@ const make = (name: string) =>
       const encoding = submitter?.getAttribute('formenctype') ?? form.getAttribute('enctype');
       if (hasBody && encoding?.toLowerCase() === 'multipart/form-data') body = fd;
       else {
-        const params = new URLSearchParams(fd as unknown as Record<string, string>);
+        // Native URL-encoded forms send file names and CRLF-normalized fields.
+        const field = (v: FormDataEntryValue) => (typeof v === 'string' ? v : v.name).replace(/\r\n?|\n/g, '\r\n');
+        const params = hasBody ? new URLSearchParams() : query;
+        for (const [k, v] of fd) params.append(field(k), field(v));
         if (hasBody) body = params;
-        else for (const [k, v] of params) query.append(k, v);
       }
     }
     // The caller's headers go on last, so they replace a default whatever case they are written in.

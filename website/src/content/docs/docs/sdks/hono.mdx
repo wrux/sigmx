@@ -98,7 +98,7 @@ The stream uses Hono's `streamSSE`. Await each write so a slow reader can keep u
 
 `serveClient()` reads the compact 40-plugin `sigmx.standalone.js` from the installed `sigmx` package and serves it with an ETag and a one-hour `cache-control`. To serve all 50 plugins, set `file: 'sigmx.standalone.all.js'`. It lives in `@sigmx/hono/node` because it needs a filesystem; on Workers, bundle the client into your app instead. Options: `file` to serve another file from sigmx's `dist`, `maxAge` to change the cache lifetime.
 
-Pass `path` to serve a bundle you built instead, with the same ETag and caching: `serveClient({ path: 'public/sigmx.js' })`. The Hono example does this with `sigmxAuto()` from `sigmx/vite`, so only the plugins its components use ship (14 plugins, 10.6 KB brotli instead of 12.7 KB for everything).
+Pass `path` to serve a bundle you built instead, with the same ETag and caching: `serveClient({ path: 'public/sigmx.js' })`. The Hono example does this with `sigmxAuto()` from `sigmx/vite`, so only the plugins its components use ship (14 plugins, 10.7 KB brotli instead of 12.8 KB for everything).
 
 ## Example
 

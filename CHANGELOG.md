@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- URL-encoded forms now send file names and normalize line breaks like native UTF-8 forms. When a request selects another form, the original submit button no longer overrides validation or causes a `NotFoundError`.
+
 - Patching inside a shadow root now restores keyboard focus when the browser moves an editor using `insertBefore`. Form controls named `getRootNode` or `contains` no longer interfere with this check.
 
 - Clicks inside a menu in an open shadow root no longer trigger its `__outside` listener or consume `__once`.

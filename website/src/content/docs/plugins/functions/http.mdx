@@ -83,6 +83,8 @@ A long-running job streams progress: signals and elements update as each event l
 
 `contentType: 'form'` sends the form's fields instead of signals, respects the browser's validity checks (invalid forms call `reportValidity()` and do not send) and honours `enctype`.
 
+URL-encoded forms send file names and normalize line breaks to CRLF. To upload file contents with `@post`, set `enctype="multipart/form-data"` on the form. If you specify a `selector`, only a submit button belonging to the selected form can change its validation or encoding.
+
 <Live title="@post with contentType: 'form'" html={`
 <form data-on:submit="@post('/api/form', { contentType: 'form' })">
   <div class="row"><input name="email" type="email" required placeholder="you@example.com"> <input name="message" required minlength="5" placeholder="a message (5+ chars)"> <button>Send</button></div>

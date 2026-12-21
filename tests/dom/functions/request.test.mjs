@@ -684,3 +684,46 @@ test('repeated SSE body failures consume the retry budget and back off even afte
   assert.equal(events[1].message, '9');
   assert.match(errors[0].message, /: 10$/);
 });
+
+test('urlencoded form requests preserve file names, CRLF and repeated fields in order', async (t) => {
+  const calls = mockFetch(t, () => new native.Response(null, { status: 204 }));
+  const { render } = app(t);
+  const form = await render(
+    `<form data-on:submit="@post('/save', {contentType:'form'})"><textarea name="note"></textarea><input type="file" name="tag"><input name="tag" value="last"></form>`,
+  );
+  const files = new DataTransfer();
+  files.items.add(new File(['private'], '東京 + notes.txt'));
+  form.querySelector('input').files = files.files;
+  form.querySelector('textarea').value = 'one\ntwo\r\nthree';
+  form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  await until(() => calls.length);
+  assert.deepEqual(
+    [...new URLSearchParams(await calls[0].text())],
+    [
+      ['note', 'one\r\ntwo\r\nthree'],
+      ['tag', '東京 + notes.txt'],
+      ['tag', 'last'],
+    ],
+  );
+});
+
+test('a submit button from another form cannot override the selected form', async (t) => {
+  const calls = mockFetch(t, () => new native.Response(null, { status: 204 }));
+  const { render, errors } = app(t);
+  const root = await render(`<main><form id="profile"><input name="title" required></form>
+    <form data-on:submit="@post('/save',{contentType:'form',selector:'#profile'})">
+      <button formnovalidate formenctype="multipart/form-data">Save</button>
+    </form></main>`);
+  const button = root.querySelector('button');
+  const submit = () => button.form.dispatchEvent(new SubmitEvent('submit', { cancelable: true, submitter: button }));
+  submit();
+  root.querySelector('input').value = '東京';
+  submit();
+  await tick();
+  assert.deepEqual(
+    errors.map((e) => e.message),
+    [],
+  );
+  assert.equal(calls.length, 1);
+  assert.equal(await calls[0].text(), new URLSearchParams({ title: '東京' }).toString());
+});

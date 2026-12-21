@@ -369,3 +369,69 @@ test('an inside click in a shadow menu does not consume its once-only outside li
     expect(await page.evaluate(() => window.app.$.closed)).toBe(count);
   }
 });
+
+for (const method of ['get', 'post']) {
+  test(`boosted ${method} encodes file names, repeated keys and line breaks like a native submission`, async ({
+    page,
+  }) => {
+    await page.route('**/encode*', (route) => route.fulfill({ status: 204 }));
+    await page.evaluate((method) => {
+      document.body.innerHTML = `<iframe name="sink"></iframe>
+        <form id="entry" accept-charset="UTF-8" action="/encode" target="sink" method="${method}" data-boost>
+          <textarea name="note"></textarea><input name="tag" value="a+b"><input type="file" name="attachment" multiple>
+          <input type="file" name="empty"><input name="tag" value="a b">
+        </form><button form="entry" name="action" value="draft">Save</button>`;
+    }, method);
+    await page.locator('textarea').fill('東京\nنص\n🙂');
+    await page
+      .locator('[name=attachment]')
+      .setInputFiles(
+        ['one & two.txt', '三.txt'].map((name) => ({ name, mimeType: 'text/plain', buffer: Buffer.from('private') })),
+      );
+    const send = async (kind) => {
+      const request = page.waitForRequest((r) => new URL(r.url()).pathname === '/encode' && r.resourceType() === kind);
+      await page.getByRole('button', { name: 'Save' }).click();
+      const sent = await request;
+      expect(sent.method()).toBe(method.toUpperCase());
+      return method === 'get' ? new URL(sent.url()).search.slice(1) : sent.postData();
+    };
+    const native = await send('document');
+    expect(new URLSearchParams(native).getAll('attachment')).toEqual(['one & two.txt', '三.txt']);
+    await page.evaluate(async () => {
+      const { createSigmx } = await import('/dist/kernel/index.js');
+      const { all } = await import('/dist/presets/all.js');
+      document.querySelector('form').removeAttribute('target');
+      createSigmx({ plugins: all });
+    });
+    expect(await send('fetch')).toBe(native);
+  });
+}
+
+test('an explicit form selector uses only the selected form’s fields, validation and encoding', async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const { createSigmx } = await import('/dist/kernel/index.js');
+    const { all } = await import('/dist/presets/all.js');
+    document.body.innerHTML = `<form id="profile"><input required name="name"></form>
+      <form data-on:submit="@post('/save',{contentType:'form',selector:'#profile'})">
+        <button name="intent" value="other" formnovalidate formenctype="multipart/form-data">Save profile</button>
+      </form>`;
+    const sent = [];
+    const errors = [];
+    const app = createSigmx({ plugins: all, onError: (e) => errors.push(e.name) });
+    window.fetch = async (_, { body }) => {
+      sent.push(body.toString());
+      return new Response(null, { status: 204 });
+    };
+    const input = document.querySelector('input');
+    let invalid = 0;
+    input.addEventListener('invalid', () => invalid++);
+    const save = document.querySelector('button');
+    save.click();
+    input.value = 'اليوم';
+    save.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    app.destroy();
+    return { sent, invalid, errors };
+  });
+  expect(result).toEqual({ sent: [new URLSearchParams({ name: 'اليوم' }).toString()], invalid: 1, errors: [] });
+});
