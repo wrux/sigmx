@@ -382,3 +382,45 @@ test('alternating appends index only new rows and still discover shared descenda
   assert.deepEqual(patches, [['a', 'b']]);
   assert.ok(scans <= 2, `expected a single scan per array, got ${scans}`);
 });
+
+test('restoring an external array after detached edits discards old membership hits and misses', () => {
+  const store = createStore();
+  const original = [{ n: 1 }];
+  const source = signal(original);
+  store.define('items', source);
+  const items = store.$.items;
+  const retired = items[0];
+  store.$.other = [{ n: 2 }];
+  const added = store.$.other[0];
+  added.n++; // establish a miss while items still contains only the original row
+  source.value = [];
+  items.splice(0, 1, added);
+  source.value = original;
+  const changed = [];
+  store.onPatch((patch) => changed.push(Object.keys(patch).sort()));
+  retired.n++;
+  assert.deepEqual(changed, []);
+  added.n++;
+  assert.deepEqual(changed, [['items', 'other']]);
+});
+
+test('a nested reorder keeps its container live without rescanning the list for every move', () => {
+  const store = createStore();
+  let scans = 0;
+  store.$.groups = new Proxy([Array.from({ length: 500 }, (_, n) => ({ n }))], {
+    ownKeys(target) {
+      scans++;
+      return Reflect.ownKeys(target);
+    },
+  });
+  const rows = store.$.groups[0];
+  const first = rows[0];
+  const patches = [];
+  store.onPatch((patch) => patches.push(patch.groups[0][0].n));
+  rows.reverse();
+  assert.deepEqual(patches, [499]);
+  assert.ok(scans <= 1, `reverse needed ${scans} full membership scans`);
+  rows.pop();
+  first.n++;
+  assert.deepEqual(patches, [499, 499]);
+});

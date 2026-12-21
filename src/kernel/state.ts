@@ -32,8 +32,17 @@ export const createStore = (): Store => {
   const proxies = new WeakMap<Signal<any>, WeakMap<object, any>>();
   // Track array leaves and externally supplied signals, whose values can change directly.
   const arrays = new Map<string, Signal<any>>();
-  const indexed = new WeakSet<any[]>();
-  const attached = new WeakMap<any[], WeakSet<object>>();
+  // A direct signal assignment may restore a previously detached array after
+  // its contents changed. Its old membership index is no longer valid.
+  const attached = new WeakMap<Signal<any>, { version: number; live: WeakSet<object>; full: boolean }>();
+  const members = (s: Signal<any>) => {
+    let entry = attached.get(s);
+    if (entry?.version !== s._ver) {
+      entry = { version: s._ver, live: new WeakSet(), full: false };
+      attached.set(s, entry);
+    }
+    return entry;
+  };
   const leaves = new Map<string, Signal<any>>();
   const kids = new Map<string, Set<string>>([['', new Set()]]);
   const shape = new Signal(0); // bumped on any structural change; enumerations subscribe to it
@@ -148,11 +157,7 @@ export const createStore = (): Store => {
         s = new Signal(v);
         define(p, s, false);
       }
-      if (Array.isArray(v)) {
-        arrays.set(p, s);
-        attached.delete(v);
-        indexed.delete(v);
-      }
+      if (Array.isArray(v)) arrays.set(p, s);
       note(p, v);
     });
 
@@ -185,7 +190,7 @@ export const createStore = (): Store => {
     const cache = (proxies.get(s) ?? proxies.set(s, new WeakMap()).get(s)) as WeakMap<object, any>;
     // A complete index can grow incrementally on append. Walk only data
     // properties, so cycles terminate and unrelated getters never run.
-    const index = (start: object, live = new WeakSet<object>()) => {
+    const index = (start: object, live: WeakSet<object>) => {
       const seen = new Set([start]);
       for (const obj of seen) {
         live.add(obj);
@@ -194,28 +199,29 @@ export const createStore = (): Store => {
           if (Array.isArray(v) || isPlain(v)) seen.add(unwrap(v));
         }
       }
-      return live;
     };
     const touch = (target: object, structural: boolean, added?: any) =>
       batch(() => {
         for (const [path, leaf] of arrays) {
           const current = unwrap(leaf.peek());
           if (!Array.isArray(current)) continue;
-          if (target !== current && !attached.get(current)?.has(target)) {
-            if (indexed.has(current)) continue;
-            const seen = index(current);
-            attached.set(current, seen);
-            indexed.add(current);
-            if (!seen.has(target)) continue;
+          const entry = members(leaf);
+          if (target !== current && !entry.live.has(target)) {
+            if (entry.full) continue;
+            index(current, entry.live);
+            entry.full = true;
+            if (!entry.live.has(target)) continue;
           }
           if (structural) {
-            attached.delete(current);
-            indexed.delete(current);
-          } else if (indexed.has(current) && (Array.isArray(added) || isPlain(added))) {
-            index(unwrap(added), attached.get(current));
+            // A splice or reorder can remove children, but not its own container.
+            entry.live = new WeakSet([target]);
+            entry.full = false;
+          } else if (entry.full && (Array.isArray(added) || isPlain(added))) {
+            index(unwrap(added), entry.live);
           }
           if (!(leaf instanceof Computed)) note(path, current);
           leaf.bump();
+          entry.version = leaf._ver;
         }
         return true;
       });
@@ -230,12 +236,8 @@ export const createStore = (): Store => {
             const d = Object.getOwnPropertyDescriptor(t, k);
             if (d && !d.configurable && !d.writable) return v; // frozen data
             const child = unwrap(v);
-            const current = unwrap(s.peek());
-            const live = attached.get(current);
-            if (t === current || live?.has(t)) {
-              if (live) live.add(child);
-              else attached.set(current, new WeakSet([child]));
-            }
+            const { live } = members(s);
+            if (t === unwrap(s.peek()) || live.has(t)) live.add(child);
             return wrap(child);
           },
           set: (t, k, v) => {

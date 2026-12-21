@@ -93,11 +93,22 @@ for (const [name, entry] of Object.entries(variants)) {
       $.alias = [...$.rows];
       $.alias[0].n++;
       read();
+      // Rotate a saved nested list, then remove a row shared with the rendered list.
+      $.groups = [[$.rows[0], { n: 20 }]];
+      const group = $.groups[0];
+      const shared = group[0];
+      const changes = [];
+      const off = store.onPatch((patch) => changes.push(Object.keys(patch).sort()));
+      group.reverse();
+      group.pop();
+      shared.n++;
+      off();
+      read();
       window.sigmx.destroy();
       button.click();
       $.a = 100;
       read();
-      return { snapshots, right: $.right };
+      return { snapshots, changes, right: $.right };
     });
     expect(errors).toEqual([]);
     expect(trace).toEqual({
@@ -108,8 +119,10 @@ for (const [name, entry] of Object.entries(variants)) {
         ['13', 'true', '€ 🚀 日 5'],
         ['16', 'false', '€ 🚀 日 8'],
         ['17', 'false', '€ 🚀 日 8'],
-        ['17', 'false', '€ 🚀 日 8'],
+        ['18', 'false', '€ 🚀 日 8'],
+        ['18', 'false', '€ 🚀 日 8'],
       ],
+      changes: [['groups'], ['groups'], ['alias', 'rows']],
       right: false,
     });
   });

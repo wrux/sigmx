@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reordering nested arrays no longer rescans the entire list for each move. Restoring a directly assigned array signal discards stale row membership after detached edits.
+
 - Edits to shared array rows now update every list that still contains them in the same store. Computed array views refresh without adding computed paths to patches.
 
 - Scrollspy restores the current link after server patches and follows links and sections that appear, disappear or change targets.

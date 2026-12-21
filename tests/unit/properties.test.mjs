@@ -171,14 +171,18 @@ test('redefining a leaf releases the old source and refreshes readers', () => {
 test('saved row edits publish exactly the lists that still contain the row', () =>
   check(
     fc.property(
-      fc.array(fc.tuple(fc.constantFrom('replace', 'edit', 'remove', 'append', 'reverse', 'copy'), fc.nat()), {
-        minLength: 1,
-        maxLength: 30,
-      }),
+      fc.array(
+        fc.tuple(fc.constantFrom('replace', 'edit', 'remove', 'append', 'reverse', 'copy', 'restore'), fc.nat()),
+        {
+          minLength: 1,
+          maxLength: 30,
+        },
+      ),
       (steps) => {
         const store = createStore();
         const $ = store.$;
-        $.rows = [{ value: 0 }];
+        const source = signal([{ value: 0 }]);
+        store.define('rows', source);
         const saved = [$.rows[0]];
         const values = [0];
         let order = [0];
@@ -188,7 +192,14 @@ test('saved row edits publish exactly the lists that still contain the row', () 
         for (const [op, n] of steps) {
           emitted = [];
           const id = n % saved.length;
-          if (op === 'copy') {
+          if (op === 'restore') {
+            const previous = source.value;
+            const detached = $.rows;
+            source.value = [];
+            detached.splice(0, 1, saved[id]);
+            order.splice(0, 1, id);
+            source.value = previous;
+          } else if (op === 'copy') {
             copy = order.slice();
             $.copy = [...$.rows];
           } else if (op === 'edit') {
@@ -215,7 +226,7 @@ test('saved row edits publish exactly the lists that still contain the row', () 
           const rows = order.map((i) => ({ value: values[i] }));
           const copied = copy.map((i) => ({ value: values[i] }));
           const patch = {};
-          if (op !== 'copy' && (op !== 'edit' || order.includes(id))) patch.rows = rows;
+          if (op !== 'restore' && op !== 'copy' && (op !== 'edit' || order.includes(id))) patch.rows = rows;
           if (op === 'copy' || (op === 'edit' && copy.includes(id))) patch.copy = copied;
           assert.deepEqual(emitted, Object.keys(patch).length ? [patch] : []);
           assert.deepEqual([...$.rows], rows);
