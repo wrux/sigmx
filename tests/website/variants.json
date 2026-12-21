@@ -1,4 +1,5 @@
 {
+  "tabs": { "selected": 3 },
   "sheet": {
     "action": "@get('/products', { contentType: 'form' })",
     "groups": [

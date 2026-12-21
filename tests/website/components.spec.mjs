@@ -25,6 +25,16 @@ async function visit(page, component, variant = false) {
 }
 
 if (process.env.SIGMX_UI_FIXTURES) {
+  test('a stale tab index leaves the first panel reachable', async ({ page }) => {
+    await visit(page, 'tabs', true);
+    const project = page.locator('#project');
+    await expect(project.getByRole('tab', { selected: true })).toHaveId('project-tab-0');
+    await expect(project.locator('[role=tab][tabindex="0"]')).toHaveId('project-tab-0');
+    await expect(project.getByRole('tabpanel')).toHaveId('project-panel-0');
+    await project.getByRole('tab', { selected: true }).press('End');
+    await expect(project.getByRole('tabpanel')).toHaveId('project-panel-2');
+  });
+
   test('filter sheet sends repeated fields once and returns focus with a submit action', async ({ page }) => {
     await visit(page, 'sheet', true);
     const pending = [];
@@ -135,6 +145,60 @@ for (const [start, key, end] of [
   });
 }
 
+test('tab navigation skips unavailable buttons and picks them up when restored', async ({ page }) => {
+  await visit(page, 'tabs');
+  const tabs = page.locator('#project [role=tab]');
+  await tabs.first().focus();
+  for (const attr of ['disabled', 'hidden', 'inert']) {
+    await tabs.nth(1).evaluate((tab, name) => tab.setAttribute(name, ''), attr);
+    await page.keyboard.press('ArrowRight');
+    await expect(tabs.last()).toBeFocused();
+    await expect(tabs.last()).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('ArrowLeft');
+    await expect(tabs.first()).toBeFocused();
+    await tabs.nth(1).evaluate((tab, name) => tab.removeAttribute(name), attr);
+  }
+  await tabs.nth(1).evaluate((tab) => {
+    tab.style.display = 'none';
+  });
+  await page.keyboard.press('End');
+  await expect(tabs.last()).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect(tabs.first()).toBeFocused();
+  await tabs.nth(1).evaluate((tab) => {
+    tab.style.display = '';
+  });
+  await page.keyboard.press('ArrowRight');
+  await expect(tabs.nth(1)).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#project-panel-1')).toBeFocused();
+});
+
+test('inactive tab panels isolate descendants with their own visibility styles', async ({ page, browserName }) => {
+  await visit(page, 'tabs');
+  const notes = page.locator('#project-notes');
+  await notes.evaluate((el) => {
+    el.style.visibility = 'visible';
+  });
+  const tab = page.locator('#project-tab-0');
+  await tab.focus();
+  await notes.evaluate((el) => el.focus());
+  await expect(tab).toBeFocused();
+  await expect(page.locator('#project-panel-2')).toHaveCSS('opacity', '0');
+  // Playwright's role selector can include inert descendants. Inspect the browser's own tree.
+  const exposed = async () =>
+    (await accessibleNodes(page)).some(
+      (node) => node.role.value === 'textbox' && node.name.value === 'Notes for the team',
+    );
+  if (browserName === 'chromium') expect(await exposed()).toBe(false);
+  await page.keyboard.press('End');
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#project-panel-2')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(notes).toBeFocused();
+  if (browserName === 'chromium') expect(await exposed()).toBe(true);
+});
+
 test('a draft survives switching tabs', async ({ page }) => {
   await visit(page, 'tabs');
   const notes = page.locator('#project-notes');
@@ -199,6 +263,25 @@ test('no combobox matches cannot commit a hidden choice', async ({ page }) => {
   await input.press('Enter');
   await expect(page.locator('input[name=city]')).toHaveValue('');
   await expect(input).not.toHaveAttribute('aria-activedescendant', /.+/);
+});
+
+test('menu skips disabled and hidden actions as availability changes', async ({ page }) => {
+  await visit(page, 'menu');
+  const items = page.locator('#project-menu button');
+  await items.evaluateAll(([edit, duplicate, share]) => {
+    edit.disabled = true;
+    duplicate.hidden = true;
+    share.inert = true;
+  });
+  await page.locator('#project-menu-button').press('ArrowDown');
+  await expect(items.nth(3)).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(items.last()).toBeFocused();
+  await items.first().evaluate((edit) => {
+    edit.disabled = false;
+  });
+  await page.keyboard.press('Home');
+  await expect(items.first()).toBeFocused();
 });
 
 for (const [key, label] of [

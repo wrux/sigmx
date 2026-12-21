@@ -2,9 +2,8 @@
 // Tabs: one panel at a time, chosen from a tab list. Follows the WAI-ARIA tabs pattern: only the
 // selected tab is in the tab order, the arrow keys move between tabs (wrapping) and select as they
 // go, Home and End jump to the ends. The panels share one grid cell, so the tallest sets the height
-// and switching tabs never moves what is below. Hidden panels get visibility:hidden (data-style),
-// which takes them out of the tab order and the accessibility tree but keeps what is typed or
-// scrolled inside them for when you come back.
+// and switching tabs never moves what is below. Inactive panels are inert and visually hidden
+// so even descendants with their own visibility styles cannot take focus or cover the active panel.
 interface Tab {
   label: string;
   /** The panel's markup. */
@@ -19,14 +18,15 @@ interface Props {
   /** Index of the tab selected at first. */
   selected?: number;
 }
-const { id, label, tabs, selected = 0 } = Astro.props;
+const { id, label, tabs, selected: index = 0 } = Astro.props;
+const selected = Number.isInteger(index) && tabs[index] ? index : 0;
 const signal = `$_tabs_${id.replace(/-/g, '_')}`;
 ---
 <div id={id} data-signals={`{ ${signal.slice(1)}: ${selected} }`} class="w-full">
   <div
     role="tablist"
     aria-label={label}
-    data-on:keydown="const tabs = [...el.querySelectorAll('[role=tab]')], i = tabs.indexOf(evt.target), n = tabs.length, k = evt.key, j = k === 'ArrowRight' ? (i + 1) % n : k === 'ArrowLeft' ? (i + n - 1) % n : k === 'Home' ? 0 : k === 'End' ? n - 1 : -1; if (i >= 0 && j >= 0) { evt.preventDefault(); tabs[j].focus(); tabs[j].click() }"
+    data-on:keydown="const tabs = [...el.querySelectorAll('[role=tab]:enabled:not([hidden],[inert])')].filter(t => t.checkVisibility?.({ visibilityProperty: true }) !== false), i = tabs.indexOf(evt.target), n = tabs.length, k = evt.key, j = k === 'ArrowRight' ? (i + 1) % n : k === 'ArrowLeft' ? (i + n - 1) % n : k === 'Home' ? 0 : k === 'End' ? n - 1 : -1; if (i >= 0 && j >= 0) { evt.preventDefault(); tabs[j].focus(); tabs[j].click() }"
     class="flex gap-1 overflow-x-auto border-b border-line"
   >
     {
@@ -56,9 +56,9 @@ const signal = `$_tabs_${id.replace(/-/g, '_')}`;
           id={`${id}-panel-${i}`}
           aria-labelledby={`${id}-tab-${i}`}
           tabindex="0"
-          data-style:visibility={`${signal} === ${i} ? 'visible' : 'hidden'`}
-          style={i === selected ? undefined : 'visibility:hidden'}
-          class="col-start-1 row-start-1 rounded-b-lg px-1 pt-5 pb-1 text-sm leading-relaxed text-muted focus-visible:outline-offset-4"
+          data-attr:inert={`${signal} !== ${i}`}
+          inert={i !== selected}
+          class="col-start-1 row-start-1 [&[inert]]:invisible [&[inert]]:opacity-0 rounded-b-lg px-1 pt-5 pb-1 text-sm leading-relaxed text-muted focus-visible:outline-offset-4"
           set:html={tab.content}
         />
       ))

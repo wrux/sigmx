@@ -50,7 +50,7 @@ const githubFor = `[${files.map((f) => JSON.stringify(github(f.path ?? home))).j
       <div
         role="tablist"
         aria-label={`${name} files`}
-        data-on:keydown="const tabs = [...el.querySelectorAll('[role=tab]')], i = tabs.indexOf(evt.target), n = tabs.length, k = evt.key, j = k === 'ArrowRight' ? (i + 1) % n : k === 'ArrowLeft' ? (i + n - 1) % n : k === 'Home' ? 0 : k === 'End' ? n - 1 : -1; if (i >= 0 && j >= 0) { evt.preventDefault(); tabs[j].focus(); tabs[j].click() }"
+        data-on:keydown="const tabs = [...el.querySelectorAll('[role=tab]:enabled:not([hidden],[inert])')].filter(t => t.checkVisibility?.({ visibilityProperty: true }) !== false), i = tabs.indexOf(evt.target), n = tabs.length, k = evt.key, j = k === 'ArrowRight' ? (i + 1) % n : k === 'ArrowLeft' ? (i + n - 1) % n : k === 'Home' ? 0 : k === 'End' ? n - 1 : -1; if (i >= 0 && j >= 0) { evt.preventDefault(); tabs[j].focus(); tabs[j].click() }"
         class="flex min-w-0 overflow-x-auto [scrollbar-width:none]"
       >
         {
