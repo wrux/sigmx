@@ -650,3 +650,37 @@ test('a throwing event handler releases the live response and skips later blocks
   );
   assert.equal(events[1].message, 'handler failed');
 });
+
+test('repeated SSE body failures consume the retry budget and back off even after successful headers', async (t) => {
+  const calls = mockFetch(t, (_, n) => {
+    // A final successful sentinel keeps a broken retry loop finite.
+    if (n > 4) return jsonResponse({ unexpected: true });
+    const body = new native.ReadableStream({
+      start(c) {
+        c.error(new Error('connection lost'));
+      },
+    });
+    return new native.Response(body, { headers: { 'content-type': 'text/event-stream' } });
+  });
+  const events = lastEvent(t, 'sigmx-fetch');
+  const { render, errors, $ } = app(t);
+  const el = await render(
+    `<button data-indicator:busy data-on:click="@get('/broken-stream',{retry:{attempts:3,interval:11,factor:2,max:30}})"></button>`,
+  );
+  const schedule = t.mock.method(globalThis, 'setTimeout');
+  el.click();
+  await until(() => events.some((e) => e.type === 'finished'));
+  assert.equal(calls.length, 4);
+  assert.deepEqual(
+    schedule.mock.calls.map((c) => c.arguments[1]).filter((ms) => ms >= 11),
+    [11, 22, 30],
+  );
+  assert.equal($.unexpected, undefined);
+  assert.equal($.busy, false);
+  assert.deepEqual(
+    events.map((e) => e.type),
+    ['started', 'error', 'finished'],
+  );
+  assert.equal(events[1].message, '9');
+  assert.match(errors[0].message, /: 10$/);
+});

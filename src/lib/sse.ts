@@ -29,17 +29,22 @@ export const readEvents = async (
   signal?: AbortSignal,
 ): Promise<void> => {
   const reader = body.pipeThrough(new TextDecoderStream(), { signal }).getReader();
+  const dispatch = (block: string) => {
+    // A previous event in the same chunk may have cancelled this request.
+    signal?.throwIfAborted();
+    parseBlock(block, state, onEvent);
+  };
   let trailingCR = false;
   let buffer = '';
   for (;;) {
     const { value, done } = await reader.read();
-    if (done) return parseBlock(buffer, state, onEvent);
+    if (done) return dispatch(buffer);
     // Normalise only the new chunk. CRLF can straddle reads.
     const start = buffer.length - 1;
     buffer += (trailingCR ? value.replace(/^\n/, '') : value).replace(/\r\n?/g, '\n');
     trailingCR = value.endsWith('\r');
     for (let i = buffer.indexOf('\n\n', start); i >= 0; i = buffer.indexOf('\n\n')) {
-      parseBlock(buffer.slice(0, i), state, onEvent);
+      dispatch(buffer.slice(0, i));
       buffer = buffer.slice(i + 2);
     }
   }

@@ -34,6 +34,8 @@ Send a request carrying your signals and apply the response. Each function retur
 | `reconnect` | `false` | reconnect after a stream ends normally, sending `Last-Event-ID` |
 | `retry` | `{ attempts: 5, interval: 1000, factor: 2, max: 30000, onStatusError: false }` | backoff for network errors; `onStatusError: true` also retries 4xx and 5xx |
 
+An interrupted event stream counts as a network error, even if the server already sent a successful status. With `reconnect: true`, a clean end resets the retry counter and delay before reconnecting. The next request resumes from the most recent event ID.
+
 ## Responses
 
 | content type | what happens |

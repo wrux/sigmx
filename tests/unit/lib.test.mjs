@@ -232,3 +232,29 @@ test('a leading throttle callback can cancel its own window during cleanup', (t)
   run(2);
   assert.deepEqual(seen, [1, 2]);
 });
+
+test('abort during dispatch cannot deliver buffered events or advance the resume cursor', async () => {
+  const controller = new AbortController();
+  const body = new ReadableStream({
+    start(c) {
+      c.enqueue(new TextEncoder().encode('id: 1\ndata: one\n\nid: 2\ndata: two\n\nid: 3\nretry: 0\n\n'));
+    },
+  });
+  const events = [];
+  const state = {};
+  const reason = new Error('replaced');
+  await assert.rejects(
+    readEvents(
+      body,
+      (e) => {
+        events.push(e.data);
+        controller.abort(reason);
+      },
+      state,
+      controller.signal,
+    ),
+    (e) => e === reason,
+  );
+  assert.deepEqual(events, ['one']);
+  assert.deepEqual(state, { id: '1' });
+});

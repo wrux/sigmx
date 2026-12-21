@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Failed event-stream reads now count toward the retry limit even when the response headers succeeded. Cancelling during an event also stops later blocks in the same chunk from advancing the resume ID.
+
 - EmDash live streams combine edits that arrive during a slow render into one ordered follow-up batch and skip keep-alive comments while output is queued.
 
 - Cancelling an SSE response before its producer starts now skips that work. Hono streams stop on request abort as well as response cancellation, and release outstanding sleeps and listeners when the stream ends.

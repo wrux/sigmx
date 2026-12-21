@@ -107,12 +107,9 @@ const make = (name: string) =>
             if (!retry.onStatusError || signal.aborted) break;
           } else if (!res.body) break;
           else if (ct.includes('text/event-stream')) {
-            attempt = 0;
-            wait = retry.interval;
             await readEvents(
               res.body,
               (e) => {
-                if (signal.aborted) return; // a previous event in this chunk replaced the request
                 applying = 1;
                 route(runtime, el, e, active);
                 applying = 0;
@@ -121,6 +118,9 @@ const make = (name: string) =>
               signal,
             );
             if (!o.reconnect || signal.aborted) break;
+            // Only a clean end resets backoff. Successful headers can precede a broken body.
+            attempt = 0;
+            wait = retry.interval;
           } else {
             const text = await res.text();
             if (signal.aborted) break;
