@@ -4,6 +4,7 @@ import { compile } from '../../dist/kernel/compile.js';
 import { precompiled } from '../../dist/kernel/precompiled.js';
 import { signal } from '../../dist/kernel/reactive.js';
 import { createStore } from '../../dist/kernel/state.js';
+import { safeKey } from '../../dist/lib/objects.js';
 import { readEvents } from '../../dist/lib/sse.js';
 import {
   formatEvent,
@@ -61,7 +62,17 @@ test('query and form names are own data even when repeated or inherited', async 
 
 test('removal patches use the same reserved path rules as the store', () => {
   assert.deepEqual(
-    removeSignals(['user.prototype.key', 'user.constructor', '__proto__', 'user.name', 'user.age']).lines,
+    removeSignals([
+      '',
+      '.x',
+      'x.',
+      'a..b',
+      'user.prototype.key',
+      'user.constructor',
+      '__proto__',
+      'user.name',
+      'user.age',
+    ]).lines,
     ['signals {"user":{"name":null,"age":null}}'],
   );
 });
@@ -206,4 +217,57 @@ test('stream headers keep separate cookies and an explicit cache policy', () => 
   assert.deepEqual(headers.getSetCookie(), ['first=a; HttpOnly', 'second=b; HttpOnly']);
   assert.equal(headers.get('content-type'), 'text/event-stream');
   assert.equal(headers.get('cache-control'), 'no-store');
+});
+
+test('dotted path validation agrees with checking each name independently', () => {
+  const invalid = new Set(['', 'constructor', 'prototype', '__proto__']);
+  const names = [
+    ...invalid,
+    'constructorId',
+    'Prototype',
+    'toString',
+    'a',
+    'ชื่อ',
+    '日本語',
+    '👍🏾',
+    ' ',
+    '\n',
+    'x\0y',
+    '\ud800',
+  ];
+  const check = (parts) => {
+    const path = parts.join('.');
+    assert.equal(
+      safeKey(path),
+      parts.every((name) => !invalid.has(name)),
+      path,
+    );
+    if (parts.length < 4) for (const name of names) check([...parts, name]);
+  };
+  for (const name of names) check([name]);
+});
+
+test('empty signal names cannot replace the root or create unreachable paths', () => {
+  for (const key of ['', '.name', 'user.', 'user..name']) {
+    const store = createStore();
+    store.set('user', 1);
+    const patches = [];
+    store.onPatch((patch) => patches.push(patch));
+    store.merge({ [key]: 2 });
+    assert.deepEqual(store.snapshot(), { user: 1 }, key);
+    store.merge({ [key]: null });
+    store.set(key, 3);
+    store.define(key, signal(4));
+    store.$[key] = 5;
+    delete store.$[key];
+    if (key) store.merge({ value: 6 }, { at: key });
+    assert.equal(store.$[key], undefined);
+    assert.deepEqual(Object.keys(store.$), ['user']);
+    assert.deepEqual(store.paths(), ['user']);
+    assert.deepEqual(patches, []);
+    store.merge({ user: { '': 7 }, '名前.ชื่อ': 8 }, { at: '' });
+    assert.deepEqual(store.snapshot(), { user: 1, 名前: { ชื่อ: 8 } });
+    store.remove('');
+    assert.deepEqual(store.snapshot(), {});
+  }
 });

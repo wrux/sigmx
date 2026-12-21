@@ -23,7 +23,7 @@ export interface Store {
 }
 
 const join = (a: string, b: string): string => (a ? `${a}.${b}` : b);
-const str = (k: unknown): k is string => typeof k === 'string';
+const str = (k: unknown): k is string => typeof k === 'string' && k !== '';
 /** Proxy → the raw array or object behind it, so a proxied value can be stored or compared. */
 const rawOf = new WeakMap<object, object>();
 const unwrap = (v: any): any => rawOf.get(v) ?? v;
@@ -163,7 +163,7 @@ export const createStore = (): Store => {
 
   const merge = (patch: Patch, { at = '', ifMissing = false } = {}): void =>
     batch(() => {
-      if (!safeKey(at) || !isPlain(patch)) return;
+      if ((at && !safeKey(at)) || !isPlain(patch)) return;
       // A scoped or dotted write must not convert a protected leaf to a namespace.
       const blocked = (path: string) => {
         while (path && !kids.has(path)) {

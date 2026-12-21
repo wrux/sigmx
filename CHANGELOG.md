@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Signal writes and removal patches ignore empty path segments. An empty key could previously clear the whole store.
+
 - Failed event-stream reads now count toward the retry limit even when the response headers succeeded. Cancelling during an event also stops later blocks in the same chunk from advancing the resume ID.
 
 - EmDash live streams combine edits that arrive during a slow render into one ordered follow-up batch and skip keep-alive comments while output is queued.

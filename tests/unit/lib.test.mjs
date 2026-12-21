@@ -28,7 +28,9 @@ test('object helpers: isPlain, expand and filters', () => {
   assert.equal(exc('_private'), false);
   assert.equal(exc('public'), true);
   assert.equal(toPredicate()('anything'), true);
-  assert.equal(toPredicate((p) => p === 'x')('x'), true);
+  const match = toPredicate((p) => p === 'x');
+  assert.equal(match('x'), true);
+  assert.equal(match('other'), false);
 });
 
 test('toMs parses durations and falls back', () => {

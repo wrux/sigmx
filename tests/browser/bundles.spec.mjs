@@ -81,7 +81,7 @@ for (const [name, entry] of Object.entries(variants)) {
       owner.after(owner.cloneNode(true));
       owner.remove();
       await Promise.resolve();
-      store.merge({ 'chosen.stale': true, a: 8, b: 5 });
+      store.merge({ '': null, 'rows..n': 0, 'chosen.stale': true, a: 8, b: 5 });
       store.merge({ stale: true }, { at: 'rows', ifMissing: true });
       read();
       const retired = $.rows;

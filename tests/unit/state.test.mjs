@@ -244,7 +244,7 @@ test('a failing patch listener does not defer other listeners or another store t
 
 test('scoped snapshots strip only the requested path and isolate failing computed leaves', () => {
   const store = createStore();
-  store.merge({ user: { profile: { name: 'สมชาย', address: { city: '東京' } }, profiles: { other: true } } });
+  store.merge({ user: { profile: { name: 'สมชาย', address: { city: '東京' } }, profileExtra: { other: true } } });
   store.define(
     'user.profile.label',
     computed(() => `ชื่อ ${store.$.user.profile.name}`),
@@ -259,7 +259,7 @@ test('scoped snapshots strip only the requested path and isolate failing compute
   assert.deepEqual(store.snapshot(undefined, { at: 'user.profile' }), { ...profile, label: 'ชื่อ สมชาย' });
   assert.deepEqual(store.snapshot(undefined, { at: 'user.profile', computed: false }), profile);
   assert.deepEqual(store.snapshot(), {
-    user: { profile: { ...profile, label: 'ชื่อ สมชาย' }, profiles: { other: true } },
+    user: { profile: { ...profile, label: 'ชื่อ สมชาย' }, profileExtra: { other: true } },
   });
 });
 
@@ -565,6 +565,7 @@ test('namespace replacement retires missing keys and keeps unchanged signals and
   assert.deepEqual(store.paths(), ['user']);
   assert.deepEqual(Reflect.ownKeys(user), []);
   store.remove('');
+  assert.equal(store.$, $);
   assert.deepEqual(Object.keys($), []);
   $.after = 1;
   assert.deepEqual(Object.keys($), ['after']);

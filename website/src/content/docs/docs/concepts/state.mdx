@@ -12,7 +12,7 @@ All client state lives in one store per instance. Think of it as a JSON document
 <div data-signals="{ user: { name: 'Ada', tags: ['x'] }, count: 0 }"></div>
 ```
 
-creates the leaves `user.name`, `user.tags` and `count`.
+creates the leaves `user.name`, `user.tags` and `count`. Each segment of a dotted path must be nonempty. The store ignores keys such as `""`, `.name`, `user.` and `user..name`. An empty patch object leaves existing values alone.
 
 ## Patching
 

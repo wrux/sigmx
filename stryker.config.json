@@ -4,7 +4,13 @@
     "command": "node --test tests/unit/text.test.mjs tests/unit/lib.test.mjs tests/unit/properties.test.mjs tests/unit/reactive.test.mjs tests/unit/state.test.mjs tests/unit/hardening.test.mjs tests/unit/security.test.mjs"
   },
   "ignorePatterns": ["**", "!dist/**/*.js", "!tests/unit/*.mjs", "!tests/*.mjs", "!tests/wire.json", "!package.json"],
-  "mutate": ["dist/lib/sse.js:1:0-19:0", "dist/lib/schedule.js", "dist/kernel/reactive.js", "dist/kernel/state.js"],
+  "mutate": [
+    "dist/lib/sse.js:1:0-19:0",
+    "dist/lib/schedule.js",
+    "dist/lib/objects.js",
+    "dist/kernel/reactive.js",
+    "dist/kernel/state.js"
+  ],
   "coverageAnalysis": "off",
   "reporters": ["clear-text", "json"],
   "jsonReporter": { "fileName": "test-results/mutation.json" },
