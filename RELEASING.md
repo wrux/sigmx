@@ -2,6 +2,21 @@
 
 Three npm packages publish from this repository: `sigmx` first, then `@sigmx/astro` and `@sigmx/hono` (both peer-depend on `sigmx`).
 
+## Verify the candidate
+
+Use Node 22 with dependencies installed for the root and SDKs. Run these checks before tagging, and repeat the package checks if you change a manifest. SDK builds clear their generated `dist/` directories.
+
+```bash
+npm run test:coverage
+npm run test:sdks
+npm run test:coverage:sdks
+npm run test:package -- --sdks
+```
+
+Check the browser and example results for the same revision. Follow the [release checks](CONTRIBUTING.md#coverage-and-generated-checks) for generated cases, endurance and screen-reader verification. The npm publish hooks only run a subset of these checks.
+
+## Publish
+
 ```bash
 # 1. sigmx
 npm run check && npm test && npm run size          # everything green, note the sizes for the changelog

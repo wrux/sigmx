@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Astro, Hono and EmDash SDK builds clear obsolete JavaScript and declaration files before packaging.
+
 - The dialog registry plugin releases its modal on teardown, restores the loading state for reinsertion and returns lost focus to the opener.
 
 - Signal writes and removal patches ignore empty path segments. An empty key could previously clear the whole store.

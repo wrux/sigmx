@@ -1,7 +1,17 @@
 // Exercise an ordinary install without access to the checkout's source or dependencies.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import ts from 'typescript';
@@ -12,6 +22,25 @@ const run = (cmd, ...args) => execFileSync(cmd, args, { cwd, stdio: 'inherit' })
 const sdks = process.argv.includes('--sdks');
 const dirs = sdks ? ['.', './sdks/astro', './sdks/emdash', './sdks/hono'] : ['.'];
 const json = (file) => JSON.parse(readFileSync(file, 'utf8'));
+
+// Rehearse each SDK's prepack in isolation. A removed module must not survive
+// a rebuild, and the resulting inventory must match the tarball we install.
+function checkRebuild(dir, packs) {
+  const { name } = json(join(dir, 'package.json'));
+  const pack = packs.find((p) => p.name === name);
+  const fixture = join(cwd, 'rebuild');
+  mkdirSync(join(fixture, 'dist'), { recursive: true });
+  for (const path of ['package.json', 'tsconfig.json', 'README.md', 'LICENSE', 'src'])
+    cpSync(join(dir, path), join(fixture, path), { recursive: true });
+  symlinkSync(resolve(dir, 'node_modules'), join(fixture, 'node_modules'), 'junction');
+  for (const file of ['removed.js', 'removed.d.ts']) writeFileSync(join(fixture, 'dist', file), 'export {};');
+  const [rebuilt] = JSON.parse(
+    execFileSync('npm', ['pack', '--offline', '--dry-run', '--json', '--silent'], { cwd: fixture }),
+  );
+  assert.deepEqual(rebuilt.files, pack.files, `${pack.name} contains stale or missing files after prepack`);
+  assert.equal(rebuilt.integrity, pack.integrity, `${name} differs from a fresh build`);
+  rmSync(fixture, { recursive: true, force: true });
+}
 
 function checkFiles(dir) {
   const { name } = json(join(dir, 'package.json'));
@@ -65,6 +94,7 @@ try {
   const packs = JSON.parse(
     execFileSync('npm', ['pack', '--offline', '--ignore-scripts', '--json', '--pack-destination', cwd, ...dirs]),
   );
+  for (const dir of dirs.slice(1)) checkRebuild(dir, packs);
   writeFileSync(join(cwd, 'package.json'), JSON.stringify({ private: true, type: 'module' }));
   // Use only the host frameworks from the SDK lockfiles. Install sigmx and every SDK from tarballs.
   const peers = sdks
