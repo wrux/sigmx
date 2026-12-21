@@ -28,13 +28,33 @@ export const dialog = attribute({
     const body = () =>
       [...el.querySelectorAll<HTMLElement>('[data-dialog-body]')].find((b) => b.closest('dialog') === el);
     const initial = body()?.innerHTML;
+    let trigger: HTMLElement | undefined;
+    let opening = false;
+    const reset = () => {
+      trigger = undefined;
+      const b = body();
+      if (b && initial !== undefined) b.innerHTML = initial;
+      el.scrollTop = 0;
+    };
 
     ctx.listen(document, 'click', (e: MouseEvent) => {
       const opener = (e.target as Element | null)?.closest?.<HTMLElement>('[data-dialog-open]');
       if (!opener || !el.id || opener.getAttribute('data-dialog-open') !== el.id) return;
       if (opener instanceof HTMLAnchorElement && modified(e)) return;
       e.preventDefault();
-      if (!el.open) el.showModal();
+      if (el.open) return;
+      trigger = opener;
+      opening = true;
+      try {
+        el.showModal();
+      } finally {
+        opening = false;
+        if (!el.open) trigger = undefined;
+      }
+    });
+    ctx.listen(el, 'beforetoggle', (e: ToggleEvent) => {
+      // An external showModal() can reopen this element before its queued close event.
+      if (!opening && e.newState === 'open') trigger = undefined;
     });
     ctx.listen(el, 'click', (e: MouseEvent) => {
       const target = e.target as Element;
@@ -47,10 +67,15 @@ export const dialog = attribute({
       if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) el.close();
     });
     ctx.listen(el, 'close', () => {
-      if (el.open) return; // Native close events can arrive after a new showModal().
-      const b = body();
-      if (b && initial !== undefined) b.innerHTML = initial;
-      el.scrollTop = 0;
+      if (!el.open) reset(); // Native close events can arrive after a new showModal().
     });
+    return () => {
+      // Detaching a modal drops it from the top layer but leaves its open attribute behind.
+      if (!trigger) return;
+      const opener = trigger;
+      el.close();
+      reset();
+      if (document.activeElement === document.body) opener.focus({ preventScroll: true });
+    };
   },
 });

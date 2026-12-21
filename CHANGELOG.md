@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The dialog registry plugin releases its modal on teardown, restores the loading state for reinsertion and returns lost focus to the opener.
+
 - Signal writes and removal patches ignore empty path segments. An empty key could previously clear the whole store.
 
 - Failed event-stream reads now count toward the retry limit even when the response headers succeeded. Cancelling during an event also stops later blocks in the same chunk from advancing the resume ID.

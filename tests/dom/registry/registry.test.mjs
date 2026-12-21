@@ -823,3 +823,58 @@ test('a disclosure consumes only the Escape it handles, leaving IME composition 
   assert.ok(document.activeElement === trigger);
   assert.equal(key(trigger, 'Escape'), true);
 });
+
+test('dialog cleanup releases only the opened modal and resets its loading state', async (t) => {
+  const { sigmx, stage, errors } = withRegistry(t);
+  stage.innerHTML = `<button data-dialog-open="owned">Open</button>
+    <dialog id="owned" data-dialog><div data-dialog-body>Initial</div></dialog>
+    <dialog data-dialog>External</dialog>`;
+  await tick();
+  const [owned, external] = stage.querySelectorAll('dialog');
+  const opener = stage.querySelector('button');
+  click(opener);
+  click(opener);
+  owned.querySelector('[data-dialog-body]').textContent = 'Loaded';
+  owned.remove();
+  await tick();
+  assert.equal(owned.open, false);
+  assert.equal(owned.textContent, 'Initial');
+  assert.equal(document.activeElement, opener);
+  stage.append(owned);
+  await tick();
+  click(opener);
+  assert.equal(owned.open, true);
+  external.showModal();
+  sigmx.destroy();
+  assert.equal(owned.open, false);
+  assert.equal(external.open, true);
+  external.close();
+  assert.deepEqual(errors, []);
+});
+
+test('a cancelled dialog opening or external reopen gives cleanup no claim on the dialog', async (t) => {
+  const { render, stage, sigmx, errors } = withRegistry(t);
+  const opener = await render('<button data-dialog-open="sheet">Show</button><dialog data-dialog id="sheet"></dialog>');
+  const dialog = stage.querySelector('dialog');
+  // Simulate the synchronous beforetoggle notifications missing in the DOM shim.
+  const before = (newState) => dialog.dispatchEvent(Object.assign(new Event('beforetoggle'), { newState }));
+  const show = t.mock.method(dialog, 'showModal', () => before('open'));
+  click(opener);
+  assert.equal(show.mock.callCount(), 1);
+  assert.equal(dialog.open, false);
+  show.mock.restore();
+  dialog.removeAttribute('data-dialog');
+  await tick();
+  assert.notEqual(document.activeElement, opener);
+  dialog.setAttribute('data-dialog', '');
+  await tick();
+  click(opener);
+  before('closed');
+  dialog.open = false;
+  before('open');
+  dialog.showModal();
+  sigmx.destroy();
+  assert.equal(dialog.open, true);
+  dialog.close();
+  assert.deepEqual(errors, []);
+});

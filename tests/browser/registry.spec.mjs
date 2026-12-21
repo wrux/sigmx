@@ -351,3 +351,69 @@ test('a control inside a disclosure can handle its own navigation and Escape', a
   await expect(menu).toHaveAttribute('aria-expanded', 'true');
   await expect(first).toBeFocused();
 });
+
+test('removing an open dialog returns focus and allows a fresh modal opening after reinsertion', async ({ page }) => {
+  const opener = page.getByRole('button', { name: 'Details' });
+  await opener.press('Enter');
+  const removed = await page.evaluate(async () => {
+    const dialog = document.querySelector('dialog');
+    dialog.querySelector('[data-dialog-body]').textContent = 'Previous result';
+    dialog.remove();
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    const state = [dialog.open, document.activeElement.textContent.trim(), document.documentElement.style.overflow];
+    document.querySelector('main').append(dialog);
+    return state;
+  });
+  expect.soft(removed).toEqual([false, 'Details', '']);
+  await opener.press('Enter');
+  await expect(page.locator('dialog:modal')).toHaveCount(1, { timeout: 1000 });
+  await expect(page.getByRole('button', { name: 'Close' })).toBeFocused();
+  await expect(page.locator('[data-dialog-body]')).toHaveText('Loading');
+  await page.keyboard.press('Escape');
+  await expect(opener).toBeFocused();
+});
+
+test('destroying the app releases its modal and restores keyboard access', async ({ page }) => {
+  const opener = page.getByRole('button', { name: 'Details' });
+  await opener.press('Enter');
+  await page.evaluate(() => {
+    document.querySelector('dialog').after(document.createElement('input'));
+    window.app.destroy();
+  });
+  await expect(page.locator('dialog')).toHaveJSProperty('open', false);
+  await expect(opener).toBeFocused();
+  await expect(page.locator('html')).toHaveCSS('overflow', 'visible');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('textbox')).toBeFocused();
+});
+
+test('removing a modal respects focus chosen by the update and leaves unrelated dialogs alone', async ({ page }) => {
+  await page.getByRole('button', { name: 'Details' }).press('Enter');
+  await page.evaluate(() => {
+    document.querySelector('dialog').remove();
+    document.querySelector('[aria-controls="panel"]').focus();
+  });
+  await expect(page.getByRole('button', { name: 'Menu' })).toBeFocused();
+  await page.evaluate(async () => {
+    const external = document.createElement('dialog');
+    external.setAttribute('data-dialog', '');
+    external.textContent = 'External content';
+    document.body.append(external);
+    await Promise.resolve();
+    external.showModal();
+    window.app.destroy();
+  });
+  await expect(page.locator('dialog:modal')).toHaveText('External content');
+});
+
+test('dialog cleanup leaves a new external opening alone before the queued close event', async ({ page }) => {
+  await page.getByRole('button', { name: 'Details' }).press('Enter');
+  await page.evaluate(() => {
+    const dialog = document.querySelector('dialog');
+    dialog.close();
+    dialog.showModal();
+    dialog.querySelector('[data-dialog-body]').textContent = 'External result';
+    window.app.destroy();
+  });
+  await expect(page.locator('dialog:modal')).toContainText('External result', { timeout: 1000 });
+});
