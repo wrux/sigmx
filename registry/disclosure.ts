@@ -89,8 +89,10 @@ export const disclosure = attribute({
       else if (!inside(target)) set(false);
     });
     ctx.listen(document, 'keydown', (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.isComposing) return;
       if (e.key === 'Escape') {
         if (!isOpen() || !inside(e.target)) return;
+        e.preventDefault(); // Leave a containing modal open until the next Escape.
         e.stopPropagation();
         return set(false, true);
       }

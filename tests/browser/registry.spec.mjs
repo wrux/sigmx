@@ -321,3 +321,33 @@ test('scrollspy follows server patches to sections and links without remounting 
   await expect(current).toHaveText(['Later']);
   expect(await page.evaluate(() => window.nav === document.querySelector('#toc'))).toBe(true);
 });
+
+test('Escape dismisses an open disclosure before its containing modal', async ({ page }) => {
+  await page.locator('[data-dialog-body]').evaluate((body) => {
+    body.append(document.querySelector('[data-disclosure]'), document.querySelector('#panel'));
+  });
+  const opener = page.getByRole('button', { name: 'Details' });
+  await opener.press('Enter');
+  const menu = page.getByRole('button', { name: 'Menu' });
+  await menu.press('ArrowDown');
+  await expect(page.getByRole('button', { name: 'First' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveAttribute('aria-expanded', 'false');
+  await expect(menu).toBeFocused();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(opener).toBeFocused();
+});
+
+test('a control inside a disclosure can handle its own navigation and Escape', async ({ page }) => {
+  const menu = page.getByRole('button', { name: 'Menu' });
+  await menu.press('ArrowDown');
+  const first = page.getByRole('button', { name: 'First' });
+  await expect(first).toBeFocused();
+  await first.evaluate((control) => control.addEventListener('keydown', (e) => e.preventDefault()));
+  await page.keyboard.press('ArrowDown');
+  await expect(first).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveAttribute('aria-expanded', 'true');
+  await expect(first).toBeFocused();
+});

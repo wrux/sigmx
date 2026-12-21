@@ -805,3 +805,21 @@ test('scrollspy rebinds after target changes and ignores unrelated DOM churn', a
   await flush();
   assert.equal(a.hasAttribute('aria-current'), false);
 });
+
+test('a disclosure consumes only the Escape it handles, leaving IME composition and child shortcuts alone', async (t) => {
+  const { render } = withRegistry(t);
+  const root = await render(menu('compose', 'arrows'));
+  const trigger = root.querySelector('button');
+  const input = root.querySelector('input');
+  click(trigger);
+  input.focus();
+  const composing = new KeyboardEvent('keydown', { key: 'Escape', isComposing: true, bubbles: true, cancelable: true });
+  assert.equal(input.dispatchEvent(composing), true);
+  input.addEventListener('keydown', (event) => event.preventDefault(), { once: true });
+  key(input, 'Escape');
+  assert.equal(trigger.getAttribute('aria-expanded'), 'true');
+  assert.ok(document.activeElement === input);
+  assert.equal(key(input, 'Escape'), false);
+  assert.ok(document.activeElement === trigger);
+  assert.equal(key(trigger, 'Escape'), true);
+});
