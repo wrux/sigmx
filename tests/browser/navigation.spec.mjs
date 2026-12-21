@@ -360,6 +360,43 @@ for (const layout of ['replaced', 'sibling', 'nested']) {
 }
 
 for (const file of ['sigmx.standalone.js', 'sigmx.standalone.all.js']) {
+  test(`${file} submits a replacement search form against the new base and drops stale filters`, async ({ page }) => {
+    await page.evaluate(async (file) => {
+      document.head.innerHTML = '<base href="/catalog/">';
+      document.body.innerHTML = `<main data-boost>
+        <form id="first" action="find?q=old"><input name="q"></form>
+        <button form="first">Search</button>
+      </main>`;
+      await import(`/dist/${file}`);
+    }, file);
+    const visits = [];
+    await page.route('**/find*', (route) => {
+      const request = route.request();
+      const url = new URL(request.url());
+      visits.push([request.resourceType(), url.pathname + url.search]);
+      return route.fulfill({
+        contentType: 'text/html',
+        body: `<!doctype html><head><base href="/archive/"></head><body><main data-boost>
+          <form id="next"><input name="q"></form>
+          <button form="next" ${visits.length === 1 ? 'formaction="find?q=old"' : ''}>Search</button>
+        </main></body>`,
+      });
+    });
+    const before = await page.evaluate(() => history.length);
+    const searches = [
+      ['one', '/catalog/find?q=one'],
+      ['two', '/archive/find?q=two'],
+      ['three', '/archive/find?q=three'],
+    ];
+    for (const [term, path] of searches) {
+      await page.getByRole('textbox').fill(term);
+      await page.getByRole('button', { name: 'Search' }).click();
+      await expect(page).toHaveURL(path);
+    }
+    expect(visits).toEqual(searches.map(([, path]) => ['fetch', path]));
+    expect(await page.evaluate(() => history.length)).toBe(before + searches.length);
+  });
+
   test(`${file} ignores a late Back response after Forward replaces the navigation`, async ({ page }) => {
     const initial = await page.evaluate(async (file) => {
       const markup = (name) =>
