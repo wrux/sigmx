@@ -171,6 +171,7 @@ for (const action of ['replace', 'clear', 'remove', 'destroy', 'rebind', 'change
     const el = await render('<input type="file" data-bind="uploads">');
     const pending = new Map();
     t.mock.method(FileReader.prototype, 'readAsDataURL', function (file) {
+      Object.defineProperty(this, 'result', { value: 'data:;base64,eA==' });
       pending.set(file.name, () => this.onloadend());
     });
     const choose = (...names) => {
@@ -430,12 +431,14 @@ for (const scenario of ['new identity', 'more files', 'missing list', 'missing r
     if (scenario === 'missing list') select(null);
     finish();
     await tick();
-    if (scenario === 'missing result') assert.equal($.uploads[0].contents, '');
-    else assert.equal($.uploads, undefined);
-    assert.deepEqual(
-      errors.map((e) => e.message),
-      [],
-    );
+    if (scenario === 'missing result') {
+      assert.deepEqual([...$.uploads], []);
+      assert.equal(errors.length, 1);
+      assert.equal(errors[0].info.attr, 'data-bind:uploads');
+    } else {
+      assert.equal($.uploads, undefined);
+      assert.equal(errors.length, 0);
+    }
   });
 }
 
@@ -496,6 +499,7 @@ test('destroy after a newer read completes cannot revive a pending read of the s
   Object.defineProperty(field, 'files', { value: [new File(['x'], 'same.txt')] });
   const pending = [];
   t.mock.method(FileReader.prototype, 'readAsDataURL', function () {
+    Object.defineProperty(this, 'result', { value: 'data:;base64,eA==' });
     pending.push(() => this.onloadend());
   });
   field.dispatchEvent(new Event('change'));
@@ -508,4 +512,56 @@ test('destroy after a newer read completes cannot revive a pending read of the s
   pending[0]();
   await tick();
   assert.equal($.uploads.length, 0);
+});
+
+for (const outcome of ['current', 'obsolete', 'destroyed', 'throw']) {
+  test(`a failed file read cannot publish a partial selection or stale error when ${outcome}`, async (t) => {
+    const { $, render, errors, sigmx } = app(t);
+    const field = await render('<input type="file" multiple data-bind:uploads>');
+    const choose = (...names) => {
+      Object.defineProperty(field, 'files', { configurable: true, value: names.map((name) => new File(['x'], name)) });
+      field.dispatchEvent(new Event('change'));
+    };
+    const failed = new DOMException('Permission denied', 'NotReadableError');
+    let finish;
+    t.mock.method(FileReader.prototype, 'readAsDataURL', function (file) {
+      if (file.name === 'bad.txt') {
+        if (outcome === 'throw') throw failed;
+        Object.defineProperty(this, 'error', { value: failed });
+        finish = () => this.onloadend();
+      } else {
+        Object.defineProperty(this, 'result', { value: 'data:;base64,eA==' });
+        this.onloadend();
+      }
+    });
+    $.uploads = [{ name: 'old.txt' }];
+    choose('valid.txt', 'bad.txt');
+    if (outcome === 'obsolete') choose('new.txt');
+    if (outcome === 'destroyed') sigmx.destroy();
+    finish?.();
+    await tick();
+    const expected = outcome === 'obsolete' ? ['new.txt'] : outcome === 'destroyed' ? ['old.txt'] : [];
+    assert.deepEqual(
+      $.uploads.map((file) => file.name),
+      expected,
+    );
+    assert.deepEqual(
+      errors.map((e) => [e.message, e.info.attr]),
+      expected.length ? [] : [['Permission denied', 'data-bind:uploads']],
+    );
+  });
+}
+
+test('a failed asynchronous file signal write reports through the binding', async (t) => {
+  const { render, store, errors } = app(t);
+  const field = await render('<input type="file" data-bind:uploads>');
+  t.mock.method(store, 'set', () => {
+    throw new Error('read only');
+  });
+  field.dispatchEvent(new Event('change'));
+  await tick();
+  assert.deepEqual(
+    errors.map((e) => [e.message, e.info.attr]),
+    [['read only', 'data-bind:uploads']],
+  );
 });

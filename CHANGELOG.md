@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- If a file read fails or is aborted, `data-bind` now clears the current selection's signal to `[]` and calls `onError` once. A zero-byte file still succeeds. Late failures from old selections are ignored.
+
 - The announce plugin now delivers live updates to the focused modal inside open shadow roots, including when a nested dialog opens while a message is pending.
 
 - A reset button or `form.reset()` now resynchronizes bound signals with the form, including checkbox groups, external controls and cleared files. Cancelled resets leave signals alone.

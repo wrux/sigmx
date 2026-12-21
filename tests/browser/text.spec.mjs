@@ -198,3 +198,49 @@ test('a partially accepted mask formats each edit only once', async ({ page }) =
   expect(await field.inputValue()).toBe('123');
   expect(await page.evaluate(() => window.sigmx.$.code)).toBe('123');
 });
+
+for (const failure of ['abort', 'throw', 'error']) {
+  test(`a file read that ends in ${failure} reports once, clears stale files and permits retry`, async ({ page }) => {
+    const unhandled = [];
+    page.on('pageerror', (error) => unhandled.push(error.message));
+    await page.route('**/picker.html', (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        body: '<!doctype html><input multiple type="file" data-bind:uploads>',
+      }),
+    );
+    await page.goto('/picker.html');
+    await page.evaluate(async (failure) => {
+      const { createSigmx } = await import('/dist/kernel/index.js');
+      const { bind } = await import('/dist/plugins/index.js');
+      window.errors = [];
+      window.app = createSigmx({ plugins: [bind], onError: (err, info) => window.errors.push([err.name, info.attr]) });
+      const read = FileReader.prototype.readAsDataURL;
+      FileReader.prototype.readAsDataURL = function (file) {
+        if (file.name !== 'bad.txt') return read.call(this, file);
+        if (failure === 'throw') throw new DOMException('Denied', 'SecurityError');
+        if (failure === 'abort') {
+          read.call(this, file);
+          this.abort();
+        } else {
+          Object.defineProperty(this, 'error', { value: new DOMException('Unreadable', 'NotReadableError') });
+          this.dispatchEvent(new ProgressEvent('error'));
+          this.dispatchEvent(new ProgressEvent('loadend'));
+        }
+      };
+    }, failure);
+    const field = page.locator('input');
+    const file = (name, text) => ({ name, mimeType: 'text/plain', buffer: Buffer.from(text) });
+    const names = () => page.evaluate(() => window.app.$.uploads?.map((f) => f.name));
+    await field.setInputFiles(file('old.txt', 'old'));
+    await expect.poll(names).toEqual(['old.txt']);
+    await field.setInputFiles([file('good.txt', 'a'), file('bad.txt', 'b')]);
+    await expect.poll(names, { timeout: 1000 }).toEqual([]);
+    const expected = { abort: 'AbortError', throw: 'SecurityError', error: 'NotReadableError' };
+    expect(await page.evaluate(() => window.errors)).toEqual([[expected[failure], 'data-bind:uploads']]);
+    await field.setInputFiles(file('empty.txt', ''));
+    await expect.poll(names).toEqual(['empty.txt']);
+    expect(await page.evaluate(() => window.app.$.uploads[0].contents)).toBe('');
+    expect(unhandled).toEqual([]);
+  });
+}

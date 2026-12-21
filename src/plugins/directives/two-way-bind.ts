@@ -121,32 +121,43 @@ export const bind = dir('bind', 0, (ctx: Field) => {
       const id = ++version;
       const done = cleanup(() => version++);
       const selected = [...(el.files as FileList)];
-      return Promise.all(
-        selected.map(
-          (f) =>
-            new Promise((resolve) => {
-              const r = new FileReader();
-              r.onloadend = () =>
-                resolve({
-                  name: f.name,
-                  type: f.type,
-                  size: f.size,
-                  contents: (r.result as string | null)?.split(',')[1] ?? '',
-                });
-              r.readAsDataURL(f);
-            }),
-        ),
-      ).then((files) => {
+      const publish = (files: unknown[], error?: unknown) => {
         done();
         const live = el.files;
         if (
           id === version &&
           type() === 'file' &&
-          live?.length === files.length &&
+          live?.length === selected.length &&
           selected.every((f, i) => f === live[i])
-        )
+        ) {
           store.set(path, files);
-      });
+          if (error) throw error;
+        }
+      };
+      return Promise.all(
+        selected.map(
+          (f) =>
+            new Promise((resolve, reject) => {
+              const r = new FileReader();
+              r.onloadend = () => {
+                // An empty file still has a data URL. A failed or aborted read does not.
+                if (r.result === null) return reject(r.error ?? new DOMException('', 'AbortError'));
+                resolve({
+                  name: f.name,
+                  type: f.type,
+                  size: f.size,
+                  contents: (r.result as string).split(',')[1],
+                });
+              };
+              r.readAsDataURL(f);
+            }),
+        ),
+      )
+        .then(
+          (files) => publish(files),
+          (error) => publish([], error),
+        )
+        .catch(ctx.report);
     });
   effect(() => write(current()));
 });

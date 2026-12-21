@@ -113,7 +113,7 @@ test('initially hidden transitions handle consecutive truthy values', async (t) 
   assert.equal(el.style.display, '');
 });
 
-test('numeric select options and unreadable files keep their documented shapes', async (t) => {
+test('numeric select options and zero-byte files keep their documented shapes', async (t) => {
   const { $, render } = app(t);
   $.n = 1;
   const select = await render(
@@ -124,9 +124,10 @@ test('numeric select options and unreadable files keep their documented shapes',
   assert.equal($.n, 2);
   const input = select.nextElementSibling;
   t.mock.method(FileReader.prototype, 'readAsDataURL', function () {
+    Object.defineProperty(this, 'result', { value: 'data:text/plain;base64,' });
     this.onloadend();
   });
-  Object.defineProperty(input, 'files', { value: [new File(['abc'], 'ไทย.txt', { type: 'text/plain' })] });
+  Object.defineProperty(input, 'files', { value: [new File([], 'ไทย.txt', { type: 'text/plain' })] });
   input.dispatchEvent(new Event('change'));
   await tick();
   assert.equal($.files[0].contents, '');

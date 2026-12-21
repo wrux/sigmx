@@ -117,7 +117,9 @@ Bind on `change` (or `blur`) to update only when the user commits a value rather
 
 `type=file` binds an array of `{ name, type, size, contents }` where `contents` is the file's base64 body, ready to send as JSON.
 
-Files appear in selection order once all reads finish. If you change or clear the selection, reset the form or remove the binding while files are loading, sigmx discards the old results.
+Files appear in selection order once all reads finish. If you change or clear the selection, reset the form or remove the binding while files are loading, sigmx discards the old results and errors.
+
+If any file in the current selection fails to load, the signal becomes `[]` and [`onError`](/docs/guides/errors/) receives the first error. The browser's picker still shows the selection. A successful zero-byte file has `size: 0` and `contents: ''`.
 
 <Live title="files as base64" html={`
 <div data-signals="{ files: [] }">
