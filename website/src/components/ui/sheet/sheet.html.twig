@@ -24,7 +24,7 @@
 {% set submit = submit|default('Show results') %}
 {# The number of active filters, for the badge on the button: browser-only, so it starts with `_`. #}
 {% set count = '_' ~ id|replace({'-': '_'}) ~ '_count' %}
-{% set active = groups|map(g => g.options|filter(o => o.checked|default(false) and o.value)|length)|reduce((sum, n) => sum + n, 0) %}
+{% set active = groups|map(g => g.options|filter(o => o.checked|default(false) and o.value is not same as(''))|length)|reduce((sum, n) => sum + n, 0) %}
 
 <button
   type="button"

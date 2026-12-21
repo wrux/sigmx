@@ -53,7 +53,7 @@
         <li
           data-value="{{ o.value }}"
           data-show="{{ v }}.includes(el.dataset.value)"
-          {% if o.value not in value %}style="display:none"{% endif %}
+          {% if not (value has some v => v is same as(o.value)) %}style="display:none"{% endif %}
           class="flex items-center gap-0.5 rounded-md border border-line bg-raised py-0.5 pr-0.5 pl-2 text-[0.8rem] text-ink"
         >
           {{ o.label }}
@@ -95,7 +95,7 @@
   >
     {% for o in options %}
       <label class="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-soft transition-colors select-none hover:bg-raised hover:text-bright has-checked:text-bright has-focus-visible:bg-raised has-focus-visible:text-bright has-focus-visible:ring-1 has-focus-visible:ring-accent/60">
-        <input type="checkbox" name="{{ name }}" value="{{ o.value }}" {% if o.value in value %}checked{% endif %} data-bind="{{ key }}.values" class="peer sr-only">
+        <input type="checkbox" name="{{ name }}" value="{{ o.value }}" {% if value has some v => v is same as(o.value) %}checked{% endif %} data-bind="{{ key }}.values" class="peer sr-only">
         <span class="grid size-4 shrink-0 place-items-center rounded border border-line-strong bg-bg text-on-accent transition-colors peer-checked:border-accent peer-checked:bg-accent [&>svg]:opacity-0 peer-checked:[&>svg]:opacity-100">
           <svg class="size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
         </span>

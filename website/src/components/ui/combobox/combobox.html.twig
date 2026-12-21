@@ -17,7 +17,7 @@
 {% set empty = empty|default('No matches') %}
 {% set key = '_' ~ id|replace({'-': '_'}) %}
 {% set k = '$' ~ key %}
-{% set chosen = options|filter(o => value is defined and o.value == value)|first %}
+{% set chosen = options|filter(o => value is defined and o.value is same as(value))|first %}
 
 {# What the field's text matches: every option until the user types. #}
 {% set match = "!" ~ k ~ ".typed || el.dataset.label.toLowerCase().includes(" ~ k ~ ".q.trim().toLowerCase())" %}
@@ -93,7 +93,7 @@
       <li
         id="{{ id }}-opt-{{ loop.index0 }}"
         role="option"
-        aria-selected="{{ value is defined and o.value == value ? 'true' : 'false' }}"
+        aria-selected="{{ value is defined and o.value is same as(value) ? 'true' : 'false' }}"
         data-value="{{ o.value }}"
         data-label="{{ o.label }}"
         data-attr:hidden="!({{ match }})"
