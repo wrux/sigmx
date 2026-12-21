@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Read-only effects and batches skip unnecessary flushes, preventing feedback loops when settled callbacks update the DOM. Failed batches and effects deliver pending writes, and a throwing listener no longer skips other callbacks or masks an earlier error.
+
 - Teardown now batches changes so outgoing readers stop before computed values disappear. Removing an older binding leaves a newer computed value at the same path intact.
 - Automatic plugin selection and precompilation now recognize uppercase HTML attributes. Precompilation accepts spaces around the equals sign and normalizes line endings and numeric character references like the browser.
 

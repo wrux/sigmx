@@ -22,6 +22,10 @@ stop()
 - `Signal<T>`: `value` (get/set), `peek()`, `bump()`.
 - `Computed<T>`: read-only `value`, lazily recomputed; its version moves only when the result changes, so downstream effects can skip runs; `dispose()` unsubscribes it (the store does this when a computed leaf goes).
 - `effect(fn, onError?)`: runs now and on change; effects created inside an effect are disposed when the parent re-runs; returns a disposer. `rootEffect(fn, onError?)` is the same but never owned by the running effect: use it for long-lived effects created from inside another effect (mounted attributes use it).
-- `batch(fn)`: coalesce writes. `onSettled(fn)`: run after each flush. `flush()`: run queued effects now.
+- `batch(fn)` groups writes into one flush. Read-only batches skip the flush.
+- `onSettled(fn)` runs after each flush and returns an unsubscribe function. A callback that only updates ordinary DOM content or attributes does not cause another flush.
+- `flush()` explicitly flushes queued effects and calls settled callbacks, even without pending writes. Inside a batch it waits for the batch to finish.
+
+If a reader or settled callback throws, sigmx continues notifying the remaining listeners before propagating the first error. A failed batch still delivers writes made before the error.
 
 The graph has no DOM dependency and is tested in Node.

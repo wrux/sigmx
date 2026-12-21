@@ -1,6 +1,52 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { batch, computed, effect, onSettled, rootEffect, signal, untracked } from '../../dist/kernel/reactive.js';
+import {
+  batch,
+  computed,
+  effect,
+  flush,
+  onSettled,
+  rootEffect,
+  signal,
+  untracked,
+} from '../../dist/kernel/reactive.js';
+
+test('read-only work does not flush, while explicit flushes and writes without readers still settle', () => {
+  const a = signal(0);
+  let calls = 0;
+  const off = onSettled(() => calls++);
+  try {
+    const stop = effect(() => a.value);
+    batch(() => batch(() => a.value));
+    a.value = 0;
+    stop();
+    assert.throws(
+      () =>
+        batch(() => {
+          throw new Error('empty');
+        }),
+      /empty/,
+    );
+    assert.equal(calls, 0);
+    batch(() => {
+      a.value = 1;
+      batch(() => {
+        a.value = 2;
+      });
+      assert.equal(calls, 0);
+    });
+    assert.equal(calls, 1);
+    batch(() => {
+      flush();
+      assert.equal(calls, 1);
+    });
+    assert.equal(calls, 2);
+    flush();
+    assert.equal(calls, 3);
+  } finally {
+    off();
+  }
+});
 
 test('effect re-runs only when a dependency changes', () => {
   const a = signal(1);
@@ -243,6 +289,7 @@ test('a write inside an effect does not recursively settle the queue', () => {
   const off = onSettled(() => events.push('settled'));
   try {
     source.value = 1;
+    batch(() => source.value); // The inner write was already delivered.
     assert.deepEqual(events, [0, 1, 2, 'settled']);
   } finally {
     off();
@@ -326,3 +373,71 @@ test('disposal inside a computed stops tracking subsequent reads', () => {
   assert.equal(value.value, 1);
   assert.equal(subscribers(later).size, 0);
 });
+
+test('a failing settled callback does not starve later callbacks or mask the first error', () => {
+  const source = signal(false);
+  const first = new Error('effect');
+  const stop = effect(() => {
+    if (source.value) throw first;
+  });
+  let calls = 0;
+  const off = onSettled(() => {
+    throw undefined;
+  });
+  const later = onSettled(() => calls++);
+  try {
+    assert.throws(
+      () => {
+        source.value = true;
+      },
+      (e) => e === first,
+    );
+    assert.throws(flush, (e) => e === undefined);
+    assert.equal(calls, 2);
+  } finally {
+    off();
+    later();
+    stop();
+  }
+});
+
+test('a failed initial effect still delivers its writes to other readers before returning', () => {
+  const source = signal(0);
+  const seen = [];
+  const stop = effect(() => seen.push(source.value));
+  try {
+    assert.throws(
+      () =>
+        effect(() => {
+          source.value = 1;
+          throw new Error('startup');
+        }),
+      /startup/,
+    );
+    assert.deepEqual(seen, [0, 1]);
+  } finally {
+    stop();
+    flush();
+  }
+});
+
+for (const run of [effect, batch]) {
+  test(`a failing reader cannot replace the initiating ${run.name} error`, () => {
+    const source = signal(false);
+    const stop = effect(() => {
+      if (source.value) throw new Error('reader');
+    });
+    try {
+      assert.throws(
+        () =>
+          run(() => {
+            source.value = true;
+            throw new Error('initiator');
+          }),
+        /initiator/,
+      );
+    } finally {
+      stop();
+    }
+  });
+}

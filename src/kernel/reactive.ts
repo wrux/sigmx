@@ -10,6 +10,7 @@ let active: Tracker | undefined;
 let owner: Effect | undefined;
 let depth = 0;
 let flushing = false;
+let pending = false;
 const queue = new Set<Effect>();
 const settled = new Set<() => void>();
 
@@ -42,7 +43,7 @@ export class Signal<T> {
   bump(): void {
     this._ver++;
     for (const s of this._subs) s._invalidate();
-    flush(); // a no-op inside a batch or a running flush
+    flush();
   }
 }
 
@@ -179,6 +180,17 @@ class Effect implements Tracker {
 export const signal = <T>(value: T): Signal<T> => new Signal(value);
 export const computed = <T>(fn: () => T): Computed<T> => new Computed(fn);
 
+// Failed effects and batches can still have queued writes. Deliver them without
+// letting a secondary reader failure replace the original exception.
+const fail = (err: unknown): never => {
+  if (pending) {
+    try {
+      flush();
+    } catch {}
+  }
+  throw err;
+};
+
 /** Create, run and return the disposer of an effect, owned by `parent` when there is one. */
 const make = (fn: () => void, onError?: (e: unknown) => void, parent?: Effect): (() => void) => {
   if (parent?._dead) return () => {};
@@ -186,10 +198,10 @@ const make = (fn: () => void, onError?: (e: unknown) => void, parent?: Effect): 
   parent?._kids.add(e);
   try {
     e._exec();
-    flush();
+    if (pending) flush();
   } catch (err) {
     e._dispose(); // a first run that throws (or loops) without a handler leaves nothing subscribed
-    throw err;
+    return fail(err);
   }
   return () => e._dispose();
 };
@@ -208,12 +220,16 @@ export const rootEffect = (fn: () => void, onError?: (e: unknown) => void): (() 
 
 export const batch = <R>(fn: () => R): R => {
   depth++;
+  let result: R;
   try {
-    return fn();
-  } finally {
+    result = fn();
+  } catch (err) {
     depth--;
-    flush();
+    return fail(err);
   }
+  depth--;
+  if (pending) flush();
+  return result;
 };
 
 export const untracked = <R>(fn: () => R): R => tracking(undefined, fn);
@@ -223,8 +239,26 @@ export const onSettled = (fn: () => void): (() => void) => {
   return () => settled.delete(fn);
 };
 
+/** Deliver the whole notification before propagating the first failure, even a thrown undefined. */
+export const notify = <T>(listeners: Set<(value: T) => void>, value: T, thrown?: [unknown]): void => {
+  for (const fn of listeners) {
+    try {
+      fn(value);
+    } catch (err) {
+      thrown ??= [err];
+    }
+  }
+  if (thrown) throw thrown[0];
+};
+
 export const flush = (): void => {
-  if (flushing || depth) return;
+  if (flushing) return;
+  // A read-only observer batch must not retrigger DOM writes from onSettled.
+  if (depth) {
+    pending = true;
+    return;
+  }
+  pending = false;
   flushing = true;
   let thrown: [unknown] | undefined; // boxed: an effect may throw undefined
   try {
@@ -248,6 +282,5 @@ export const flush = (): void => {
   } finally {
     flushing = false;
   }
-  for (const fn of settled) fn();
-  if (thrown) throw thrown[0];
+  notify(settled, undefined, thrown);
 };

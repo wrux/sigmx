@@ -319,3 +319,36 @@ for (const [directive, value] of [
     expect(counts).toEqual({ same: 0, changed: 500 });
   });
 }
+
+test('writing DOM from onSettled cannot trigger another flush through the observer', async ({ page }) => {
+  const counts = await page.evaluate(async () => {
+    const { createSigmx, onSettled } = await import('/dist/kernel/index.js');
+    const { text } = await import('/dist/plugins/index.js');
+    const list = document.querySelector('main');
+    const app = createSigmx({ autoStart: false, plugins: [text] });
+    app.$.value = 'ready';
+    app.apply(list);
+    let calls = 0;
+    const off = onSettled(() => {
+      // Bound a broken implementation, which would otherwise starve the browser.
+      if (++calls < 10) list.setAttribute('aria-label', String(calls));
+    });
+    const nextTask = () => new Promise((resolve) => setTimeout(resolve, 0));
+    try {
+      for (const row of list.children) row.setAttribute('data-text', '$value');
+      await nextTask();
+      const mounted = calls;
+      app.$.value = 'updated';
+      await nextTask();
+      return {
+        mounted,
+        updated: calls,
+        rows: [...list.children].filter((row) => row.textContent === 'updated').length,
+      };
+    } finally {
+      off();
+      app.destroy();
+    }
+  });
+  expect(counts).toEqual({ mounted: 0, updated: 1, rows: 500 });
+});

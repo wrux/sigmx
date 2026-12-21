@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { computed, effect, signal } from '../../dist/kernel/reactive.js';
+import { batch, computed, effect, signal } from '../../dist/kernel/reactive.js';
 import { createStore } from '../../dist/kernel/state.js';
 
 test('set/get/merge with nested paths and JSON merge-patch semantics', () => {
@@ -216,4 +216,28 @@ test('pushing into a saved nested array does not repeatedly scan sibling rows', 
   const saved = s.$.items[1];
   for (let i = 0; i < 100; i++) saved.push(i);
   assert.equal(scans, 0);
+});
+
+test('a failing patch listener does not defer other listeners or another store to a later write', () => {
+  const a = createStore();
+  const b = createStore();
+  const seen = [];
+  const error = new Error('patch');
+  const off = a.onPatch(() => {
+    throw error;
+  });
+  a.onPatch((p) => seen.push(p));
+  b.onPatch((p) => seen.push(p));
+  assert.throws(
+    () =>
+      batch(() => {
+        a.set('one', 1);
+        b.set('two', 2);
+      }),
+    (e) => e === error,
+  );
+  off();
+  assert.deepEqual(seen, [{ one: 1 }, { two: 2 }]);
+  b.set('three', 3);
+  assert.deepEqual(seen.at(-1), { three: 3 });
 });

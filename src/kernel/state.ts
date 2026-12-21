@@ -1,5 +1,5 @@
 import { expand, type Filter, isPlain, safeKey, toPredicate } from '../lib/objects.js';
-import { batch, Computed, onSettled, Signal } from './reactive.js';
+import { batch, Computed, notify, onSettled, Signal } from './reactive.js';
 
 export type Patch = Record<string, any>;
 
@@ -45,7 +45,7 @@ export const createStore = (): Store => {
     const patch: Patch = {};
     for (const [p, v] of pending) expand(patch, p, v);
     pending.clear();
-    for (const fn of listeners) fn(patch);
+    notify(listeners, patch);
   };
   /**
    * Record a change for the next patch event. The store only listens for the flush while it has
