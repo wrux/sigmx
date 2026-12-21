@@ -75,6 +75,7 @@ jobs:
           npm ci
           npm run build
       - run: npm run test:coverage:sdks
+      - run: npm run test:package -- --sdks
       # A sandboxed plugin built from @sigmx/emdash/plugin, run in a Worker Loader isolate behind
       # EmDash's production route dispatcher (@emdash-cms/plugin-test).
       - name: emdash sandbox

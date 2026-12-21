@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Hono's `serveClient` retries after a failed bundle read and includes the ETag and cache policy on 304 responses.
+
 - TypeScript now rejects writes to computed values. Published declarations hide internal signal and morph fields renamed by the build.
 
 - Select bindings follow server changes to `multiple` and direct patches to options and groups. Moving a selected option or group between fields updates both bindings. Multi-select updates convert each selected value once and write only the options that change.

@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { unlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm, unlink, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { Hono } from 'hono';
@@ -179,6 +181,9 @@ test('serveClient serves the standalone build with an ETag', async () => {
   assert.ok(body.length > 10_000);
   const again = await a.request('/sigmx.js', { headers: { 'if-none-match': etag } });
   assert.equal(again.status, 304);
+  assert.equal(again.headers.get('etag'), etag);
+  assert.equal(again.headers.get('cache-control'), 'public, max-age=60');
+  assert.equal(await again.text(), '');
 });
 
 test('markup helpers accept anything that renders to a string, such as html templates and JSX', async () => {
@@ -325,4 +330,22 @@ test('Hono agrees with Fetch on signal decoding', async () => {
     const res = await a.request(`/s?${query}`, { method, body, headers: type ? { 'content-type': type } : {} });
     assert.deepEqual(await res.json(), expected);
   }
+});
+
+test('serveClient retries a missing bundle after it becomes available and then caches the successful read', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'sigmx-hono-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const file = join(dir, 'late.js');
+  const a = new Hono().get('/client.js', serveClient({ path: file }));
+  a.onError((error, c) => c.text(error.code, 500));
+  const missing = await a.request('/client.js');
+  assert.equal(missing.status, 500);
+  assert.equal(await missing.text(), 'ENOENT');
+  await writeFile(file, 'window.ready = true');
+  const loaded = await a.request('/client.js');
+  assert.equal(loaded.status, 200);
+  assert.equal(await loaded.text(), 'window.ready = true');
+  await unlink(file);
+  const cached = await a.request('/client.js');
+  assert.equal(await cached.text(), 'window.ready = true');
 });
