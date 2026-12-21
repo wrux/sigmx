@@ -14,6 +14,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
 
 const cwd = mkdtempSync(join(tmpdir(), 'sigmx-consumer-'));
@@ -61,7 +62,10 @@ function checkFiles(dir) {
   return entries;
 }
 
-function compile() {
+function compile(entries) {
+  // Namespace types contain only value exports, including re-exports and defaults.
+  const entryFile = join(cwd, 'entries.mts');
+  writeFileSync(entryFile, entries.map((name, i) => `import * as ns${i} from '${name}';`).join('\n'));
   const roots = ts.sys.readDirectory(cwd, ['.ts', '.mts'], ['node_modules', 'cache']);
   const options = {
     strict: true,
@@ -88,6 +92,27 @@ function compile() {
   const result = program.emit();
   if (failed.length || result.emitSkipped || result.diagnostics.length)
     throw new Error(ts.formatDiagnostics([...failed, ...result.diagnostics], host));
+
+  const checker = program.getTypeChecker();
+  const imports = program.getSourceFile(entryFile).statements;
+  const checks = ["import assert from 'node:assert/strict';"];
+  const setup = pathToFileURL(resolve('tests/dom/setup.mjs')).href;
+  for (const statement of imports) {
+    const name = statement.moduleSpecifier.text;
+    const ns = checker.getTypeAtLocation(statement.importClause.namedBindings.name);
+    const keys = ns.getProperties().map((s) => s.name);
+    // This shared helper is marked @internal in morph.ts and stripped from declarations.
+    if (name === 'sigmx/plugins/server-events/morph') {
+      assert.ok(!keys.includes('watchSelect'));
+      keys.push('watchSelect');
+    }
+    // Server imports must work without a DOM. Install it only for the last entry.
+    if (name === 'sigmx/standalone') checks.push(`await import(${JSON.stringify(setup)});`);
+    checks.push(
+      `assert.deepEqual(Object.keys(await import('${name}')).sort(), ${JSON.stringify(keys.sort())}, '${name}');`,
+    );
+  }
+  writeFileSync(join(cwd, 'exports.mjs'), checks.join('\n'));
 }
 
 try {
@@ -118,13 +143,10 @@ try {
   run('node_modules/.bin/sigmx', 'add', ...names, '--ts');
   copyFileSync('tests/package/consumer.mts', join(cwd, 'consumer.mts'));
   if (sdks) copyFileSync('tests/package/sdks.mts', join(cwd, 'sdks.mts'));
-  // Compile the browser entry too, but leave its execution to Playwright.
-  const imports = entries.filter((entry) => entry !== 'sigmx/standalone').map((entry) => `import '${entry}';`);
-  writeFileSync(join(cwd, 'entries.mts'), imports.join('\n'));
-  writeFileSync(join(cwd, 'browser.mts'), "import 'sigmx/standalone';");
-  compile();
+  assert.ok(entries.includes('sigmx/standalone'));
+  compile([...entries.filter((name) => name !== 'sigmx/standalone'), 'sigmx/standalone']);
   run(process.execPath, 'consumer.mjs');
-  run(process.execPath, 'entries.mjs');
+  run(process.execPath, 'exports.mjs');
   if (sdks) run(process.execPath, 'sdks.mjs');
   console.log(`Checked ${entries.length} package entries and ${names.length} registry plugins`);
 } finally {
