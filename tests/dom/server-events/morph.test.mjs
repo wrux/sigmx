@@ -29,6 +29,23 @@ test('keeps elements by id across reorders, updates text, inserts and removes', 
   assert.equal(a.children.length, 3);
 });
 
+test('a preserved dialog stays open until the first patch that closes it', (t) => {
+  const dialog = mount(t, '<dialog>Draft</dialog>');
+  dialog.showModal();
+  const close = t.mock.method(dialog, 'close');
+  morph(dialog, el('<dialog data-preserve-attr="open">Saved</dialog>'));
+  assert.equal(dialog.open, true);
+  assert.equal(dialog.textContent, 'Saved');
+  const closed = el('<dialog data-preserve-attr="">Done</dialog>');
+  morph(dialog, closed);
+  morph(dialog, closed);
+  assert.equal(dialog.open, false);
+  assert.equal(close.mock.callCount(), 1);
+  const details = mount(t, '<details open></details>');
+  morph(details, el('<details></details>'));
+  assert.equal(details.open, false);
+});
+
 test('syncs attributes, text nodes and nested structure in place', (t) => {
   const a = mount(t, '<div class="a" title="t"><p>one</p><span>two</span></div>');
   const p = a.querySelector('p');

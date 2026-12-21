@@ -87,9 +87,9 @@ test('repeated mount, replacement and teardown release handlers and detached nod
       return async () => {
         if ($.code !== previous) throw new Error(`${name} published a stale reset after batch ${batches}`);
         batches++;
-        const form =
-          '<form data-boost><input data-bind:code data-mask="99-99"><button type="button" data-on:click="$count++">Add</button><output data-text="$count"></output></form>';
-        patch(form);
+        const markup =
+          '<form data-boost><input data-bind:code data-mask="99-99"><button type="button" data-on:click="$count++">Add</button><output data-text="$count"></output></form><dialog>Confirm</dialog>';
+        patch(markup);
         await Promise.resolve();
         const field = win.document.querySelector('input');
         const button = win.document.querySelector('button');
@@ -97,7 +97,11 @@ test('repeated mount, replacement and teardown release handlers and detached nod
         field.value = String(batches % 10000).padStart(4, '0');
         const formatted = `${field.value.slice(0, 2)}-${field.value.slice(2)}`;
         field.dispatchEvent(new win.Event('input', { bubbles: true }));
-        patch(form.replace('<input ', '<input required '));
+        const dialog = win.document.querySelector('dialog');
+        dialog.showModal();
+        patch(markup.replace('<input ', '<input required '));
+        if (!dialog.isConnected || dialog.open || dialog.matches(':modal'))
+          throw new Error(`${name} left a modal blocking the page in batch ${batches}`);
         button.click();
         if (
           !field.isConnected ||

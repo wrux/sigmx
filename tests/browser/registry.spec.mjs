@@ -30,6 +30,28 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+test('morphing a modal closed releases the page and allows reopening', async ({ page }) => {
+  const opener = page.locator('[data-dialog-open="details"]');
+  const dialog = page.locator('#details');
+  await opener.press('Enter');
+  await expect(page.locator('#details:modal')).toBeVisible();
+  await dialog.evaluate(async (el) => {
+    const { morph } = await import('/dist/plugins/index.js');
+    const closed = el.cloneNode(true);
+    closed.removeAttribute('open');
+    closed.querySelector('h2').textContent = 'Updated details';
+    morph(el, closed);
+  });
+  await expect(dialog).toBeHidden();
+  await expect(page.locator(':modal')).toHaveCount(0);
+  await expect(opener).toBeFocused({ timeout: 1500 });
+  await expect(page.locator('html')).not.toHaveCSS('overflow', 'hidden');
+  await opener.press('Enter');
+  await expect(page.getByRole('dialog', { name: 'Updated details' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(opener).toBeFocused();
+});
+
 test('Escape returns focus to the opener and restores the page scroll styles', async ({ page }) => {
   const opener = page.getByRole('button', { name: 'Details' });
   await opener.press('Enter');

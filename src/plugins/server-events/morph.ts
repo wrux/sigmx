@@ -125,8 +125,11 @@ export const syncAttributes = (a: Element, b: Element, keep: string[] = []): voi
   for (const name of new Set([...dom(a, 'getAttributeNames'), ...dom(b, 'getAttributeNames')])) {
     if (keep.includes(name)) continue;
     const attr = dom(b, 'getAttributeNode', name);
-    if (!attr) dom(a, 'removeAttribute', name);
-    else if (dom(a, 'getAttribute', name) !== attr.value) {
+    if (!attr) {
+      // Removing open alone can leave an invisible modal blocking the page.
+      if (name === 'open' && a instanceof HTMLDialogElement) a.close();
+      else dom(a, 'removeAttribute', name);
+    } else if (dom(a, 'getAttribute', name) !== attr.value) {
       if (attr.namespaceURI) dom(a, 'setAttributeNS', attr.namespaceURI, name, attr.value);
       else dom(a, 'setAttribute', name, attr.value);
     }
