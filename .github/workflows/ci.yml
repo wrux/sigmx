@@ -92,6 +92,16 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx playwright install --with-deps chromium firefox webkit
+      - name: Build Express against the local runtime
+        working-directory: examples/express
+        run: |
+          npm ci
+          npm install --no-save ../..
+          npm run build
+          node --check server.js
+      - run: npm run test:express
+        env:
+          SIGMX_CROSS_BROWSER: "1"
       - run: npm run test:browser
         env:
           SIGMX_CROSS_BROWSER: '1'
@@ -183,10 +193,3 @@ jobs:
           npm run build
           npm run typecheck
           npm run test:e2e
-      - name: express
-        working-directory: examples/express
-        run: |
-          npm ci
-          npm install --no-save ../..
-          npm run build
-          node --check server.js

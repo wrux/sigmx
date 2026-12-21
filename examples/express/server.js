@@ -38,10 +38,12 @@ app.post('/api/greet', (req, res) => {
 app.get('/api/towns', (req, res) => {
   const { q = '' } = signals(req);
   const matches = towns.filter((t) => t.toLowerCase().includes(String(q).toLowerCase()));
-  const items = matches.map((t) => `<li>${t}</li>`).join('') || '<li class="text-faint">No towns match.</li>';
+  const items = matches.map((t) => `<li>${t}</li>`).join('') || '<li class="text-muted">No towns match.</li>';
   events(
     res,
-    patchElements(`<ul id="towns" class="list" data-class="{ 'opacity-40': $stale }">${items}</ul>`),
+    patchElements(
+      `<ul id="towns" aria-label="Towns" aria-live="polite" class="list" data-class="{ 'opacity-40': $stale }">${items}</ul>`,
+    ),
     patchSignals({ stale: false }),
   );
 });

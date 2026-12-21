@@ -82,7 +82,7 @@
         @apply inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line text-lg text-bright transition hover:border-line-strong hover:bg-raised;
       }
       .field {
-        @apply w-full rounded-[10px] border border-line bg-bg px-3 py-2.5 text-ink transition placeholder:text-faint focus:border-accent focus:shadow-[0_0_0_3px_var(--color-accent-low)] focus:outline-none;
+        @apply w-full rounded-[10px] border border-line bg-bg px-3 py-2.5 text-ink transition placeholder:text-muted focus:border-accent focus:shadow-[0_0_0_3px_var(--color-accent-low)] focus:outline-none;
       }
       .hint {
         @apply text-sm text-muted;
@@ -134,7 +134,7 @@
       <div class="card-head"><h2>Signals</h2><span class="tag">data-signals</span></div>
       <div class="row">
         <button type="button" class="btn-round" data-on:click="$count--" aria-label="Decrease">−</button>
-        <b class="min-w-[3ch] text-center font-mono text-3xl font-medium text-bright tabular-nums" data-text="$count">0</b>
+        <output aria-label="Count" class="min-w-[3ch] text-center font-mono text-3xl font-medium text-bright tabular-nums" data-text="$count">0</output>
         <button type="button" class="btn-round" data-on:click="$count++" aria-label="Increase">+</button>
         <span class="chip" data-cloak data-show="$count > 4">that is a lot of clicks</span>
       </div>
@@ -142,32 +142,41 @@
 
     <section class="card" data-signals="{ name: '' }">
       <div class="card-head"><h2>HTML from a POST</h2><span class="tag">POST /api/greet</span></div>
-      <input class="field" data-bind:name placeholder="Your name">
-      <div class="row">
-        <button type="button" class="btn" data-on:click="@post('/api/greet')" data-indicator:loading data-attr:disabled="$loading">Ask the server</button>
-        <span class="busy" data-cloak data-show="$loading">asking…</span>
+      <form class="grid gap-4" data-on:submit__prevent="@post('/api/greet')" data-indicator:loading>
+        <label for="name">Your name</label>
+        <input id="name" class="field" data-bind:name placeholder="Your name">
+        <div class="row">
+          <button type="submit" class="btn" data-attr:disabled="$loading">Ask the server</button>
+          <span class="busy" data-cloak data-show="$loading">asking…</span>
+        </div>
+      </form>
+      <div role="status">
+        <p id="greeting" class="hint">The signals travel in the JSON body; Express parses them with <code>express.json()</code>.</p>
       </div>
-      <p id="greeting" class="hint">The signals travel in the JSON body; Express parses them with <code>express.json()</code>.</p>
     </section>
 
     <section class="card" data-signals="{ q: '', stale: false }">
       <div class="card-head"><h2>Server-rendered search</h2><span class="tag">GET /api/towns</span></div>
+      <label for="filter">Filter towns</label>
       <div class="row">
-        <input class="field" type="search" placeholder="Filter towns…" data-bind:q data-on:input="$stale = true" data-on:input__debounce.200ms="@get('/api/towns')" data-indicator:searching>
+        <input id="filter" class="field" type="search" placeholder="Filter towns…" data-bind:q data-on:input="$stale = true" data-on:input__debounce.200ms="@get('/api/towns')" data-indicator:searching>
         <span class="busy" data-cloak data-show="$searching">searching…</span>
       </div>
-      <ul id="towns" class="list" data-class="{ 'opacity-40': $stale }">
+      <ul id="towns" aria-label="Towns" aria-live="polite" class="list" data-class="{ 'opacity-40': $stale }">
         <li>Bath</li><li>Bristol</li><li>Cardiff</li><li>Exeter</li><li>Oxford</li>
       </ul>
     </section>
 
     <section class="card">
       <div class="card-head"><h2>A real form</h2><span class="tag">POST /api/subscribe</span></div>
+      <label for="email">Email address</label>
       <form class="row" data-on:submit__prevent="@post('/api/subscribe', { contentType: 'form' })" data-indicator:sending>
-        <input class="field" type="email" name="email" placeholder="you@example.com" required>
+        <input id="email" class="field" type="email" name="email" placeholder="you@example.com" required>
         <button type="submit" class="btn" data-attr:disabled="$sending">Subscribe</button>
       </form>
-      <div id="subscribe" class="hint">Posted as a normal form body; Express parses it with <code>express.urlencoded()</code>.</div>
+      <div role="status">
+        <div id="subscribe" class="hint">Posted as a normal form body; Express parses it with <code>express.urlencoded()</code>.</div>
+      </div>
     </section>
 
     <section class="card" data-signals="{ progress: 0, running: false }">
@@ -176,7 +185,7 @@
         <button type="button" class="btn" data-on:click="@get('/api/progress')" data-attr:disabled="$running">Start</button>
         <span class="font-mono text-sm text-soft tabular-nums" data-text="$progress + '%'">0%</span>
       </div>
-      <div class="track"><div class="fill" data-style:width="$progress + '%'"></div></div>
+      <div class="track" role="progressbar" aria-label="Streamed progress" data-attr:aria-valuenow="$progress"><div class="fill" data-style:width="$progress + '%'"></div></div>
     </section>
   </main>
   <script type="module" src="/sigmx.js"></script>
