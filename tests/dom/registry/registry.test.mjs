@@ -664,3 +664,28 @@ test('dialog close controls and loading state belong to the nearest dialog', asy
   assert.equal(child.lastElementChild.textContent, 'Child updates');
   assert.equal(parent.lastElementChild.textContent, 'Parent');
 });
+
+test('a pending announcement follows a replaced region without touching hidden or detached content', (t) => {
+  const { sigmx, stage } = withRegistry(t);
+  for (const el of document.querySelectorAll('[data-announce]')) el.remove();
+  stage.innerHTML = `<dialog><div data-announce="polite">Closed</div></dialog>
+    <div inert><div data-announce="polite">Inactive</div></div>
+    <div data-announce="polite">Old</div>`;
+  const [closed, inactive, old] = stage.querySelectorAll('[data-announce]');
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  sigmx.runtime.handle('sigmx-announce', { message: '更新しました' });
+  assert.equal(old.textContent, '');
+  const replacement = old.cloneNode();
+  old.replaceWith(replacement);
+  replacement.textContent = '更新しました';
+  t.mock.timers.tick(50);
+  assert.equal(replacement.textContent, '', 'a replacement also gets a clear frame');
+  const final = replacement.cloneNode();
+  replacement.replaceWith(final);
+  t.mock.timers.tick(50);
+  assert.equal(final.textContent, '更新しました', 'continuous morphs cannot postpone delivery forever');
+  assert.equal(replacement.textContent, '');
+  assert.equal(old.textContent, '');
+  assert.equal(closed.textContent, 'Closed');
+  assert.equal(inactive.textContent, 'Inactive');
+});

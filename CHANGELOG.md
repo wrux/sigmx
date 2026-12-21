@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Screen-reader announcements follow native modal transitions and live-region replacements during the delivery delay.
+
 - Nested dialogs keep their own close controls and loading states. Scroll locks restore independent overflow settings and inline priorities. Focus can move to a non-editable error summary.
 
 - Read-only effects and batches skip unnecessary flushes, preventing feedback loops when settled callbacks update the DOM. Failed batches and effects deliver pending writes, and a throwing listener no longer skips other callbacks or masks an earlier error.

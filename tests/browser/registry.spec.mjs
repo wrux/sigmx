@@ -193,3 +193,60 @@ test('focus moves to a non-editable error summary and preserves normal tab order
   await page.keyboard.press('Shift+Tab');
   await expect(page.locator('#previous')).toBeFocused();
 });
+
+for (const transition of ['stay open', 'open', 'close']) {
+  test(`announcements reach the active live region while dialogs ${transition}`, async ({ page, browserName }) => {
+    const message = 'تم الحفظ ✓';
+    await page.evaluate(
+      async ({ transition, message }) => {
+        const { say } = await import('/dist/registry/announce.js');
+        const dialog = document.querySelector('dialog');
+        const status = '<div role="status" aria-live="polite" data-announce="polite"></div>';
+        dialog.insertAdjacentHTML('beforeend', status);
+        document.body.insertAdjacentHTML(transition === 'close' ? 'beforeend' : 'afterbegin', status);
+        if (transition !== 'open') dialog.showModal();
+        say(message);
+        if (transition === 'open') dialog.showModal();
+        if (transition === 'close') dialog.close();
+      },
+      { transition, message },
+    );
+    const modal = page.locator('dialog [role=status]');
+    const layout = page.locator('body > [role=status]');
+    await expect(transition === 'close' ? layout : modal).toHaveText(message);
+    await expect(transition === 'close' ? modal : layout).toBeEmpty();
+    if (browserName === 'chromium') {
+      const session = await page.context().newCDPSession(page);
+      const { nodes } = await session.send('Accessibility.getFullAXTree');
+      const status = nodes.find((node) => !node.ignored && node.role.value === 'status');
+      expect(status.properties).toContainEqual(
+        expect.objectContaining({ name: 'live', value: expect.objectContaining({ value: 'polite' }) }),
+      );
+      expect(nodes.some((node) => status.childIds.includes(node.nodeId) && node.name.value === message)).toBe(true);
+    }
+  });
+}
+
+test('a nested modal gets its own live region and a newer message wins after close', async ({ page }) => {
+  await page.evaluate(async () => {
+    const { say } = await import('/dist/registry/announce.js');
+    const parent = document.querySelector('dialog');
+    parent.showModal();
+    say('First', 'assertive');
+    parent.insertAdjacentHTML('beforeend', '<dialog id="inner"><button>OK</button></dialog>');
+    document.querySelector('#inner').showModal();
+    say('保存済み');
+    say('エラー', 'assertive');
+  });
+  await expect(page.locator('#inner > [role=alert]')).toHaveText('エラー');
+  await expect(page.locator('#inner > [role=status]')).toHaveText('保存済み');
+  await expect(page.locator('#details > [role=alert]')).toBeEmpty();
+  await page.evaluate(async () => {
+    const { say } = await import('/dist/registry/announce.js');
+    say('stale', 'assertive');
+    document.querySelector('#inner').close();
+    say('แก้ไขแล้ว', 'assertive');
+  });
+  await expect(page.locator('#details > [role=alert]')).toHaveText('แก้ไขแล้ว');
+  await expect(page.locator('#inner > [role=alert]')).toBeEmpty();
+});

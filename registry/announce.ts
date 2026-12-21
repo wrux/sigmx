@@ -13,7 +13,12 @@ import { action, handler } from 'sigmx';
 export type Politeness = 'polite' | 'assertive';
 
 const region = (politeness: Politeness): HTMLElement => {
-  const found = document.querySelector<HTMLElement>(`[data-announce="${politeness}"]`);
+  // A native modal makes the rest of the document inert, including layout live regions.
+  const root =
+    document.activeElement?.closest('dialog:modal') ?? document.querySelector('dialog:modal') ?? document.body;
+  const found = [...root.querySelectorAll<HTMLElement>(`[data-announce="${politeness}"]`)].find(
+    (el) => !el.closest('dialog:not([open]), [hidden], [inert], [aria-hidden="true"]'),
+  );
   if (found) return found;
   const el = document.createElement('div');
   el.setAttribute('data-announce', politeness);
@@ -22,23 +27,36 @@ const region = (politeness: Politeness): HTMLElement => {
   el.setAttribute('aria-atomic', 'true');
   el.style.cssText =
     'position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0';
-  document.body.append(el);
+  root.append(el);
   return el;
 };
 
-const timers = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
+const timers = new Map<Politeness, ReturnType<typeof setTimeout>>();
 
-/** Announce `message`. Returns the live region it was written to. */
+/** Queue an announcement and return the initial live region. */
 export const say = (message: string, politeness: Politeness = 'polite'): HTMLElement => {
-  const el = region(politeness === 'assertive' ? 'assertive' : 'polite');
-  clearTimeout(timers.get(el));
+  const mode = politeness === 'assertive' ? 'assertive' : 'polite';
+  const el = region(mode);
+  clearTimeout(timers.get(mode));
   el.textContent = '';
-  // Some screen readers ignore a change made in the same frame as the clear; 50 ms is enough.
+  const deliver = (first: boolean) => {
+    const current = region(mode);
+    // Allow one more clear frame after a dialog transition or morph. Continuous
+    // replacements must not keep a timer alive indefinitely.
+    if (first && current !== el) {
+      current.textContent = '';
+      timers.set(
+        mode,
+        setTimeout(() => deliver(false), 50),
+      );
+    } else {
+      timers.delete(mode);
+      current.textContent = message;
+    }
+  };
   timers.set(
-    el,
-    setTimeout(() => {
-      el.textContent = message;
-    }, 50),
+    mode,
+    setTimeout(() => deliver(true), 50),
   );
   return el;
 };
