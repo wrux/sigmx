@@ -45,7 +45,8 @@ export const disclosure = attribute({
     const controls = 'a[href], button, input, select, textarea';
     const available = (el: HTMLElement) =>
       !el.matches(':disabled, input[type="hidden"]') &&
-      !el.closest('[hidden], [inert]') &&
+      // The nearest modal cancels inertness inherited from outside the dialog.
+      !el.closest('[hidden], [inert], dialog:modal')?.matches('[hidden], [inert]') &&
       el.checkVisibility?.({ visibilityProperty: true }) !== false;
     const items = () =>
       [...(panel()?.querySelectorAll<HTMLElement>(`${controls}, [tabindex]:not([tabindex="-1"])`) ?? [])].filter(

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Announcements skip CSS-hidden live regions. Inside a native modal on an inert page, announcements reuse the dialog’s live regions and disclosure keyboard navigation skips only inactive items.
+
 - Astro, Hono and EmDash SDK builds clear obsolete JavaScript and declaration files before packaging.
 
 - The dialog registry plugin releases its modal on teardown, restores the loading state for reinsertion and returns lost focus to the opener.

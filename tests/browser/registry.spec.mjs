@@ -194,6 +194,20 @@ test('focus moves to a non-editable error summary and preserves normal tab order
   await expect(page.locator('#previous')).toBeFocused();
 });
 
+async function accessibleNodes(page) {
+  const session = await page.context().newCDPSession(page);
+  const { nodes } = await session.send('Accessibility.getFullAXTree');
+  return nodes.filter((node) => !node.ignored);
+}
+
+function expectAnnouncement(nodes, role, priority, message) {
+  const region = nodes.find((node) => node.role.value === role);
+  expect(region?.properties).toContainEqual(
+    expect.objectContaining({ name: 'live', value: expect.objectContaining({ value: priority }) }),
+  );
+  expect(nodes.some((node) => region.childIds.includes(node.nodeId) && node.name.value === message)).toBe(true);
+}
+
 for (const transition of ['stay open', 'open', 'close']) {
   test(`announcements reach the active live region while dialogs ${transition}`, async ({ page, browserName }) => {
     const message = 'تم الحفظ ✓';
@@ -215,15 +229,7 @@ for (const transition of ['stay open', 'open', 'close']) {
     const layout = page.locator('body > [role=status]');
     await expect(transition === 'close' ? layout : modal).toHaveText(message);
     await expect(transition === 'close' ? modal : layout).toBeEmpty();
-    if (browserName === 'chromium') {
-      const session = await page.context().newCDPSession(page);
-      const { nodes } = await session.send('Accessibility.getFullAXTree');
-      const status = nodes.find((node) => !node.ignored && node.role.value === 'status');
-      expect(status.properties).toContainEqual(
-        expect.objectContaining({ name: 'live', value: expect.objectContaining({ value: 'polite' }) }),
-      );
-      expect(nodes.some((node) => status.childIds.includes(node.nodeId) && node.name.value === message)).toBe(true);
-    }
+    if (browserName === 'chromium') expectAnnouncement(await accessibleNodes(page), 'status', 'polite', message);
   });
 }
 
@@ -458,3 +464,85 @@ test('dialog teardown preserves a new modal opened by the returning focus handle
   });
   expect(result).toEqual([true, 'New owner']);
 });
+
+test('announcements follow the visible region when the layout changes mid-message', async ({ page }) => {
+  const selection = await page.evaluate(async () => {
+    const { say } = await import('/dist/registry/announce.js');
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      `
+      <aside style="display:none"><div role="status" data-announce="polite">Desktop</div></aside>
+      <div style="visibility:hidden" role="status" data-announce="polite">Hidden</div>
+      <div aria-hidden="TRUE" role="status" data-announce="polite">Excluded</div>
+      <div id="mobile" role="status" data-announce="polite">Mobile</div>
+    `,
+    );
+    const chosen = say('บันทึกแล้ว');
+    document.querySelector('#mobile').style.display = 'none';
+    document.querySelector('aside').style.display = '';
+    return chosen.id;
+  });
+  expect(selection).toBe('mobile');
+  await expect(page.getByRole('status')).toHaveText('บันทึกแล้ว');
+  await expect(page.locator('aside div')).toHaveText('บันทึกแล้ว');
+  await expect(page.locator('#mobile')).toBeEmpty();
+  await expect(page.locator('[data-announce]')).toHaveText(['บันทึกแล้ว', 'Hidden', 'Excluded', '']);
+});
+
+test('empty-region CSS does not multiply generated live regions during a burst', async ({ page }) => {
+  await page.addStyleTag({ content: '[data-announce]:empty { display: none }' });
+  await page.evaluate(async () => {
+    const { say } = await import('/dist/registry/announce.js');
+    for (let i = 0; i < 100; i++) say(`Saved ${i}`);
+  });
+  await expect(page.getByRole('status')).toHaveText('Saved 99');
+  await expect(page.locator('[data-announce]')).toHaveCount(1);
+});
+
+test('a modal inside an inert page reuses one live region per priority', async ({ page, browserName }) => {
+  const count = await page.evaluate(async () => {
+    const { say } = await import('/dist/registry/announce.js');
+    document.querySelector('main').inert = true;
+    const dialog = document.querySelector('dialog');
+    dialog.showModal();
+    dialog.insertAdjacentHTML('beforeend', '<div inert><div role="status" data-announce="polite">Inactive</div></div>');
+    for (let i = 1; i <= 50; i++) {
+      say(`Saved ${i}`);
+      say(`注意 ${i}`, 'assertive');
+    }
+    return dialog.querySelectorAll('[data-announce]').length;
+  });
+  expect(count).toBe(3);
+  await expect(page.locator('dialog > [role=status]')).toHaveText('Saved 50');
+  await expect(page.locator('dialog > [role=alert]')).toHaveText('注意 50');
+  await expect(page.locator('dialog [inert] [role=status]')).toHaveText('Inactive');
+  await expect(page.getByRole('button', { name: 'Close' })).toBeFocused();
+  await expect(page.locator('dialog [data-announce]')).toHaveCount(3);
+  if (browserName === 'chromium') {
+    const nodes = await accessibleNodes(page);
+    expect(nodes.some((node) => node.name.value === 'Inactive')).toBe(false);
+    expectAnnouncement(nodes, 'status', 'polite', 'Saved 50');
+    expectAnnouncement(nodes, 'alert', 'assertive', '注意 50');
+  }
+});
+
+for (const option of ['arrows', 'focus']) {
+  test(`disclosure ${option} respects the modal boundary on an inert page`, async ({ page }) => {
+    await page.evaluate((option) => {
+      const dialog = document.querySelector('dialog');
+      document.querySelector('main').inert = true;
+      const menu = document.querySelector('[data-disclosure]');
+      menu.setAttribute('data-disclosure', option);
+      const panel = document.querySelector('#panel');
+      panel.insertAdjacentHTML('afterbegin', '<div inert><button>Unavailable</button></div>');
+      dialog.append(menu, panel);
+      dialog.showModal();
+    }, option);
+    const trigger = page.getByRole('button', { name: 'Menu' });
+    await trigger.press(option === 'arrows' ? 'ArrowDown' : 'Enter');
+    await expect(page.getByRole('button', { name: 'First' })).toBeFocused({ timeout: 1000 });
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
+    await expect(page.getByRole('dialog')).toBeVisible();
+  });
+}

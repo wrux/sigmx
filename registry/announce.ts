@@ -17,7 +17,10 @@ const region = (politeness: Politeness): HTMLElement => {
   const root =
     document.activeElement?.closest('dialog:modal') ?? document.querySelector('dialog:modal') ?? document.body;
   const found = [...root.querySelectorAll<HTMLElement>(`[data-announce="${politeness}"]`)].find(
-    (el) => !el.closest('dialog:not([open]), [hidden], [inert], [aria-hidden="true"]'),
+    // A modal escapes inherited inertness, but its own inactive descendants stay excluded.
+    (el) =>
+      !root.contains(el.closest('dialog:not([open]), [hidden], [inert], [aria-hidden="true" i]')) &&
+      el.checkVisibility?.({ visibilityProperty: true }) !== false,
   );
   if (found) return found;
   const el = document.createElement('div');
@@ -26,7 +29,7 @@ const region = (politeness: Politeness): HTMLElement => {
   el.setAttribute('aria-live', politeness);
   el.setAttribute('aria-atomic', 'true');
   el.style.cssText =
-    'position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0';
+    'display:block;position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0';
   root.append(el);
   return el;
 };
