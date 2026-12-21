@@ -33,19 +33,25 @@ export const scrollspy = attribute({
       .filter((p): p is Pair => !!p.el);
     if (!pairs.length) return;
 
-    // The links' horizontal scroller, found when needed: at mount the fonts may not have arrived
-    // and the list may not overflow yet.
-    const scroller = () =>
-      [...nav.querySelectorAll<HTMLElement>('*')].find(
-        (e) => e.scrollWidth > e.clientWidth && /auto|scroll/.test(getComputedStyle(e).overflowX),
-      );
     const quiet = matchMedia('(prefers-reduced-motion: reduce)');
     let current: Pair | undefined;
     const centre = () => {
-      const box = current && scroller();
-      if (!box || !current) return;
-      const left = current.a.offsetLeft - (box.clientWidth - current.a.offsetWidth) / 2;
-      box.scrollTo({ left: Math.max(0, left), behavior: quiet.matches ? 'auto' : 'smooth' });
+      if (!current) return;
+      const { a } = current;
+      // Only ancestors can scroll this link. Viewport coordinates work across
+      // offset parents, including RTL scrollers with negative scrollLeft.
+      for (let box = a.parentElement; box && nav.contains(box); box = box.parentElement) {
+        if (box.scrollWidth <= box.clientWidth || !/auto|scroll/.test(getComputedStyle(box).overflowX)) continue;
+        const link = a.getBoundingClientRect();
+        const left =
+          box.scrollLeft +
+          link.left -
+          box.getBoundingClientRect().left -
+          box.clientLeft +
+          (link.width - box.clientWidth) / 2;
+        box.scrollTo({ left, behavior: quiet.matches ? 'instant' : 'smooth' });
+        break;
+      }
     };
     const show = (p: Pair) => {
       if (p === current) return;
@@ -58,22 +64,24 @@ export const scrollspy = attribute({
     };
     document.fonts?.ready.then(centre);
 
-    const padding = () => Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
-    const line = (el: HTMLElement) => padding() + (Number.parseFloat(getComputedStyle(el).scrollMarginTop) || 0);
     let pending: ReturnType<typeof setTimeout> | undefined;
     const pick = () => {
       pending = undefined;
       const last = pairs[pairs.length - 1];
       const atFoot = scrollY > 0 && Math.ceil(innerHeight + scrollY) >= document.documentElement.scrollHeight - 4;
       if (atFoot && last.el.getBoundingClientRect().top < innerHeight) return show(last);
+      const padding = Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
       let found = pairs[0];
-      for (const p of pairs) if (p.el.getBoundingClientRect().top - line(p.el) <= 1) found = p;
+      for (const p of pairs) {
+        const margin = Number.parseFloat(getComputedStyle(p.el).scrollMarginTop) || 0;
+        if (p.el.getBoundingClientRect().top - padding - margin <= 1) found = p;
+      }
       show(found);
     };
     // A short timer rather than an animation frame: a frame can wait while the page is not
     // painting, and the look itself is a handful of rectangles.
     const look = () => {
-      pending ??= setTimeout(pick, 40);
+      if (current) pending ??= setTimeout(pick, 40);
     };
 
     const intersections = new IntersectionObserver(look, { threshold: [0, 0.5, 1] });
@@ -89,6 +97,7 @@ export const scrollspy = attribute({
     });
     pick();
     return () => {
+      current = undefined;
       intersections.disconnect();
       sizes.disconnect();
       clearTimeout(pending);

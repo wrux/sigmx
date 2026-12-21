@@ -485,14 +485,14 @@ test('scrollspy centers fragment links on resize and selects the last visible se
    <div style="overflow-x:auto"><a href="#intro">Intro</a><a href="#ไทย">ไทย</a></div></nav>`;
   const box = stage.querySelector('nav div');
   Object.defineProperties(box, { scrollWidth: { value: 300 }, clientWidth: { value: 100 } });
-  Object.defineProperty(box.lastElementChild, 'offsetLeft', { value: 170 });
+  box.lastElementChild.getBoundingClientRect = () => ({ left: 170, width: 0 });
   const seen = [];
   box.scrollTo = (o) => seen.push(o);
   const media = t.mock.method(globalThis, 'matchMedia', () => ({ matches: true }));
   document.getElementById('ไทย').getBoundingClientRect = () => ({ top: 100 });
   await tick();
   assert.equal(box.lastElementChild.getAttribute('aria-current'), 'location');
-  assert.deepEqual(seen.at(-1), { left: 120, behavior: 'auto' });
+  assert.deepEqual(seen.at(-1), { left: 120, behavior: 'instant' });
   media.mock.restore();
   window.dispatchEvent(new Event('resize'));
   await tick(60);
@@ -530,22 +530,23 @@ test('opening an earlier disclosure closes an already open sibling', async (t) =
   assert.equal(second.getAttribute('aria-expanded'), 'false');
 });
 
-test('scrollspy re-centers after fonts arrive and uses smooth scrolling without reduced motion', async (t) => {
-  const { stage } = withRegistry(t);
+const pendingFonts = (t) => {
   const old = Object.getOwnPropertyDescriptor(document, 'fonts');
   let loaded;
-  Object.defineProperty(document, 'fonts', {
-    configurable: true,
-    value: {
-      ready: new Promise((resolve) => {
-        loaded = resolve;
-      }),
-    },
+  const ready = new Promise((resolve) => {
+    loaded = resolve;
   });
+  Object.defineProperty(document, 'fonts', { configurable: true, value: { ready } });
   t.after(() => {
     if (old) Object.defineProperty(document, 'fonts', old);
     else delete document.fonts;
   });
+  return loaded;
+};
+
+test('scrollspy re-centers after fonts arrive and uses smooth scrolling without reduced motion', async (t) => {
+  const { stage } = withRegistry(t);
+  const loaded = pendingFonts(t);
   t.mock.method(globalThis, 'matchMedia', () => ({ matches: false }));
   stage.innerHTML =
     '<section id="概要"></section><nav data-scrollspy><div style="overflow-x:scroll"><a href="#概要">概要</a></div></nav>';
@@ -688,4 +689,67 @@ test('a pending announcement follows a replaced region without touching hidden o
   assert.equal(old.textContent, '');
   assert.equal(closed.textContent, 'Closed');
   assert.equal(inactive.textContent, 'Inactive');
+});
+
+test('scrollspy does no work after teardown when fonts and queued observers arrive late', async (t) => {
+  const { stage, sigmx } = withRegistry(t);
+  const loaded = pendingFonts(t);
+  let notify;
+  t.mock.method(
+    globalThis,
+    'IntersectionObserver',
+    class {
+      constructor(callback) {
+        notify = callback;
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
+  stage.innerHTML =
+    '<section id="overview"></section><nav data-scrollspy><div style="overflow-x:auto"><a href="#overview">Overview</a></div></nav>';
+  const box = stage.querySelector('div');
+  Object.defineProperty(box, 'scrollWidth', { value: 300 });
+  const scroll = t.mock.method(box, 'scrollTo', () => {});
+  const measure = t.mock.method(stage.firstElementChild, 'getBoundingClientRect', () => ({ top: 0 }));
+  await tick();
+  assert.equal(scroll.mock.callCount(), 1);
+  sigmx.destroy();
+  const timer = t.mock.method(globalThis, 'setTimeout');
+  loaded();
+  notify();
+  await Promise.resolve();
+  assert.equal(timer.mock.callCount(), 0);
+  assert.deepEqual([scroll.mock.callCount(), measure.mock.callCount()], [1, 1]);
+});
+
+test('scrollspy reads the shared scroll padding once for a long table of contents', async (t) => {
+  const { stage } = withRegistry(t);
+  const style = getComputedStyle;
+  let reads = 0;
+  t.mock.method(globalThis, 'getComputedStyle', (el) => {
+    if (el === document.documentElement) reads++;
+    return style(el);
+  });
+  const ids = Array.from({ length: 200 }, (_, i) => `part${i}`);
+  stage.innerHTML =
+    ids.map((id) => `<section id="${id}"></section>`).join('') +
+    '<nav data-scrollspy>' +
+    ids.map((id) => `<a href="#${id}">${id}</a>`).join('') +
+    '</nav>';
+  await tick();
+  assert.equal(stage.querySelector('[aria-current]').textContent, 'part199');
+  assert.equal(reads, 1);
+});
+
+test('stickfit honors a zero gap and restores the authored top priority', async (t) => {
+  const { stage, sigmx } = withRegistry(t);
+  stage.innerHTML = '<aside style="position:sticky;top:20px!important" data-stickfit__gap.0></aside>';
+  const aside = stage.firstElementChild;
+  Object.defineProperty(aside, 'offsetHeight', { value: innerHeight + 100 });
+  await tick();
+  assert.equal(aside.style.top, '-100px');
+  sigmx.destroy();
+  assert.equal(aside.style.top, '20px');
+  assert.equal(aside.style.getPropertyPriority('top'), 'important');
 });

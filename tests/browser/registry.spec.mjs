@@ -250,3 +250,42 @@ test('a nested modal gets its own live region and a newer message wins after clo
   await expect(page.locator('#details > [role=alert]')).toHaveText('แก้ไขแล้ว');
   await expect(page.locator('#inner > [role=alert]')).toBeEmpty();
 });
+
+for (const direction of ['ltr', 'rtl']) {
+  test(`scrollspy immediately centers the current link in a displaced ${direction} scroller with reduced motion`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const result = await page.evaluate(async (direction) => {
+      const { createSigmx } = await import('/dist/kernel/index.js');
+      const { scrollspy } = await import('/dist/registry/scrollspy.js');
+      const app = createSigmx({ autoStart: false, plugins: [scrollspy] });
+      const root = document.createElement('div');
+      document.body.append(root);
+      const links = Array.from({ length: 7 }, (_, i) => `<a style="flex:none;width:100px" href="#s${i}">${i}</a>`).join(
+        '',
+      );
+      const strip = 'display:flex;width:200px;overflow-x:auto;scroll-behavior:smooth;margin-left:125px';
+      root.innerHTML = `<section style="position:absolute;top:0" id="s3"></section>
+        <nav data-scrollspy dir="${direction}"><div style="${strip}">${links}</div></nav>
+        <nav data-scrollspy dir="${direction}" style="${strip}">${links}</nav>`;
+      app.apply(root);
+      const offsets = () =>
+        [...root.querySelectorAll('nav')].map((nav) => {
+          const link = nav.querySelector('[aria-current]');
+          const rect = link.getBoundingClientRect();
+          const box = link.parentElement.getBoundingClientRect();
+          return Math.round(rect.left + rect.width / 2 - box.left - box.width / 2);
+        });
+      const first = offsets();
+      window.dispatchEvent(new Event('resize'));
+      const second = offsets();
+      app.destroy();
+      return [first, second];
+    }, direction);
+    expect(result).toEqual([
+      [0, 0],
+      [0, 0],
+    ]);
+  });
+}
