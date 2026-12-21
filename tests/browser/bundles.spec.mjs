@@ -1,7 +1,36 @@
 import { expect, test } from '@playwright/test';
+import { characterEntities } from 'character-entities';
 import { build } from 'esbuild';
 import { extractExpressions, generateTable } from '../../dist/kernel/precompile.js';
 import { selectPlugins } from '../../dist/kernel/scan.js';
+
+test('precompiled attribute text agrees with the HTML parser for every named reference', async ({ page }) => {
+  const inputs = Object.keys(characterEntities).flatMap((name) => [
+    `&${name};`,
+    `&${name}!`,
+    `&${name}=1`,
+    `&${name}0x`,
+  ]);
+  inputs.push(
+    '&Amp;',
+    '&APOS;',
+    '&constructor;',
+    '&amp;lt;',
+    '&notit;',
+    '&#x80;',
+    '&#xD800;',
+    'مرحبا&nbsp;ไทย&lrm;中文🇯🇵',
+  );
+  const markup = inputs.map((s) => `<i data-text="[${s}]"></i>`).join('');
+  const expected = await page.evaluate((html) => {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    return Array.from(doc.querySelectorAll('i'), (el) => el.getAttribute('data-text'));
+  }, markup);
+  const extracted = extractExpressions(markup, [{ name: 'text' }]);
+  expect(extracted.length).toBe(expected.length);
+  const mismatch = extracted.findIndex(({ src }, i) => src !== expected[i]);
+  expect(mismatch, `expected ${expected[mismatch]}, got ${extracted[mismatch]?.src}`).toBe(-1);
+});
 
 // Literal HTML is parsed by both the build tools and the browser. Keep the
 // reference bundle free of private-property renaming as well as minification.
@@ -11,7 +40,7 @@ const markup = `<main data-signals="{ right: false, a: 1, b: 2, rows: [{ n: 3 }]
     <output data-text =
       "$chosen +\r\n $rows[0].n"></output>
     <button DATA-ON:click = "$right = !$right" data-attr:aria-pressed="$right">Switch</button>
-    <span data-text="'&#128; &#x1f680; &#x65e5; ' + $chosen"></span>
+    <span data-text="'&#128; &#x1f680; &#x65e5;&nbsp;&NotEqualTilde; ' + $chosen"></span>
   </div>
 </main>`;
 
@@ -116,14 +145,14 @@ for (const [name, entry] of Object.entries(variants)) {
     expect(errors).toEqual([]);
     expect(trace).toEqual({
       snapshots: [
-        ['4', 'false', '€ 🚀 日 1'],
-        ['5', 'true', '€ 🚀 日 2'],
-        ['8', 'true', '€ 🚀 日 5'],
-        ['13', 'true', '€ 🚀 日 5'],
-        ['16', 'false', '€ 🚀 日 8'],
-        ['17', 'false', '€ 🚀 日 8'],
-        ['18', 'false', '€ 🚀 日 8'],
-        ['18', 'false', '€ 🚀 日 8'],
+        ['4', 'false', '€ 🚀 日\u00a0≂\u0338 1'],
+        ['5', 'true', '€ 🚀 日\u00a0≂\u0338 2'],
+        ['8', 'true', '€ 🚀 日\u00a0≂\u0338 5'],
+        ['13', 'true', '€ 🚀 日\u00a0≂\u0338 5'],
+        ['16', 'false', '€ 🚀 日\u00a0≂\u0338 8'],
+        ['17', 'false', '€ 🚀 日\u00a0≂\u0338 8'],
+        ['18', 'false', '€ 🚀 日\u00a0≂\u0338 8'],
+        ['18', 'false', '€ 🚀 日\u00a0≂\u0338 8'],
       ],
       changes: [['groups'], ['groups'], ['alias', 'rows']],
       right: false,

@@ -98,3 +98,12 @@ test('static HTML expression lookup matches browser case, whitespace, line endin
     ["'€“🚀”' +\n $name", '$count++', "'\u0081Ÿ & A'"],
   );
 });
+
+test('named references obey HTML attribute rules and compile under their decoded keys', async () => {
+  const html = `<b data-text="'ไทย&nbsp;東京&NotEqualTilde; &copy! &copy= &copy2 &apos &AMP; &Amp; &constructor; &amp;lt;'"></b>`;
+  const text = 'ไทย\u00a0東京≂\u0338 ©! &copy= &copy2 &apos & &Amp; &constructor; &lt;';
+  const items = extractExpressions(html, [{ name: 'text' }]);
+  assert.equal(items[0].src, `'${text}'`);
+  const { table } = await import(`data:text/javascript,${encodeURIComponent(generateTable(items))}`);
+  assert.equal(precompiled(table)(`'${text}'`, ['el', 'evt'])(createStore(), {}), text);
+});

@@ -1,5 +1,7 @@
 // Build-time expression compiler. Not for the browser: import it from a Vite/Astro plugin.
 // It emits the very same strict-mode bodies the runtime compiles, keyed by source text.
+import { characterEntities } from 'character-entities';
+import { characterEntitiesLegacy } from 'character-entities-legacy';
 import { compileBody, functionCompiler } from './compile.js';
 import { expressionKey } from './precompiled.js';
 
@@ -23,22 +25,17 @@ export const generateTable = (items: Extracted[]): string => {
   return `export const table = {\n${lines.join('\n')}\n}\n`;
 };
 
-const entities: Record<string, string> = {
-  '&quot;': '"',
-  '&#39;': "'",
-  '&apos;': "'",
-  '&lt;': '<',
-  '&gt;': '>',
-  '&amp;': '&',
-};
+const legacy = new Set(characterEntitiesLegacy);
 // HTML numeric references in the C1 range use the legacy Windows-1252 mapping.
 const c1 = '€\u0081‚ƒ„…†‡ˆ‰Š‹Œ\u008dŽ\u008f\u0090‘’“”•–—˜™š›œ\u009džŸ';
 const decode = (s: string) =>
   s
     .replace(/\r\n?/g, '\n')
     .replace(/\0/g, '\ufffd')
-    .replace(/&(?:quot;|apos;|lt;|gt;|amp;|#\d+;?|#x[\da-f]+;?)/gi, (m) => {
-      if (m[1] !== '#') return entities[m.toLowerCase()];
+    // In attributes only legacy names can omit ';', and never before '=' or an ASCII alphanumeric.
+    .replace(/&(?:#\d+;?|#[xX][\da-fA-F]+;?|([a-zA-Z][a-zA-Z0-9]*)(;|(?![=a-zA-Z0-9])))/g, (m, name, semi) => {
+      if (name)
+        return (semi || legacy.has(name)) && Object.hasOwn(characterEntities, name) ? characterEntities[name] : m;
       const n = m[2].toLowerCase() === 'x' ? Number.parseInt(m.slice(3), 16) : Number.parseInt(m.slice(2), 10);
       if (!n || n > 0x10ffff || (n >= 0xd800 && n <= 0xdfff)) return '\ufffd';
       return c1[n - 128] ?? String.fromCodePoint(n);

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Precompiled expressions now match browser decoding of HTML named character references, including case-sensitive names, multi-code-point values and legacy forms without a semicolon.
+
 - The CLI and Vite now honor `always` for explicitly mapped custom plugins whose metadata cannot be read, including re-exports and factory-created plugins.
 
 - Auto mode selects custom plugins independently when their JavaScript export names match built-ins. Both can now ship together without duplicate imports.

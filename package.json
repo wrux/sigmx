@@ -131,6 +131,8 @@
     "@tailwindcss/browser": "4.3.5",
     "@types/node": "^22.20.1",
     "axe-core": "4.14.1",
+    "character-entities": "2.0.2",
+    "character-entities-legacy": "3.0.0",
     "esbuild": "^0.28.2",
     "fast-check": "4.11.1",
     "happy-dom": "^20.14.0",
