@@ -117,3 +117,57 @@ test('debounced filtering and streamed progress expose intermediate and final st
   await expect(start).toBeEnabled();
   await audit(page);
 });
+
+test('controls and server results reflow on narrow screens and with enlarged text', async ({ page }, { project }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  const check = async (stage) => {
+    const overflow = await page.evaluate(() => {
+      const root = document.documentElement;
+      const failures = [];
+      if (root.scrollWidth > root.clientWidth) failures.push(`page: ${root.scrollWidth} > ${root.clientWidth}`);
+      const [minus, plus] = document.querySelectorAll('.btn-round');
+      if (minus.offsetTop !== plus.offsetTop) failures.push('counter buttons split across rows');
+      for (const el of document.querySelectorAll('main, section, button, input, [role="status"], output')) {
+        const { left, right, width } = el.getBoundingClientRect();
+        if (
+          left < -1 ||
+          right > root.clientWidth + 1 ||
+          width === 0 ||
+          (el.tagName !== 'INPUT' && el.scrollWidth > el.clientWidth + 1)
+        )
+          failures.push(`${el.id || el.tagName}: ${Math.round(left)}..${Math.round(right)}`);
+      }
+      return failures;
+    });
+    expect.soft(overflow, stage).toEqual([]);
+  };
+  await expect(page.locator('[data-cloak]')).toHaveCount(0);
+  await check('initial layout');
+  const increase = page.getByRole('button', { name: 'Increase' });
+  for (let i = 0; i < 5; i++) await increase.press('Space');
+  await expect(page.getByText('that is a lot of clicks')).toBeVisible();
+  if (project.metadata.app !== 'astro') {
+    const name = page.getByLabel('Your name');
+    const value = 'Alexandria'.repeat(6);
+    await name.fill(value);
+    await name.press('Enter');
+    await expect(page.locator('#greeting')).toContainText(value);
+    await expect(name).toBeFocused();
+  }
+  if (['express', 'hono'].includes(project.metadata.app)) {
+    const email = page.getByLabel('Email address');
+    const address = `${'example'.repeat(7)}@example.org`;
+    await email.fill(address);
+    await email.press('Enter');
+    await expect(page.locator('#subscribe')).toContainText(address);
+    await expect(email).toBeFocused();
+  }
+  await check('updated layout');
+  await page.setViewportSize({ width: 640, height: 640 });
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '200%';
+  });
+  await check('double text size');
+  await page.setViewportSize({ width: 320, height: 640 });
+  await check('double text size on a narrow screen');
+});

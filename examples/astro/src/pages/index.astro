@@ -15,9 +15,9 @@ const towns = ['Bath', 'Bristol', 'Cardiff', 'Exeter', 'Oxford'];
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" />
   </head>
   <body>
-    <main class="mx-auto grid max-w-2xl gap-6 px-4 py-10">
+    <main class="mx-auto grid max-w-2xl gap-6 px-[min(1rem,4vw)] py-10">
       <header class="grid gap-8 pb-2">
-        <nav class="flex items-center justify-between">
+        <nav class="flex flex-wrap items-center justify-between gap-2 whitespace-nowrap">
           <a href="https://sigmx.dev" class="inline-flex items-center gap-2.5 text-lg font-bold tracking-tight text-bright">
             <svg class="h-6 w-auto" viewBox="0 0 159.2 152.44" aria-hidden="true">
               <path
@@ -30,7 +30,7 @@ const towns = ['Bath', 'Bristol', 'Cardiff', 'Exeter', 'Oxford'];
           <a href="https://sigmx.dev" class="text-sm font-medium text-muted transition-colors hover:text-bright">Docs ↗</a>
         </nav>
         <div class="grid gap-2">
-          <h1 class="text-4xl font-black tracking-tight text-bright">sigmx <span class="text-accent">+</span> Astro</h1>
+          <h1 class="text-3xl font-black tracking-tight text-bright sm:text-4xl">sigmx <span class="text-accent">+</span> Astro</h1>
           <p class="max-w-xl text-muted">
             Installed from npm. The integration injects the client in auto mode with precompiled expressions, so the
             page never calls <code>new Function</code>.

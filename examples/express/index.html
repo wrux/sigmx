@@ -60,8 +60,11 @@
 
     /* A few short class names keep the markup about the data-* attributes rather than the styling. */
     @layer components {
+      main {
+        @apply wrap-anywhere;
+      }
       .card {
-        @apply grid gap-4 rounded-[14px] border border-line bg-panel p-6 shadow-card;
+        @apply grid grid-cols-1 gap-4 rounded-[14px] border border-line bg-panel p-[min(1.5rem,5vw)] shadow-card;
       }
       .card-head {
         @apply flex flex-wrap items-center justify-between gap-x-3 gap-y-1;
@@ -73,16 +76,16 @@
         @apply rounded-md border border-line px-1.5 py-0.5 font-mono text-[0.7rem] text-muted;
       }
       .row {
-        @apply flex items-center gap-3;
+        @apply flex flex-wrap items-center gap-[min(0.75rem,3vw)];
       }
       .btn {
-        @apply inline-flex shrink-0 cursor-pointer items-center justify-center rounded-lg bg-accent px-4 py-2 font-bold text-on-accent transition hover:enabled:-translate-y-px hover:enabled:shadow-[0_6px_16px_-8px_var(--color-accent)] disabled:cursor-not-allowed disabled:opacity-45;
+        @apply inline-flex max-w-full shrink-0 cursor-pointer items-center justify-center rounded-lg bg-accent px-4 py-2 font-bold text-on-accent transition hover:enabled:-translate-y-px hover:enabled:shadow-[0_6px_16px_-8px_var(--color-accent)] disabled:cursor-not-allowed disabled:opacity-45;
       }
       .btn-round {
-        @apply inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line text-lg text-bright transition hover:border-line-strong hover:bg-raised;
+        @apply inline-flex size-[max(40px,1.5em)] shrink-0 cursor-pointer items-center justify-center rounded-full border border-line text-lg text-bright transition hover:border-line-strong hover:bg-raised;
       }
       .field {
-        @apply w-full rounded-[10px] border border-line bg-bg px-3 py-2.5 text-ink transition placeholder:text-muted focus:border-accent focus:shadow-[0_0_0_3px_var(--color-accent-low)] focus:outline-none;
+        @apply w-full min-w-0 flex-[1_1_10rem] rounded-[10px] border border-line bg-bg px-3 py-2.5 text-ink transition placeholder:text-muted focus:border-accent focus:shadow-[0_0_0_3px_var(--color-accent-low)] focus:outline-none;
       }
       .hint {
         @apply text-sm text-muted;
@@ -115,9 +118,9 @@
   </style>
 </head>
 <body>
-  <main class="mx-auto grid max-w-2xl gap-6 px-4 py-10">
+  <main class="mx-auto grid max-w-2xl gap-6 px-[min(1rem,4vw)] py-10">
     <header class="grid gap-8 pb-2">
-      <nav class="flex items-center justify-between">
+      <nav class="flex flex-wrap items-center justify-between gap-2 whitespace-nowrap">
         <a href="https://sigmx.dev" class="inline-flex items-center gap-2.5 text-lg font-bold tracking-tight text-bright">
           <svg class="h-6 w-auto" viewBox="0 0 159.2 152.44" aria-hidden="true"><path fill="#d7ff00" d="M77.77 0L77.77 35.87L20.12 72.96L62 94.31L62 125.89L7.1 97.9A13 13 0 0 1 0 86.32L0 57.14A13 13 0 0 1 5.97 46.2ZM81.44 152.44L81.44 116.58L139.09 79.48L97.21 58.13L97.21 26.55L152.11 54.54A13 13 0 0 1 159.2 66.12L159.2 95.31A13 13 0 0 1 153.24 106.24Z"/></svg>
           sigmx
@@ -125,7 +128,7 @@
         <a href="https://sigmx.dev" class="text-sm font-medium text-muted transition-colors hover:text-bright">Docs ↗</a>
       </nav>
       <div class="grid gap-2">
-        <h1 class="text-4xl font-black tracking-tight text-bright">sigmx <span class="text-accent">+</span> Express</h1>
+        <h1 class="text-3xl font-black tracking-tight text-bright sm:text-4xl">sigmx <span class="text-accent">+</span> Express</h1>
         <p class="max-w-xl text-muted">Installed from npm. Vite bundles only the plugins this page and <code>server.js</code> use into <code>public/sigmx.js</code>; Express answers with HTML and event streams.</p>
       </div>
     </header>

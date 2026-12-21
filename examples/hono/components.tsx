@@ -24,7 +24,7 @@ export const Layout: FC<PropsWithChildren<{ title: string }>> = ({ title, childr
       <style {...tailwindStyle} dangerouslySetInnerHTML={{ __html: styles }} />
     </head>
     <body>
-      <main class="mx-auto grid max-w-2xl gap-6 px-4 py-10">{children}</main>
+      <main class="mx-auto grid max-w-2xl gap-6 px-[min(1rem,4vw)] py-10">{children}</main>
       <script type="module" src="/sigmx.js"></script>
     </body>
   </html>
@@ -70,7 +70,7 @@ const debouncedSearch = { 'data-on:input__debounce.200ms': "@get('/api/towns')" 
 export const Home: FC = () => (
   <>
     <header class="grid gap-8 pb-2">
-      <nav class="flex items-center justify-between">
+      <nav class="flex flex-wrap items-center justify-between gap-2 whitespace-nowrap">
         <a
           href="https://sigmx.dev"
           class="inline-flex items-center gap-2.5 text-lg font-bold tracking-tight text-bright"
@@ -85,7 +85,7 @@ export const Home: FC = () => (
         </a>
       </nav>
       <div class="grid gap-2">
-        <h1 class="text-4xl font-black tracking-tight text-bright">
+        <h1 class="text-3xl font-black tracking-tight text-bright sm:text-4xl">
           sigmx <span class="text-accent">+</span> Hono
         </h1>
         <p class="max-w-xl text-muted">
