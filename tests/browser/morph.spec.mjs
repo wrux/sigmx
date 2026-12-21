@@ -272,6 +272,67 @@ test.describe('server patch lifecycle', () => {
     });
   });
 
+  for (const [before, after, edit, expected, notify = true] of [
+    ['type="text"', 'type="number"', '42', 42],
+    ['type="number"', 'type="text"', '42', '42'],
+    ['type="text"', 'type="number"', 'draft', ''],
+    ['type="range" max="100"', 'type="range" max="50"', '80', 50],
+    ['type="range" min="0"', 'type="range" min="60"', '20', 60],
+    ['type="range" max="100"', 'type="range" max="90"', '80', 80, false],
+  ]) {
+    test(`binding follows ${before} to ${after} with live edit ${edit} and unchanged default`, async ({ page }) => {
+      const result = await page.evaluate(
+        async ({ before, after, edit }) => {
+          const html = (attrs) => `<input data-bind:price value="10" ${attrs}>`;
+          await window.update(html(before));
+          const field = document.querySelector('input');
+          field.value = edit;
+          field.dispatchEvent(new Event('input'));
+          const events = [];
+          field.addEventListener('sigmx-prop-change', () => events.push(field.value));
+          await window.update(html(after));
+          await window.update(html(after));
+          return [field === document.querySelector('input'), field.value, window.signals.price, events];
+        },
+        { before, after, edit },
+      );
+      expect(result).toEqual([true, String(expected), expected, notify ? [String(expected)] : []]);
+    });
+  }
+
+  test('range step changes follow native rounding and only publish a changed value', async ({ page }) => {
+    const result = await page.evaluate(async () => {
+      await window.update('<input type="range" min="0" value="10" data-bind:price>');
+      const field = document.querySelector('input');
+      const native = field.cloneNode();
+      native.value = field.value = '82';
+      field.dispatchEvent(new Event('input'));
+      native.step = '10';
+      let events = 0;
+      field.addEventListener('sigmx-prop-change', () => events++);
+      await window.update('<input type="range" min="0" value="10" data-bind:price step="10">');
+      return { expected: native.value, value: field.value, price: window.signals.price, events };
+    });
+    expect(result.value).toBe(result.expected);
+    expect(result.price).toBe(Number(result.expected));
+    expect(result.events).toBe(result.expected === '82' ? 0 : 1);
+  });
+
+  test('revealing a password respects a deferred change binding', async ({ page }) => {
+    const result = await page.evaluate(async () => {
+      await window.update('<input type="password" data-bind:secret__event.change>');
+      const field = document.querySelector('input');
+      field.value = 'pending';
+      field.dispatchEvent(new Event('input'));
+      await window.update('<input type="text" data-bind:secret__event.change>');
+      const pending = window.signals.secret;
+      field.dispatchEvent(new Event('change'));
+      return { pending, committed: window.signals.secret };
+    });
+    expect(result.pending).toBeUndefined();
+    expect(result.committed).toBe('pending');
+  });
+
   test('changing the click expression replaces the handler once', async ({ page }) => {
     const result = await page.evaluate(async () => {
       window.signals.count = 0;

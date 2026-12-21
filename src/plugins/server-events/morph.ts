@@ -73,6 +73,10 @@ export const watchSelect = (target: Element, ctx?: Ctx) => {
   return check;
 };
 
+// Text-like types share a binding. Revealing a password must not publish a pending edit.
+const bindingType = (type: string) =>
+  type === 'number' || type === 'range' ? 'number' : ['checkbox', 'radio', 'file'].includes(type) ? type : '';
+
 const morphNode = (a: Node, b: Node, ctx: Ctx): void => {
   if (a !== ctx._root && unchanged(a, b)) return;
   if (a.nodeName !== b.nodeName || (b as Element).localName === 'script')
@@ -85,6 +89,9 @@ const morphNode = (a: Node, b: Node, ctx: Ctx): void => {
     const keep = (next.getAttribute(ctx._preserve) ?? a.getAttribute(ctx._preserve) ?? '').split(/\s+/);
     const differs = (name: string) => !keep.includes(name) && a.getAttribute(name) !== next.getAttribute(name);
     const input = tag === 'input';
+    // A new type can change the binding's shape, and range limits can clamp a dirty value.
+    const type = input && el.type;
+    const live = input && el.value;
     const value = input && next.type !== 'file' && differs('value');
     const checked = input && differs('checked');
     const text = tag === 'textarea' && !keep.includes('value') && el.defaultValue !== next.defaultValue;
@@ -102,7 +109,13 @@ const morphNode = (a: Node, b: Node, ctx: Ctx): void => {
       if (tag === 'template') a.innerHTML = next.innerHTML;
       else morphChildren(a, b, ctx);
     }
-    if (value || checked || text) notify(a);
+    if (
+      value ||
+      checked ||
+      text ||
+      (type && (live !== el.value || (type !== el.type && bindingType(type) !== bindingType(el.type))))
+    )
+      notify(a);
   }
 };
 

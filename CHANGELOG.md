@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A server patch that clamps a slider or switches a field between text and number now updates its bound signal even when the default value stays the same.
+
 - Masks consume emoji literals correctly and avoid recursive input events when the browser strips a separator or whitespace.
 
 - `data-mask` waits for IME composition to finish before formatting input, even if a dynamic pattern changes mid-composition.

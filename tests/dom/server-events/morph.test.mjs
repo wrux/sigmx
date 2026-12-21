@@ -493,3 +493,33 @@ test('moving a selected group between retained fields publishes once per field',
     ['b', '東京'],
   ]);
 });
+
+test('a new input type notifies once when the live text and default both stay the same', (t) => {
+  const field = mount(t, '<input type="text" value="10">');
+  field.value = '42';
+  const events = [];
+  field.addEventListener('sigmx-prop-change', () => events.push([field.type, field.value]));
+  for (const type of ['number', 'number', 'text']) morph(field, el(`<input type="${type}" value="10">`));
+  assert.deepEqual(events, [
+    ['number', '42'],
+    ['text', '42'],
+  ]);
+});
+
+test('switching between text-like inputs does not publish a pending edit', (t) => {
+  const field = mount(t, '<input type="password">');
+  field.value = 'pending';
+  let events = 0;
+  field.addEventListener('sigmx-prop-change', () => events++);
+  morph(field, el('<input type="text">'));
+  assert.equal(field.value, 'pending');
+  assert.equal(events, 0);
+});
+
+test('a checkbox becoming a radio notifies even when its value is unchanged', (t) => {
+  const field = mount(t, '<input type="checkbox" value="x" checked>');
+  const events = [];
+  field.addEventListener('sigmx-prop-change', () => events.push(field.type));
+  morph(field, el('<input type="radio" value="x" checked>'));
+  assert.deepEqual(events, ['radio']);
+});
