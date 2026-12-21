@@ -168,10 +168,10 @@ test('redefining a leaf releases the old source and refreshes readers', () => {
   assert.deepEqual(seen, [1, 2]);
 });
 
-test('saved row edits publish exactly the current list across replacements and removals', () =>
+test('saved row edits publish exactly the lists that still contain the row', () =>
   check(
     fc.property(
-      fc.array(fc.tuple(fc.constantFrom('replace', 'edit', 'remove', 'append', 'reverse'), fc.nat()), {
+      fc.array(fc.tuple(fc.constantFrom('replace', 'edit', 'remove', 'append', 'reverse', 'copy'), fc.nat()), {
         minLength: 1,
         maxLength: 30,
       }),
@@ -182,16 +182,18 @@ test('saved row edits publish exactly the current list across replacements and r
         const saved = [$.rows[0]];
         const values = [0];
         let order = [0];
+        let copy = [];
         let emitted = [];
-        store.onPatch((patch) => emitted.push(patch.rows.map((row) => row.value)));
+        store.onPatch((patch) => emitted.push(JSON.parse(JSON.stringify(patch))));
         for (const [op, n] of steps) {
           emitted = [];
           const id = n % saved.length;
-          let notify = true;
-          if (op === 'edit') {
+          if (op === 'copy') {
+            copy = order.slice();
+            $.copy = [...$.rows];
+          } else if (op === 'edit') {
             saved[id].value++;
             values[id]++;
-            notify = order.includes(id);
           } else if (op === 'append') {
             order.push(saved.length);
             values.push(n);
@@ -210,12 +212,14 @@ test('saved row edits publish exactly the current list across replacements and r
             order.reverse();
             $.rows.reverse();
           }
-          const expected = order.map((i) => values[i]);
-          assert.deepEqual(emitted, notify ? [expected] : []);
-          assert.deepEqual(
-            $.rows.map((row) => row.value),
-            expected,
-          );
+          const rows = order.map((i) => ({ value: values[i] }));
+          const copied = copy.map((i) => ({ value: values[i] }));
+          const patch = {};
+          if (op !== 'copy' && (op !== 'edit' || order.includes(id))) patch.rows = rows;
+          if (op === 'copy' || (op === 'edit' && copy.includes(id))) patch.copy = copied;
+          assert.deepEqual(emitted, Object.keys(patch).length ? [patch] : []);
+          assert.deepEqual([...$.rows], rows);
+          assert.deepEqual([...($.copy ?? [])], copied);
         }
       },
     ),

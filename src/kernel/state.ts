@@ -26,10 +26,13 @@ const join = (a: string, b: string): string => (a ? `${a}.${b}` : b);
 const str = (k: unknown): k is string => typeof k === 'string';
 /** Proxy → the raw array or object behind it, so a proxied value can be stored or compared. */
 const rawOf = new WeakMap<object, object>();
-/** Per leaf signal, per raw object: its reactive proxy. */
-const proxies = new WeakMap<Signal<any>, WeakMap<object, any>>();
+const unwrap = (v: any): any => rawOf.get(v) ?? v;
 
 export const createStore = (): Store => {
+  const proxies = new WeakMap<Signal<any>, WeakMap<object, any>>();
+  // Track array leaves and externally supplied signals, whose values can change directly.
+  const arrays = new Map<string, Signal<any>>();
+  const indexed = new WeakSet<any[]>();
   const attached = new WeakMap<any[], WeakSet<object>>();
   const leaves = new Map<string, Signal<any>>();
   const kids = new Map<string, Set<string>>([['', new Set()]]);
@@ -90,6 +93,7 @@ export const createStore = (): Store => {
     const s = leaves.get(p);
     if (!s) return;
     leaves.delete(p);
+    arrays.delete(p);
     link(p, true);
     note(p, null);
     retire(s);
@@ -113,12 +117,13 @@ export const createStore = (): Store => {
       dropNs(p);
     });
 
-  const define = (p: string, node: Signal<any>): void =>
+  const define = (p: string, node: Signal<any>, external = true): void =>
     batch(() => {
       if (!safeKey(p)) return;
       dropNs(p);
       const old = leaves.get(p);
       leaves.set(p, node);
+      if (external) arrays.set(p, node);
       link(p);
       if (old) retire(old);
     });
@@ -127,20 +132,26 @@ export const createStore = (): Store => {
     batch(() => {
       if (!safeKey(p)) return;
       if (v == null) return remove(p);
-      v = rawOf.get(v) ?? v;
+      v = unwrap(v);
       if (isPlain(v)) {
         for (const k of [...ensureNs(p)]) if (!Object.hasOwn(v, k)) remove(join(p, k));
         for (const k of Object.keys(v)) set(join(p, k), v[k]);
         return;
       }
       dropNs(p);
-      const s = leaves.get(p);
+      let s = leaves.get(p);
       if (s instanceof Computed) throw new Error('1'); // a computed is read-only
       if (s) {
         if (Object.is(s.peek(), v)) return;
         s.value = v;
       } else {
-        define(p, new Signal(v));
+        s = new Signal(v);
+        define(p, s, false);
+      }
+      if (Array.isArray(v)) {
+        arrays.set(p, s);
+        attached.delete(v);
+        indexed.delete(v);
       }
       note(p, v);
     });
@@ -170,29 +181,44 @@ export const createStore = (): Store => {
    * inside (nested objects and arrays included) bump the leaf, and array methods run as one batch.
    * Proxies are cached per leaf, so the same object under two paths notifies both.
    */
-  const wrapArray = (raw: any[], s: Signal<any>, p: string): any => {
+  const wrapArray = (raw: any[], s: Signal<any>): any => {
     const cache = (proxies.get(s) ?? proxies.set(s, new WeakMap()).get(s)) as WeakMap<object, any>;
-    // Reads establish membership cheaply. Only a saved reference used after a structural
-    // change needs a search. Never run unrelated getters or loop on cyclic rows.
-    const touch = (target: object, structural: boolean) => {
-      const current = s.peek();
-      if (leaves.get(p) !== s || !Array.isArray(current)) return true;
-      if (target !== current && !attached.get(current)?.has(target)) {
-        const seen = new Set<object>([current]);
-        for (const obj of seen) {
-          for (const key of Object.keys(obj)) {
-            const v = Object.getOwnPropertyDescriptor(obj, key)?.value;
-            if (Array.isArray(v) || isPlain(v)) seen.add(rawOf.get(v) ?? v);
-          }
+    // A complete index can grow incrementally on append. Walk only data
+    // properties, so cycles terminate and unrelated getters never run.
+    const index = (start: object, live = new WeakSet<object>()) => {
+      const seen = new Set([start]);
+      for (const obj of seen) {
+        live.add(obj);
+        for (const key of Object.keys(obj)) {
+          const v = Object.getOwnPropertyDescriptor(obj, key)?.value;
+          if (Array.isArray(v) || isPlain(v)) seen.add(unwrap(v));
         }
-        if (!seen.has(target)) return true;
-        attached.set(current, new WeakSet(seen));
       }
-      if (structural) attached.delete(current);
-      note(p, current);
-      s.bump();
-      return true;
+      return live;
     };
+    const touch = (target: object, structural: boolean, added?: any) =>
+      batch(() => {
+        for (const [path, leaf] of arrays) {
+          const current = unwrap(leaf.peek());
+          if (!Array.isArray(current)) continue;
+          if (target !== current && !attached.get(current)?.has(target)) {
+            if (indexed.has(current)) continue;
+            const seen = index(current);
+            attached.set(current, seen);
+            indexed.add(current);
+            if (!seen.has(target)) continue;
+          }
+          if (structural) {
+            attached.delete(current);
+            indexed.delete(current);
+          } else if (indexed.has(current) && (Array.isArray(added) || isPlain(added))) {
+            index(unwrap(added), attached.get(current));
+          }
+          if (!(leaf instanceof Computed)) note(path, current);
+          leaf.bump();
+        }
+        return true;
+      });
     const wrap = (target: object): any => {
       let px = cache.get(target);
       if (!px) {
@@ -203,8 +229,8 @@ export const createStore = (): Store => {
             if (!v || typeof v !== 'object' || !(Array.isArray(v) || isPlain(v))) return v;
             const d = Object.getOwnPropertyDescriptor(t, k);
             if (d && !d.configurable && !d.writable) return v; // frozen data
-            const child = rawOf.get(v) ?? v;
-            const current = s.peek();
+            const child = unwrap(v);
+            const current = unwrap(s.peek());
             const live = attached.get(current);
             if (t === current || live?.has(t)) {
               if (live) live.add(child);
@@ -214,8 +240,8 @@ export const createStore = (): Store => {
           },
           set: (t, k, v) => {
             const old = Object.getOwnPropertyDescriptor(t, k)?.value;
-            (t as any)[k] = rawOf.get(v) ?? v;
-            return touch(t, typeof old === 'object' || (k === 'length' && Array.isArray(t) && old > t.length));
+            (t as any)[k] = unwrap(v);
+            return touch(t, typeof old === 'object' || (k === 'length' && Array.isArray(t) && old > t.length), v);
           },
           deleteProperty: (t, k) => {
             delete (t as any)[k];
@@ -234,7 +260,7 @@ export const createStore = (): Store => {
     const s = leaves.get(p);
     if (s) {
       const v = s.value;
-      return Array.isArray(v) ? wrapArray(v, s, p) : v;
+      return Array.isArray(v) ? wrapArray(unwrap(v), s) : v;
     }
     shape.value; // subscribe: a namespace may become a leaf, and a missing path may appear
     if (kids.has(p)) return ns(p);

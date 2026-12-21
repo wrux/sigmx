@@ -262,3 +262,123 @@ test('scoped snapshots strip only the requested path and isolate failing compute
     user: { profile: { ...profile, label: 'ชื่อ สมชาย' }, profiles: { other: true } },
   });
 });
+
+test('a shared array and spread copies publish all live aliases as one patch and render once', () => {
+  const store = createStore();
+  const $ = store.$;
+  $.a = [{ n: 0 }];
+  $.b = $.a;
+  $.copy = [...$.a];
+  const row = $.a[0];
+  const seen = [];
+  const stop = effect(() => seen.push([$.a[0].n, $.b[0].n, $.copy[0].n]));
+  const readers = { a: [], b: [], copy: [] };
+  const stops = Object.keys(readers).map((k) => effect(() => readers[k].push($[k][0].n)));
+  const patches = [];
+  store.onPatch((patch) => patches.push(Object.keys(patch).sort()));
+  row.n++;
+  assert.deepEqual(seen, [
+    [0, 0, 0],
+    [1, 1, 1],
+  ]);
+  assert.deepEqual(patches, [['a', 'b', 'copy']]);
+  $.b[0] = { n: 2 };
+  assert.deepEqual(patches.at(-1), ['a', 'b']);
+  row.n++;
+  assert.deepEqual(patches.at(-1), ['copy']);
+  assert.deepEqual(seen.at(-1), [2, 2, 2]);
+  assert.deepEqual(readers, { a: [0, 1, 2], b: [0, 1, 2], copy: [0, 1, 2] });
+  for (const dispose of stops) dispose();
+  stop();
+});
+
+test('moving a row to a new leaf keeps saved references live only in their new owner', () => {
+  const store = createStore();
+  const $ = store.$;
+  $.source = [{ nested: [0] }];
+  const row = $.source[0];
+  const nested = row.nested;
+  $.dest = [row];
+  delete $.source;
+  const seen = [];
+  const stop = effect(() => seen.push($.dest[0].nested?.length));
+  const patches = [];
+  store.onPatch((p) => patches.push(Object.keys(p)));
+  nested.push(1);
+  assert.deepEqual(seen, [1, 2]);
+  assert.deepEqual(patches, [['dest']]);
+  delete $.dest[0].nested;
+  nested.push(2);
+  assert.equal(patches.length, 2);
+  stop();
+});
+
+test('unrelated lists are indexed at most once across repeated edits and discover newly shared rows', () => {
+  const store = createStore();
+  const $ = store.$;
+  let scans = 0;
+  $.other = new Proxy([{}], {
+    ownKeys(target) {
+      scans++;
+      return Reflect.ownKeys(target);
+    },
+  });
+  $.rows = [{ n: 0 }];
+  const row = $.rows[0];
+  const patches = [];
+  store.onPatch((p) => patches.push(Object.keys(p).sort()));
+  for (let i = 0; i < 100; i++) row.n++;
+  assert.ok(scans <= 1);
+  assert.deepEqual(patches.at(-1), ['rows']);
+  $.other.push(row);
+  row.n++;
+  assert.deepEqual(patches.at(-1), ['other', 'rows']);
+});
+
+test('computed array views refresh for shared edits without becoming writable patch paths', () => {
+  const store = createStore();
+  const $ = store.$;
+  $.items = [{ n: 1 }];
+  store.define(
+    'view',
+    computed(() => $.items),
+  );
+  const seen = [];
+  const stop = effect(() => seen.push([$.view.length, $.view[0].n]));
+  const patches = [];
+  store.onPatch((patch) => patches.push(Object.keys(patch)));
+  $.items[0].n++;
+  $.items.push({ n: 3 });
+  assert.deepEqual(seen, [
+    [1, 1],
+    [1, 2],
+    [2, 2],
+  ]);
+  assert.deepEqual(patches, [['items'], ['items']]);
+  stop();
+});
+
+test('alternating appends index only new rows and still discover shared descendants', () => {
+  const store = createStore();
+  const $ = store.$;
+  let scans = 0;
+  for (const k of ['a', 'b']) {
+    $[k] = new Proxy([], {
+      ownKeys(target) {
+        scans++;
+        return Reflect.ownKeys(target);
+      },
+    });
+  }
+  for (let i = 0; i < 100; i++) {
+    $.a.push({ n: i });
+    $.b.push({ n: i });
+  }
+  const shared = $.a[0];
+  $.b.push({ nested: [shared] });
+  const patches = [];
+  store.onPatch((p) => patches.push(Object.keys(p).sort()));
+  shared.n++;
+  assert.deepEqual(patches, [['a', 'b']]);
+  assert.ok(scans <= 2, `expected a single scan per array, got ${scans}`);
+});

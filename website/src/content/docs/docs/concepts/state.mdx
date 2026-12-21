@@ -30,6 +30,8 @@ Every write is a JSON merge-patch (RFC 7396): objects merge, `null` removes, oth
 
 Arrays are leaves that notify on mutation: `push`, `splice`, index assignment and `length` changes all re-run readers, and a method call notifies once. Objects and arrays nested inside an array are reactive in place too, so `$list[0].done = true` re-runs readers of `$list`.
 
+A spread copy such as `$selected = [...$list]` shares its rows with the original list. Editing a shared row updates readers of both lists in one batch. If you remove the row from one list, further edits through a saved reference update only the list that still contains it. This tracking applies within one store and requires writes through the store's proxies.
+
 <Live html={`
 <div data-signals="{ list: [3, 1, 2] }" class="row">
   <button data-on:click="$list.push($list.length + 1)">push</button>

@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://sigmx.dev"><img src=".github/banner.png" alt="sigmx: it’s just HTML. Your server streams HTML, sigmx morphs it in, and signals handle the rest, from a 4.7 KB core." width="100%"></a>
+  <a href="https://sigmx.dev"><img src=".github/banner.png" alt="sigmx: it’s just HTML. Your server streams HTML, sigmx morphs it in, and signals handle the rest, from a 4.8 KB core." width="100%"></a>
 </p>
 
 <p align="center">
@@ -21,7 +21,7 @@
 
 Your server renders HTML, as it always has. The browser asks for more of it with `@get` and `@post`, and sigmx morphs the response into the page without losing focus, typed input or scroll position. Client state lives in signals declared in markup; binding, computed values and effects keep the page in step; and when one request should keep delivering, the same call reads a stream of patches.
 
-Everything beyond the **4.7 KB** core is a plugin, and the build reads your markup and ships only the ones it uses.
+Everything beyond the **4.8 KB** core is a plugin, and the build reads your markup and ships only the ones it uses.
 
 ```html
 <div data-signals="{ count: 0, name: '' }">
@@ -36,7 +36,7 @@ Everything beyond the **4.7 KB** core is a plugin, and the build reads your mark
 
 ## Why sigmx
 
-- **Tiny.** Just 11.3 KB Brotli for the default standalone build with 40 plugins; auto mode can shrink your bundle further by including only the plugins your markup uses. The full 50-plugin build is 11.8 KB. Zero runtime dependencies.
+- **Tiny.** Just 11.3 KB Brotli for the default standalone build with 40 plugins; auto mode can shrink your bundle further by including only the plugins your markup uses. The full 50-plugin build is 11.9 KB. Zero runtime dependencies.
 - **Server-driven.** Return HTML from any endpoint and it is morphed in by id. Return JSON to merge signals, or an event stream to push many patches over one request, with `Last-Event-ID` reconnects.
 - **Reactive where it matters.** Signals declared in markup; `bind`, `show`, `class`, computed values and effects. No component model, no virtual DOM.
 - **The build decides what ships.** Auto mode scans your source and bundles only the plugins it finds. Precompilation turns every expression into a function at build time, so the browser never calls `new Function` and a strict CSP needs no exceptions.
@@ -159,11 +159,11 @@ Brotli, measured from the real source by `npm run size` and `npm run compare`:
 
 | | brotli |
 | --- | ---: |
-| **sigmx** core | **4.7 KB** |
-| **sigmx** core, precompiled expressions | **4.0 KB** |
-| **sigmx** essentials (state, rendering, forms, requests, morph) | **9.6 KB** |
+| **sigmx** core | **4.8 KB** |
+| **sigmx** core, precompiled expressions | **4.1 KB** |
+| **sigmx** essentials (state, rendering, forms, requests, morph) | **9.7 KB** |
 | **sigmx** compact standalone, 40 plugins | **11.3 KB** |
-| **sigmx** everything, 50 plugins | **11.8 KB** |
+| **sigmx** everything, 50 plugins | **11.9 KB** |
 | Datastar 1.0.3 | 11.8 KB |
 | htmx 4.0.2 | 11.8 KB |
 | Alpine.js 3.17.6 | 17.6 KB |

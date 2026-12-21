@@ -90,6 +90,9 @@ for (const [name, entry] of Object.entries(variants)) {
       read();
       button.click();
       read();
+      $.alias = [...$.rows];
+      $.alias[0].n++;
+      read();
       window.sigmx.destroy();
       button.click();
       $.a = 100;
@@ -104,7 +107,8 @@ for (const [name, entry] of Object.entries(variants)) {
         ['8', 'true', '€ 🚀 日 5'],
         ['13', 'true', '€ 🚀 日 5'],
         ['16', 'false', '€ 🚀 日 8'],
-        ['16', 'false', '€ 🚀 日 8'],
+        ['17', 'false', '€ 🚀 日 8'],
+        ['17', 'false', '€ 🚀 日 8'],
       ],
       right: false,
     });
