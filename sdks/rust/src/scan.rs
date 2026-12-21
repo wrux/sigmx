@@ -398,14 +398,25 @@ pub fn custom_plugin_meta(export: &str, source: &str, from: &str) -> Option<Plug
         let mut k = body_start;
         while k < b.len() && depth > 0 {
             match b[k] {
+                quote @ (b'\'' | b'"' | b'`') => {
+                    k += 1;
+                    while k < b.len() && b[k] != quote {
+                        k += if b[k] == b'\\' { 2 } else { 1 };
+                    }
+                }
+                b'/' if b.get(k + 1) == Some(&b'/') => k += source[k..].find(['\n', '\r'])?,
+                b'/' if b.get(k + 1) == Some(&b'*') => k += 3 + source[k + 2..].find("*/")?,
                 b'{' => depth += 1,
                 b'}' => depth -= 1,
                 _ => {}
             }
             k += 1;
         }
-        let body = &source[body_start..k.saturating_sub(1).max(body_start)];
-        let name = quoted_field(body, "name")?;
+        if depth != 0 {
+            return None;
+        }
+        let body = &source[body_start..k - 1];
+        let name = quoted_field(body, "name").filter(|name| !name.is_empty())?;
         let args = body
             .find("args")
             .filter(|&a| a == 0 || !is_ident(b[body_start + a - 1]))
@@ -440,6 +451,9 @@ pub fn custom_plugin_meta(export: &str, source: &str, from: &str) -> Option<Plug
 /// True if `source` refers to the plugin: `data-<name>` for directives (any listed prefix),
 /// `@name(` for functions, the name as a quoted string for handlers.
 pub fn mentions(source: &str, p: &PluginMeta, prefixes: &[String]) -> bool {
+    if p.name.is_empty() {
+        return false;
+    }
     match p.kind {
         Kind::Attribute => prefixes
             .iter()

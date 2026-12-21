@@ -300,3 +300,78 @@ test('a function filter sees every change', async () => {
   assert.deepEqual(seen, ['keep']);
   await body.cancel();
 });
+
+test('already aborted requests never start a live render', async () => {
+  const controller = new AbortController();
+  controller.abort();
+  let calls = 0;
+  const response = liveContent({
+    request: new Request('http://site/', { signal: controller.signal }),
+    initial: true,
+    render: () => calls++,
+  });
+  const reader = response.body.getReader();
+  try {
+    assert.equal((await reader.read()).done, true);
+    assert.equal(calls, 0);
+  } finally {
+    await reader.cancel();
+  }
+});
+
+test('cancelling queued changes drops the timer and releases the request listener', async (t) => {
+  const request = new Request('http://site/');
+  const remove = t.mock.method(request.signal, 'removeEventListener');
+  let calls = 0;
+  const response = liveContent({ request, debounce: 10, render: () => calls++ });
+  emitContentChange({ kind: 'save', collection: 'posts' });
+  await response.body.cancel();
+  await wait(20);
+  assert.equal(calls, 0);
+  assert.ok(remove.mock.calls.some((c) => c.arguments[0] === 'abort'));
+});
+
+test('late writes and queued renders are ignored after disconnect', async () => {
+  const controller = new AbortController();
+  let release;
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  let calls = 0,
+    writer;
+  const response = liveContent({
+    request: new Request('http://site/', { signal: controller.signal }),
+    initial: true,
+    debounce: 0,
+    render: async ({ stream }) => {
+      calls++;
+      writer = stream;
+      await gate;
+      stream.patchSignals({ late: true });
+    },
+  });
+  emitContentChange({ kind: 'save', collection: 'posts' });
+  await wait(10);
+  controller.abort();
+  release();
+  await wait(5);
+  assert.equal(writer.closed, true);
+  assert.equal(calls, 1);
+  assert.equal(await response.text(), ': open\n\n');
+});
+
+test('a disconnect during enqueue closes the subscription exactly once', async (t) => {
+  const ac = new AbortController();
+  const request = new Request('http://site/', { signal: ac.signal });
+  const remove = t.mock.method(request.signal, 'removeEventListener');
+  const response = liveContent({ request, debounce: 0, render: ({ stream }) => stream.patchSignals({ x: 1 }) });
+  const r = response.body.getReader();
+  await r.read();
+  t.mock.method(ReadableStreamDefaultController.prototype, 'enqueue', () => {
+    ac.abort();
+    throw new TypeError('stream closed');
+  });
+  emitContentChange({ kind: 'save', collection: 'posts', id: '1', at: Date.now() });
+  assert.equal((await r.read()).done, true);
+  assert.equal(remove.mock.calls.filter((c) => c.arguments[0] === 'abort').length, 1);
+});

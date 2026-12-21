@@ -115,6 +115,19 @@ where
     Driven::new(Some(Box::pin(fut)), rx)
 }
 
+impl<F> Drop for Driven<F> {
+    fn drop(&mut self) {
+        // A timer may keep the forwarding waker alive after the reader cancels.
+        let reader = self
+            .forward
+            .0
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .take();
+        drop(reader);
+    }
+}
+
 impl<F: Future<Output = ()>> Stream for Driven<F> {
     type Item = Event;
 

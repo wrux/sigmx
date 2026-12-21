@@ -75,7 +75,7 @@ maud = "0.27"
 tempfile = "3"
 
 [workspace]
-members = [".", "examples/worker", "examples/worker/assetc"]
+members = [".", "examples/worker", "examples/worker/assetc", "tests/worker"]
 default-members = ["."]
 resolver = "2"
 

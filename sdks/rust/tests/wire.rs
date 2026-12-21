@@ -162,3 +162,44 @@ fn shared_typescript_wire_fixtures() {
         assert_eq!(event.to_string(), case["wire"].as_str().unwrap());
     }
 }
+
+#[test]
+fn modes_and_event_builders_preserve_metadata() {
+    use PatchMode::*;
+    for (mode, name) in [
+        (Outer, "outer"),
+        (Inner, "inner"),
+        (Replace, "replace"),
+        (Prepend, "prepend"),
+        (Append, "append"),
+        (Before, "before"),
+        (After, "after"),
+        (Remove, "remove"),
+    ] {
+        assert_eq!(mode.to_string(), name);
+    }
+    let t = Duration::from_millis(17);
+    let p = PatchElements::new("あ").id("一").retry(t);
+    let s = ExecuteScript::new("go()")
+        .attributes([("type", "module"), ("nonce", "xyz")])
+        .id("一")
+        .retry(t);
+    for event in [
+        Event::from(&p),
+        Event::from(&s),
+        Event::new("ping").id("一").retry(t),
+    ] {
+        let wire = event.to_string();
+        assert!(wire.starts_with("id: 一\nretry: 17\nevent: "), "{wire}");
+    }
+    assert!(s
+        .to_event()
+        .to_string()
+        .contains(r#"type="module" nonce="xyz""#));
+    assert_eq!(Event::from(&p), p.into_event());
+    let signals: PatchSignals = serde_json::json!({"名":"🙂"}).into();
+    assert!(signals
+        .into_event()
+        .to_string()
+        .contains(r#"data: signals {"名":"🙂"}"#));
+}

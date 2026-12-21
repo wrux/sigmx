@@ -10,12 +10,16 @@ use ::http::request::Parts;
 use ::http::Response;
 use serde::de::DeserializeOwned;
 
-fn build(status: u16, headers: &[(&str, String)], body: String) -> Response<String> {
+pub(crate) fn build<T: Default>(status: u16, headers: &[(&str, String)], body: T) -> Response<T> {
     let mut b = Response::builder().status(status);
     for (k, v) in headers {
         b = b.header(*k, v.as_str());
     }
-    b.body(body).expect("valid response")
+    b.body(body).unwrap_or_else(|_| {
+        let mut response = Response::new(T::default());
+        *response.status_mut() = ::http::StatusCode::INTERNAL_SERVER_ERROR;
+        response
+    })
 }
 
 impl From<HtmlResponse> for Response<String> {

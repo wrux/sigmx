@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Fixed Astro builds from project paths containing spaces or non-ASCII characters.
+- Made Hono live and fixed event framing consistent. Hono and EmDash now release pending timers or request listeners on disconnect and avoid echoing malformed request data.
+- Hono and Rust now recognise mixed-case JSON media types. The Rust scanner rejects incomplete plugin metadata safely. Invalid HTTP or Axum response headers and statuses return an empty 500 response.
+- Cancelling a Rust stream now releases its reader even when a delayed callback keeps the forwarding waker alive.
+
 - Fixed Unicode signal names, multilingual input bindings and fragment navigation. Invalid numeric HTML references no longer crash precompilation. Unterminated template literals now fail compilation.
 - Kept stream values inside their event for CR, LF and CRLF in both the JavaScript and Rust helpers. Reconnects now respect UTF-8 IDs, ID resets and ID-only blocks. Cancellation clears the pending retry timer.
 - Isolated expression caches by compiler, restricted precompiled lookups to own entries, and applied reserved signal path checks consistently. Input parse errors no longer echo request data.

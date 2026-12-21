@@ -79,7 +79,7 @@ pub struct RawRequest<'a> {
 /// a JSON body, or form fields for `contentType: 'form'`.
 pub fn parse_signals(req: &RawRequest<'_>) -> Result<Map<String, Value>, SignalsError> {
     let method = req.method.to_ascii_uppercase();
-    let content_type = req.content_type.unwrap_or("");
+    let content_type = req.content_type.unwrap_or("").to_ascii_lowercase();
     let raw = if method == "GET" || method == "DELETE" {
         from_query(req.query.unwrap_or(""))?
     } else if content_type.contains("application/json") {

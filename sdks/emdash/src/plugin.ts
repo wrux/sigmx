@@ -115,8 +115,8 @@ export async function readRouteSignals(input: unknown, schema?: StandardSchema<a
     else if (isFormData(raw))
       raw = fieldsToObject(raw.entries.map((e) => [e.name, e.kind === 'text' ? e.value : e] as [string, unknown]));
     else if (isObject(raw) && typeof raw[SIGNALS_KEY] === 'string') raw = JSON.parse(raw[SIGNALS_KEY] as string);
-  } catch (e) {
-    throw new SignalsError(`could not parse signals: ${(e as Error).message}`, [], 400);
+  } catch {
+    throw new SignalsError('could not parse signals', [], 400);
   }
   if (!isObject(raw)) throw new SignalsError('signals must be an object', [], 400);
   return validateSignals(raw, schema);

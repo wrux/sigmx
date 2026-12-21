@@ -219,3 +219,100 @@ test('isRequest lets one route answer a page or a partial', async () => {
   assert.equal(await (await a.request('/page')).text(), '<html><body><p id="x">page</p></body></html>');
   assert.equal(await (await a.request('/page', { headers: sigmxHeaders })).text(), '<p id="x">partial</p>');
 });
+
+test('live and fixed responses match the shared multilingual wire fixtures', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const cases = JSON.parse(await readFile(new URL('../../../tests/wire.json', import.meta.url), 'utf8'));
+  const a = app()
+    .get('/live', (c) =>
+      c.var.sigmx.stream(async (s) => {
+        for (const event of cases) await s.send(event);
+      }),
+    )
+    .get('/fixed', (c) => c.var.sigmx.events(...cases));
+  for (const path of ['/fixed', '/live'])
+    assert.equal(await (await a.request(path)).text(), cases.map((e) => e.wire).join(''));
+});
+
+test('closing a stream completes pending writes and ignores later writes', async () => {
+  const a = app().get('/stream', (c) =>
+    c.var.sigmx.stream(async (s) => {
+      s.onAbort(() => assert.fail('unexpected disconnect'));
+      await s.removeElements('#old');
+      await s.executeScript('void 0');
+      await s.close();
+      await s.patchSignals({ late: true });
+    }),
+  );
+  const text = await (await a.request('/stream')).text();
+  assert.match(text, /selector #old\ndata: mode remove/);
+  assert.match(text, /void 0/);
+  assert.doesNotMatch(text, /late/);
+});
+
+test('query lists, empty bodies and mixed case JSON follow the server contract', async () => {
+  const a = app().all('/s', async (c) => c.json(await c.var.sigmx.signals()));
+  assert.deepEqual(await (await a.request('/s?q=1&q=2&n=a', { method: 'DELETE' })).json(), { q: ['1', '2'], n: 'a' });
+  for (const [type, body, expected] of [
+    ['text/plain', 'hi', {}],
+    ['application/json', '', {}],
+    ['Application/JSON', '{"名前":1}', { 名前: 1 }],
+  ]) {
+    const response = await a.request('/s', { method: 'POST', headers: { 'content-type': type }, body });
+    assert.deepEqual(await response.json(), expected);
+  }
+});
+
+test('malformed input is not echoed and non-object signals are rejected', async () => {
+  const a = app().get('/s', async (c) => c.json(await c.var.sigmx.signals()));
+  for (const data of ['null', '[]', '42', 'private-value']) {
+    const res = await a.request(`/s?sigmx=${encodeURIComponent(data)}`);
+    assert.equal(res.status, 400);
+    assert.doesNotMatch(await res.text(), /private-value/);
+  }
+});
+
+test('unexpected validator errors reach the application error handler', async () => {
+  const failure = new Error('validator offline');
+  const a = app()
+    .get('/s', async (c) =>
+      c.json(
+        await c.var.sigmx.signals({
+          '~standard': {
+            validate() {
+              throw failure;
+            },
+          },
+        }),
+      ),
+    )
+    .onError((e, c) => c.text(e === failure ? 'handled' : 'wrong error', 500));
+  const res = await a.request('/s');
+  assert.equal(res.status, 500);
+  assert.equal(await res.text(), 'handled');
+});
+
+test('a disconnected client clears concurrent sleeps and suppresses later writes', async (t) => {
+  const { SigmxStream } = await import('../dist/index.js');
+  let abort;
+  const api = {
+    onAbort(fn) {
+      abort = fn;
+    },
+    write: assert.fail,
+  };
+  const stream = new SigmxStream(api);
+  const schedule = t.mock.method(globalThis, 'setTimeout');
+  const cancel = t.mock.method(globalThis, 'clearTimeout');
+  const waits = [stream.sleep(10000), stream.sleep(20000)];
+  const timers = schedule.mock.calls.map((c) => c.result);
+  t.after(() => timers.forEach(clearTimeout));
+  api.aborted = true;
+  abort();
+  assert.equal(timers.length, 2);
+  assert.ok(timers.every((timer) => cancel.mock.calls.some((c) => c.arguments[0] === timer)));
+  await Promise.all(waits);
+  await stream.sleep(30000);
+  assert.equal(schedule.mock.callCount(), 2);
+  await stream.patchSignals({ late: true });
+});

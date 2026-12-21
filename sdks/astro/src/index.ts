@@ -128,33 +128,24 @@ export default function sigmx(options: SigmxIntegrationOptions = {}): AstroInteg
     name: '@sigmx/astro',
     hooks: {
       'astro:config:setup': ({ injectScript, updateConfig, config }) => {
-        const root = new URL(config.root).pathname;
+        const root = fileURLToPath(config.root);
         const prefixes = ([] as string[]).concat(options.prefix ?? 'data-');
         const plugins: any[] = [];
         if (options.plugins === 'auto') plugins.push(sigmxAuto({ ...options.auto, root, prefixes }));
         if (options.precompile) {
           const po = typeof options.precompile === 'object' ? options.precompile : {};
-          plugins.push(
-            sigmxPrecompile({
-              include: po.include,
-              extensions: po.extensions,
-              custom: po.custom ?? options.auto?.custom,
-              dir: po.dir ?? options.auto?.dir,
-              root,
-              prefixes,
-            }),
-          );
-        }
-        if (plugins.length) updateConfig({ vite: { plugins } });
-        if (options.precompile && (typeof options.precompile !== 'object' || options.precompile.perPage !== false))
-          perPage = {
+          const scan = {
             root,
             prefixes,
-            include: typeof options.precompile === 'object' ? options.precompile.include : undefined,
-            extensions: typeof options.precompile === 'object' ? options.precompile.extensions : undefined,
-            custom: (typeof options.precompile === 'object' && options.precompile.custom) || options.auto?.custom,
-            dir: (typeof options.precompile === 'object' ? options.precompile.dir : undefined) ?? options.auto?.dir,
+            include: po.include,
+            extensions: po.extensions,
+            custom: po.custom ?? options.auto?.custom,
+            dir: po.dir ?? options.auto?.dir,
           };
+          plugins.push(sigmxPrecompile(scan));
+          if (po.perPage !== false) perPage = scan;
+        }
+        if (plugins.length) updateConfig({ vite: { plugins } });
         if (options.inject === false) return;
         injectScript(
           'page',

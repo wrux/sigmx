@@ -27,3 +27,38 @@ jobs:
           SIGMX_RUNS: '20000'
           SIGMX_SEQUENCES: '10000'
           SIGMX_CYCLES: '10000'
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run test:browser -- endurance.spec
+        env:
+          SIGMX_CROSS_BROWSER: '1'
+          SIGMX_BROWSER_CYCLES: '10000'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-endurance
+          path: playwright-report/
+          retention-days: 14
+
+  worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: sdks/rust
+      - name: Match the CLI to the resolved wasm-bindgen crate
+        working-directory: sdks/rust
+        run: |
+          version=$(cargo tree -p wasm-bindgen --depth 0 --prefix none | cut -d 'v' -f 2)
+          cargo install wasm-bindgen-cli --locked --version "=$version"
+      - run: npm run test:worker

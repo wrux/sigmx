@@ -185,7 +185,7 @@ export const liveContent = (o: LiveContentOptions): Response => {
   let pending: ContentChange[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
   let running = Promise.resolve();
-  let stop = () => {};
+  const { signal } = o.request;
 
   const write = (text: string) => {
     if (!open) return;
@@ -223,6 +223,7 @@ export const liveContent = (o: LiveContentOptions): Response => {
   function close() {
     if (!open) return;
     open = false;
+    signal?.removeEventListener('abort', close);
     stop();
     if (timer) clearTimeout(timer);
     clearInterval(beat);
@@ -238,12 +239,13 @@ export const liveContent = (o: LiveContentOptions): Response => {
     cancel: () => close(),
   });
   const beat = setInterval(() => write(': keep-alive\n\n'), o.heartbeat ?? 20_000);
-  stop = onContentChange((change) => {
+  const stop = onContentChange((change) => {
     if (!open || (o.filter && !matchesChange(o.filter, change))) return;
     pending.push(change);
     timer ??= setTimeout(flush, debounce);
   });
-  o.request.signal?.addEventListener('abort', close, { once: true });
+  if (signal?.aborted) close();
+  else signal?.addEventListener('abort', close, { once: true });
   // A first comment flushes the headers, so the client sees the stream open at once.
   write(': open\n\n');
   if (o.initial) run([]);

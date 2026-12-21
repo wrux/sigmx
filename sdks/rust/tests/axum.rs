@@ -222,3 +222,33 @@ async fn the_client_is_served_with_an_etag() {
         .unwrap();
     assert_eq!(res.status(), StatusCode::NOT_MODIFIED);
 }
+
+#[tokio::test]
+async fn invalid_metadata_and_broken_bodies_are_errors() {
+    use axum::response::IntoResponse;
+    for invalid in [html("private").status(0), html("private").selector("x\ny")] {
+        let res = invalid.into_response();
+        assert_eq!(res.status(), 500);
+        assert_eq!(text(res).await, "");
+    }
+    let (mut tx, rx) = futures_channel::mpsc::unbounded::<Result<String, std::io::Error>>();
+    tx.start_send(Err(std::io::Error::other("interrupted")))
+        .unwrap();
+    drop(tx);
+    let request = Request::post("/form").body(Body::from_stream(rx)).unwrap();
+    let res = app().oneshot(request).await.unwrap();
+    assert_eq!(res.status(), 400);
+}
+
+#[tokio::test]
+async fn fixed_and_streamed_events_match() {
+    use axum::response::IntoResponse;
+    let signals = PatchSignals::new("{}");
+    let script = ExecuteScript::new("go()");
+    let (tx, rx) = sigmx::stream::channel();
+    assert!(tx.send(signals.to_event()));
+    assert!(tx.send(script.to_event()));
+    drop(tx);
+    let expected = text(signals.into_response()).await + &text(script.into_response()).await;
+    assert_eq!(text(Sse::stream(rx).into_response()).await, expected);
+}

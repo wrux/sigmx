@@ -173,3 +173,18 @@ test('the server entry is sigmx/server for Astro endpoints', async () => {
   assert.equal(res.headers.get('content-type'), 'text/event-stream');
   assert.deepEqual(await readSignals(new Request(`http://x/?sigmx=${encodeURIComponent('{"q":"a"}')}`)), { q: 'a' });
 });
+
+test('native requests with missing markers and empty string bodies are ordinary empty requests', async () => {
+  const route = sigmxRoute({
+    handler: ({ signals, isRequest }) => {
+      assert.equal(isRequest, false);
+      assert.deepEqual(signals, {});
+    },
+  });
+  await route.handler({ input: '', request: new Request('http://site/x') });
+});
+
+test('route parse errors never reflect the input', async () => {
+  const res = await sigmxRoute({ handler: () => assert.fail() }).handler({ input: 'private-value' });
+  assert.doesNotMatch(JSON.stringify(res), /private-value/);
+});

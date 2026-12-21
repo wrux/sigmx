@@ -331,3 +331,94 @@ fn dir_entries_import_each_builtin_from_its_own_module() {
     let entry = Entry::selection(sel, Source::Package("sigmx".into())).module();
     assert!(entry.contains("import { applyElements, applyState, bind, httpGet, httpPost, on } from \"sigmx/plugins\";\n"), "{entry}");
 }
+
+#[test]
+fn incomplete_or_empty_metadata_is_not_a_plugin() {
+    for body in ["name:'ok', note:'日本語", "name:''})", "name:variable})"] {
+        let source = format!("export const x = handler({{{body}");
+        assert!(custom_plugin_meta("x", &source, "./x").is_none(), "{body}");
+    }
+    for kind in [Kind::Handler, Kind::Action, Kind::Attribute] {
+        assert!(!mentions("@()", &meta("", kind), &[String::new()]));
+    }
+}
+
+#[test]
+fn metadata_ignores_other_identifiers_and_dynamic_values() {
+    let source = r#"
+        const reexport = 1, exported = 2;
+        export const xyz = action({});
+        export const x = other({});
+        export const x = attributeFactory({});
+        export const x = handler(config);
+        export const x = action({surname:'wrong', names:[], name:'ไทย',
+            nonliteral:true, literals:true, literal:false, args:['名前',unknown,'q']});
+    "#;
+    let m = custom_plugin_meta("x", source, "./x").unwrap();
+    assert_eq!(m.name, "ไทย");
+    assert_eq!(m.args, ["名前", "q"]);
+    assert!(!m.literal);
+    let dynamic = "export const x = handler({name:'toast', args: f([])})";
+    assert!(custom_plugin_meta("x", dynamic, "x")
+        .unwrap()
+        .args
+        .is_empty());
+    assert!(custom_plugin_meta("x", "export const x;", "x").is_none());
+    assert!(!mentions(
+        "a.toast' a-toast'",
+        &meta("toast", Kind::Handler),
+        &prefixes()
+    ));
+}
+
+#[test]
+fn configured_plugins_and_import_paths_keep_their_metadata() {
+    for (kind, name) in [
+        (Kind::Attribute, "attribute"),
+        (Kind::Action, "action"),
+        (Kind::Handler, "handler"),
+    ] {
+        assert_eq!(kind.as_str(), name);
+    }
+    let c = CustomPlugin::from(("upper", "x.js"))
+        .literal(true)
+        .args(["value"]);
+    assert!(c.literal);
+    assert_eq!(c.args, ["value"]);
+    assert_eq!(Source::Package("sigmx".into()).plugins(), "sigmx/plugins");
+    assert_eq!(
+        Source::Dir("./vendor/".into()).plugins(),
+        "./vendor/plugins/index.js"
+    );
+    assert_eq!(
+        scan::relative_specifier("app/out".as_ref(), "app/a/../js/x.js".as_ref()),
+        "../js/x.js"
+    );
+    assert_eq!(
+        scan::implied("boost"),
+        ["httpGet", "httpPost", "applyElements", "applyState"]
+    );
+}
+
+#[test]
+fn scan_walk_skips_hidden_and_build_directories() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    for name in [".cache", "target", "node_modules", "src"] {
+        fs::create_dir(root.join(name)).unwrap();
+        fs::write(root.join(name).join("app.rs"), "data-text").unwrap();
+    }
+    let mut found = vec![];
+    scan::walk(root, &[".rs".into()], &mut found);
+    assert_eq!(found, [root.join("src/app.rs")]);
+}
+
+#[test]
+fn braces_in_plugin_strings_and_comments_do_not_change_the_definition_boundary() {
+    let source = r#"export const x = attribute({
+        // don't count this }
+        note: "escaped \" }", /* } */
+        name:'ไทย', example: '{', template: `{`
+    })"#;
+    assert_eq!(custom_plugin_meta("x", source, "./x").unwrap().name, "ไทย");
+}

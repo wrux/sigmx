@@ -116,32 +116,19 @@ impl IntoResponse for SignalsError {
     }
 }
 
-fn with_headers(status: u16, headers: Vec<(&'static str, String)>, body: Body) -> Response {
-    let mut res = Response::new(body);
-    *res.status_mut() = StatusCode::from_u16(status).unwrap_or(StatusCode::OK);
-    for (k, v) in headers {
-        if let Ok(v) = v.parse() {
-            res.headers_mut().insert(k, v);
-        }
-    }
-    res
-}
-
 impl IntoResponse for HtmlResponse {
     fn into_response(self) -> Response {
-        let headers = self.headers();
-        with_headers(self.status, headers, Body::from(self.body))
+        ::http::Response::<String>::from(self).map(Body::from)
     }
 }
 impl IntoResponse for JsonResponse {
     fn into_response(self) -> Response {
-        let headers = self.headers();
-        with_headers(self.status, headers, Body::from(self.body))
+        ::http::Response::<String>::from(self).map(Body::from)
     }
 }
 impl IntoResponse for SseResponse {
     fn into_response(self) -> Response {
-        with_headers(self.status, sse_headers(), Body::from(self.body))
+        ::http::Response::<String>::from(self).map(Body::from)
     }
 }
 impl IntoResponse for Event {
@@ -245,7 +232,7 @@ impl Sse {
 
 impl IntoResponse for Sse {
     fn into_response(self) -> Response {
-        with_headers(200, sse_headers(), self.body)
+        crate::http::build(200, &sse_headers(), self.body)
     }
 }
 

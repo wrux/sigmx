@@ -91,3 +91,67 @@ fn one_shot_wakers_reach_every_pull() {
         ]
     );
 }
+
+#[test]
+fn cloned_writers_keep_a_channel_alive_until_the_last_close() {
+    use sigmx::stream::{channel, chunks};
+    let (writer, rx) = channel();
+    let other = writer.clone();
+    let mut bytes = Box::pin(chunks::<_, ()>(rx));
+    let flag = Arc::new(Flag(AtomicBool::new(false)));
+    let waker = Waker::from(flag.clone());
+    let mut cx = Context::from_waker(&waker);
+    assert!(bytes.as_mut().poll_next(&mut cx).is_pending());
+    assert!(writer.patch_elements("<p>東京</p>"));
+    assert!(flag.0.load(Ordering::SeqCst));
+    writer.close();
+    assert!(!other.is_closed());
+    assert!(other.remove_elements("#post"));
+    assert!(other.remove_signals(["user.draft"]));
+    assert!(other.execute_script("void 0"));
+    other.close();
+    for expected in [
+        "elements <p>東京</p>",
+        "selector #post\ndata: mode remove",
+        r#"signals {"user":{"draft":null}}"#,
+        "void 0",
+    ] {
+        let Poll::Ready(Some(Ok(chunk))) = bytes.as_mut().poll_next(&mut cx) else {
+            panic!("missing {expected}")
+        };
+        let text = String::from_utf8(chunk).unwrap();
+        assert!(text.contains(expected), "{text}");
+        assert!(text.ends_with("\n\n"));
+    }
+    assert!(matches!(
+        bytes.as_mut().poll_next(&mut cx),
+        Poll::Ready(None)
+    ));
+    let (writer, rx) = channel();
+    drop(rx);
+    assert!(writer.is_closed());
+    assert!(!writer.patch_signals("{}"));
+}
+
+#[test]
+fn cancelling_a_pending_stream_releases_the_reader_before_a_late_wake() {
+    let mut delayed = None;
+    let slot = &mut delayed;
+    let mut rx = drive(|writer| {
+        std::future::poll_fn(move |cx| {
+            assert!(!writer.is_closed());
+            *slot = Some(cx.waker().clone());
+            Poll::Pending
+        })
+    });
+    let reader = Arc::new(Flag(AtomicBool::new(false)));
+    let waker = Waker::from(reader.clone());
+    assert!(Pin::new(&mut rx)
+        .poll_next(&mut Context::from_waker(&waker))
+        .is_pending());
+    drop(rx);
+    drop(waker);
+    assert_eq!(Arc::strong_count(&reader), 1);
+    delayed.unwrap().wake();
+    assert!(!reader.0.load(Ordering::SeqCst));
+}
