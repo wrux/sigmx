@@ -9,12 +9,28 @@ test('repeated mount, replacement and teardown release handlers and detached nod
   const seconds = Number(process.env.SIGMX_SOAK_SECONDS ?? 0);
   expect(Number.isSafeInteger(seconds) && seconds >= 0).toBe(true);
   test.setTimeout(60000 + cycles * 10 + seconds * 1100);
+  const bundles = ['sigmx.standalone.js', 'sigmx.standalone.all.js'];
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
   await page.route('**/endurance.html', (r) =>
     r.fulfill({ contentType: 'text/html', body: '<!doctype html><main></main>' }),
   );
   await page.goto('/endurance.html');
+  // Standalones auto-mount on the document. Keep each in its own browsing context.
+  for (const file of bundles) {
+    await page.evaluate((file) => {
+      const frame = document.createElement('iframe');
+      frame.hidden = true;
+      frame.name = file;
+      frame.srcdoc = `<!doctype html><main></main><script type="module" src="/dist/${file}"></script>`;
+      const loaded = new Promise((resolve) => frame.addEventListener('load', () => resolve(), { once: true }));
+      document.body.append(frame);
+      return loaded;
+    }, file);
+  }
   await page.evaluate(async () => {
     const { createSigmx, createStore } = await import('/dist/kernel/index.js');
     const { all } = await import('/dist/presets/all.js');
@@ -60,7 +76,48 @@ test('repeated mount, replacement and teardown release handlers and detached nod
     const state = persistent.$;
     let patches = 0;
     persistent.store.onPatch(() => patches++);
+    window.bundleBatches = {};
+    const shipped = [...document.querySelectorAll('iframe')].map(({ contentWindow: win, name }) => {
+      const { $, runtime } = win.sigmx;
+      let batches = 0;
+      let previous;
+      $.count = 0;
+      const patch = (elements) => runtime.handle('patch-elements', { selector: 'main', mode: 'inner', elements });
+      return async () => {
+        if ($.code !== previous) throw new Error(`${name} published a stale reset after batch ${batches}`);
+        batches++;
+        const form =
+          '<form><input data-bind:code data-mask="99-99"><button type="button" data-on:click="$count++">Add</button><output data-text="$count"></output></form>';
+        patch(form);
+        await Promise.resolve();
+        const field = win.document.querySelector('input');
+        const button = win.document.querySelector('button');
+        const output = win.document.querySelector('output');
+        field.value = String(batches % 10000).padStart(4, '0');
+        const formatted = `${field.value.slice(0, 2)}-${field.value.slice(2)}`;
+        field.dispatchEvent(new win.Event('input', { bubbles: true }));
+        patch(form.replace('<input ', '<input required '));
+        button.click();
+        if (
+          !field.isConnected ||
+          !field.required ||
+          field.value !== formatted ||
+          $.code !== formatted ||
+          output.value !== String(batches)
+        )
+          throw new Error(`${name} lost the field or its binding in batch ${batches}`);
+        field.form.reset();
+        patch('');
+        await Promise.resolve();
+        button.click();
+        if (field.isConnected || $.count !== batches || $.code !== formatted)
+          throw new Error(`${name} retained a detached handler in batch ${batches}`);
+        previous = formatted;
+        window.bundleBatches[name] = batches;
+      };
+    });
     window.cycle = async (n) => {
+      for (const exercise of shipped) await exercise();
       const start = performance.now();
       for (let i = 0; i < n; i++) {
         const previous = state.rows;
@@ -158,7 +215,10 @@ test('repeated mount, replacement and teardown release handlers and detached nod
     const elapsed = Math.round(performance.now() - start);
     const overrunMs = elapsed - (samples.at(-1)?.elapsed ?? 0) - count * 1000;
     const after = session && (await counters());
-    samples.push({ elapsed, completed, overrunMs, after });
+    const bundleBatches = await page.evaluate(() => window.bundleBatches);
+    // Include the warm-up batch in each standalone's count.
+    for (const file of bundles) expect(bundleBatches[file]).toBe(1 + burst + paced);
+    samples.push({ elapsed, completed, overrunMs, after, bundleBatches });
     if (seconds) console.log(browserName, samples.at(-1));
     if (session) {
       expect(after.documents).toBeLessThanOrEqual(before.documents);
