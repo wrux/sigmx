@@ -114,8 +114,17 @@ test('runtime and emitted expression tables agree with arithmetic on plain value
       fc.integer(),
       fc.constantFrom('a', 'ชื่อ', '名前', 'قيمة'),
       fc.constantFrom('+', '-', '*'),
-      async (a, b, key, op) => {
-        const src = `$${key} ${op} $b`;
+      fc.constantFrom(
+        ' ',
+        '/**/+',
+        '/* $ignored @unused() */',
+        '// 📝\r',
+        '// ไทย\n',
+        '// 中文\u2028',
+        '// قيمة\u2029',
+      ),
+      async (a, b, key, op, gap) => {
+        const src = `$${key} ${op}${gap}$b`;
         const store = createStore();
         store.merge({ [key]: a, b });
         const expected = op === '+' ? a + b : op === '-' ? a - b : a * b;

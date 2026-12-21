@@ -17,7 +17,7 @@ const BEFORE_REGEX = /(^|[(,=:[!&|?{};+\-*%<>~^]|\b(?:return|typeof|case|in|of|d
  * a run of word characters, or any single character. Templates and regexes are read separately.
  */
 const TOKEN =
-  /(["'])(?:\\[\s\S]|(?!\1)[\s\S])*\1?|\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|\$[\p{ID_Start}_][\p{ID_Continue}$\u200c\u200d]*|@([\p{ID_Start}_$][\p{ID_Continue}$\u200c\u200d]*)\s*\(|\w+|[\s\S]/uy;
+  /(["'])(?:\\[\s\S]|(?!\1)[\s\S])*\1?|\/\/.*|\/\*(?:[\s\S]*?\*\/)?|\$[\p{ID_Start}_][\p{ID_Continue}$\u200c\u200d]*|@([\p{ID_Start}_$][\p{ID_Continue}$\u200c\u200d]*)\s*\(|\w+|[\s\S]/uy;
 /** A regular expression literal: escapes and character classes may hold a `/`. */
 const REGEX = /\/(?:\\[\s\S]|\[(?:\\[\s\S]|[^\\\]])*]?|[^\\/[])*\/?[A-Za-z]*/y;
 /** Template text up to the next `${`, or the closing backtick. */
@@ -51,9 +51,12 @@ const rewrite = (src: string, i: number, hole: boolean): [string, number] => {
       if (src[i] !== '`') throw new SyntaxError('Unterminated template');
       t += '`';
       i++;
-    } else if (t[1] && t[0] === '/')
-      t = ''; // the only longer tokens that start with `/` are comments
-    else if (t === '/' && BEFORE_REGEX.test(out)) {
+    } else if (t[1] && t[0] === '/') {
+      if (t === '/*') throw new SyntaxError('Unterminated comment');
+      // Line comments leave their terminator in the input. Block comments separate
+      // tokens and count as a line break for automatic semicolon insertion.
+      t = t[1] === '/' ? '' : /^.*$/.test(t) ? ' ' : '\n';
+    } else if (t === '/' && BEFORE_REGEX.test(out)) {
       i--;
       t = read(REGEX)[0];
     } else if (hole && t === '{') depth++;
@@ -67,7 +70,7 @@ const rewrite = (src: string, i: number, hole: boolean): [string, number] => {
   return [out, i];
 };
 
-/** `$count + @fit($x)` → `$.count + __a.fit($.x)`; strings, template text, comments and regexes untouched. */
+/** `$count + @fit($x)` → `$.count + __a.fit($.x)`; strings, template text and regexes untouched. */
 export const transform = (src: string): string => rewrite(src, 0, false)[0];
 
 /**

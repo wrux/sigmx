@@ -40,7 +40,7 @@ const markup = `<main data-signals="{ right: false, a: 1, b: 2, rows: [{ n: 3 }]
   <em data-on-signal-patch:right="el.title = typeof patch"></em>
   <div>
     <output data-text =
-      "$chosen +\r\n $rows[0].n"></output>
+      "$chosen // $ignored&#x2028;+/**/+\r\n $rows[0].n"></output>
     <button DATA-ON:click = "$right = !$right" data-attr:aria-pressed="$right">Switch</button>
     <span data-text="'&#128; &#x1f680; &#x65e5;&nbsp;&NotEqualTilde; ' + $chosen"></span>
   </div>

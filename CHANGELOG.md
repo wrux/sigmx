@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Expression comments now preserve token boundaries and JavaScript line breaks. An unterminated block comment rejects the expression before any of it runs.
+
 - Dynamically inserted directives now trigger the configured fallback or report error 6 when a newly generated expression table lacks a required argument binding.
 
 - Precompiled expressions keep directive arguments distinct when several directives use the same source text. Rebuild expression tables to pick up the fix. The new runtime still reads older tables.

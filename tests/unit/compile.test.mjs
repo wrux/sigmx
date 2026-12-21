@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { compile, compileBody, functionCompiler, transform } from '../../dist/kernel/compile.js';
+import { generateTable } from '../../dist/kernel/precompile.js';
+import { precompiled } from '../../dist/kernel/precompiled.js';
 import { createStore } from '../../dist/kernel/state.js';
 
 test('transform rewrites signals and actions in code only', () => {
@@ -50,4 +52,39 @@ test('compiled bodies are strict: a typo throws instead of creating a global', (
 test('unterminated nested templates do not consume later compilations', () => {
   assert.throws(() => compile(functionCompiler, '`x ${`unfinished', []), SyntaxError);
   assert.equal(compile(functionCompiler, '`valid`', [])({}, {}), 'valid');
+});
+
+test('comments preserve token boundaries and all JavaScript line terminators', async () => {
+  const expressions = [
+    'typeof/**/$n',
+    '$n +/* @unused() */+2',
+    '$n -/**/-2',
+    '(() => { return/*$ignored*/$n })()',
+    '({"$n": 1})./**/$n',
+    '`value=${typeof/**/$n}`',
+    ...['\n', '\r', '\r\n', '\u2028', '\u2029'].flatMap((end) => [
+      `$n// @unused() ${end}+ 4`,
+      `(() => { return/* ignored ${end} */ 42 })()`,
+    ]),
+  ];
+  const params = ['el', 'evt'];
+  const code = generateTable(expressions.map((src) => ({ src, params })));
+  const { table } = await import(`data:text/javascript,${encodeURIComponent(code)}`);
+  const store = createStore();
+  store.set('n', 3);
+  for (const src of expressions) {
+    const expected = Function('$n', `"use strict";return (${src}\n)`)(3);
+    assert.equal(compile(functionCompiler, src, params)(store.$, {}), expected, src);
+    assert.equal(precompiled(table)(src, params)(store, {}), expected, src);
+  }
+});
+
+test('invalid comments and separated numeric tokens cannot execute a partial expression', async () => {
+  const params = ['el', 'evt'];
+  assert.throws(() => transform(`1${'/* '.repeat(10000)}`), /Unterminated comment/);
+  const invalid = ['1/**/2', '$n++/*', '$n++/*/', '$n++ /* unfinished', '$n++ /*\n@unused()'];
+  const code = generateTable(invalid.map((src) => ({ src, params })));
+  const { table } = await import(`data:text/javascript,${encodeURIComponent(code)}`);
+  assert.deepEqual(Object.keys(table), []);
+  for (const src of invalid) assert.throws(() => compile(functionCompiler, src, params), SyntaxError, src);
 });

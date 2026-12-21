@@ -8,7 +8,7 @@ By default sigmx compiles each attribute expression in the browser with `new Fun
 
 What you gain:
 
-- Omitting the runtime expression compiler reduces the Brotli-compressed core from 5,045 to 4,403 bytes (measured 2026-12-21).
+- Omitting the runtime expression compiler reduces the Brotli-compressed core from 5,078 to 4,404 bytes (measured 2026-12-21).
 - The browser never calls `new Function`, so a strict Content-Security-Policy needs neither `'unsafe-eval'` nor the [nonce compiler](/docs/tooling/csp/).
 - Directives with the same expression and argument names share a single compiled function.
 
@@ -109,6 +109,6 @@ Older tables without the symbol marker retain their original source-only lookup.
 
 ## How expressions change
 
-They do not. The runtime and the build use one pipeline: `transform()` rewrites `$name` into property access on the root store proxy (`$count++` becomes `$.count++`, `$user.name` becomes `$.user.name`, template-literal holes included, strings, comments and regular expressions untouched) and `@name(...)` into a call on the actions object, then the same strict-mode body is compiled. Behaviour, return values and error messages are identical whether an expression was precompiled or compiled in the browser.
+They do not. The runtime and the build use one pipeline: `transform()` rewrites `$name` into property access on the root store proxy (`$count++` becomes `$.count++`, `$user.name` becomes `$.user.name`, template-literal holes included, strings and regular expressions untouched, comments treated as whitespace) and `@name(...)` into a call on the actions object, then the same strict-mode body is compiled. Behaviour, return values and error messages are identical whether an expression was precompiled or compiled in the browser.
 
 One plugin still parses text at runtime: `patch-signals` reads its payload with `JSON.parse` and only falls back to the compiler for a payload that is not valid JSON. The server helpers in every SDK send JSON, so with precompiled expressions nothing on the page calls `new Function`.
