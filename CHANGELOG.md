@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Trailing semicolons preserve expression values. The compiler skips semicolons inside literals and nested code, avoiding repeated compilation attempts and spurious syntax errors under nonce CSP.
+
 - Expression comments now preserve token boundaries and JavaScript line breaks. An unterminated block comment rejects the expression before any of it runs.
 
 - Dynamically inserted directives now trigger the configured fallback or report error 6 when a newly generated expression table lacks a required argument binding.

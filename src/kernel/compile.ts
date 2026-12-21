@@ -10,8 +10,10 @@ export type Compiler = (params: string[], body: string) => (...args: any[]) => a
 /** Default compiler: `new Function`. Not usable under a strict CSP; see `cspCompiler`. */
 export const functionCompiler: Compiler = (params, body) => Function(...params, body) as (...args: any[]) => any;
 
+const STATEMENT =
+  /^\s*(?:if|else|for|while|do|switch|try|const|let|var|return|throw|debugger)(?![\\$\p{ID_Continue}\u200c\u200d])/u;
 /** After these a `/` starts a regular expression rather than a division. */
-const BEFORE_REGEX = /(^|[(,=:[!&|?{};+\-*%<>~^]|\b(?:return|typeof|case|in|of|do|else|void|delete|throw|new))\s*$/;
+const BEFORE_REGEX = /(^|[(,=;:[!&|?{};+\-*%<>~^]|\b(?:return|typeof|case|in|of|do|else|void|delete|throw|new))\s*$/;
 /**
  * One token of code: a string literal (copied), a comment (dropped), a signal, an action call,
  * a run of word characters, or any single character. Templates and regexes are read separately.
@@ -28,9 +30,12 @@ const TEXT = /(?:\\[\s\S]?|\$(?!\{)|[^`\\$])*/y;
  * drops comments, recurses into `${…}` holes, and rewrites signals and actions in code. In hole
  * mode it stops at the unmatched `}` and reports the index after it.
  */
-const rewrite = (src: string, i: number, hole: boolean): [string, number] => {
+const rewrite = (src: string, i: number, hole: boolean): [string, number, number, number] => {
   let out = '';
   let depth = 0;
+  let next = 0;
+  let start = 0;
+  let end = 0;
   // TOKEN covers any character, TEXT allows an empty match, and REGEX starts on a slash.
   const read = (re: RegExp): string[] => {
     re.lastIndex = i;
@@ -59,48 +64,48 @@ const rewrite = (src: string, i: number, hole: boolean): [string, number] => {
     } else if (t === '/' && BEFORE_REGEX.test(out)) {
       i--;
       t = read(REGEX)[0];
-    } else if (hole && t === '{') depth++;
-    else if (hole && t === '}' && !depth--) return [out, i];
-    else if (m[2]) t = `__a.${m[2]}(`;
+    } else if (t === '{' || t === '(') depth++;
+    else if (t === '}' && hole && !depth) break;
+    else if (t === ')' || t === '}') depth--;
+    else if (m[2]) {
+      depth++;
+      t = `__a.${m[2]}(`;
+    }
     // `obj.$x` is a member access and `a$b` one name, so both stay; `...$x` is a spread and is a signal.
     else if (t[0] === '$' && t[1] && !/[\p{ID_Continue}$\u200c\u200d]$/u.test(out) && !/(?<!\.\.)\.\s*$/.test(out))
       t = `$.${t.slice(1)}`;
     out += t;
+    // Remember the final nonempty statement, ignoring nested and trailing semicolons.
+    if (!depth && t === ';') next = out.length;
+    else if (t.trim()) {
+      start = next;
+      end = out.length;
+    }
   }
-  return [out, i];
+  return [out, i, start, end];
 };
 
 /** `$count + @fit($x)` → `$.count + __a.fit($.x)`; strings, template text and regexes untouched. */
 export const transform = (src: string): string => rewrite(src, 0, false)[0];
 
 /**
- * The strict-mode bodies to try, best first: the whole source as an expression, then each split at a
- * top-level-looking `;` from the end (statements followed by a returned value), then plain statements.
- * A split inside a string or bracket does not compile and the next candidate is tried.
- */
-const candidates = (code: string): string[] => {
-  const out = [`return(${code}\n)`];
-  // Stop after a `;` at index 0: `lastIndexOf(';', -1)` searches from 0 and would find it again forever.
-  for (let i = code.lastIndexOf(';'); i >= 0; i = i ? code.lastIndexOf(';', i - 1) : -1)
-    out.push(`${code.slice(0, i)};return(${code.slice(i + 1)}\n)`);
-  out.push(code);
-  return out.map((b) => `"use strict";${b}`);
-};
-
-/**
  * Compile `src` with `compiler` as `($, __a, ...params) => any`, returning the body that compiled
  * together with the function. Shared by the runtime and the build-time precompiler.
  */
 export const compileBody = (compiler: Compiler, src: string, params: string[]): [string, (...args: any[]) => any] => {
-  let error: unknown;
-  for (const body of candidates(transform(src.trim()))) {
-    try {
-      return [body, compiler(['$', '__a', ...params], body)];
-    } catch (e) {
-      error = e;
-    }
+  const [code, , start, end] = rewrite(src.trim(), 0, false);
+  const build = (text: string): [string, (...args: any[]) => any] => {
+    const body = `"use strict";${text}`;
+    return [body, compiler(['$', '__a', ...params], body)];
+  };
+  // A rejected script is observable under nonce CSP. Don't try to return a statement.
+  const last = code.slice(start, end);
+  if (!last || STATEMENT.test(last)) return build(code);
+  try {
+    return build(`${code.slice(0, start)}return(${last}\n)`);
+  } catch {
+    return build(code); // Other statement forms, e.g. a labelled block.
   }
-  throw error;
 };
 
 const caches = new WeakMap<Compiler, Map<string, (...args: any[]) => any>>();

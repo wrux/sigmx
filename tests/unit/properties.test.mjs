@@ -123,8 +123,10 @@ test('runtime and emitted expression tables agree with arithmetic on plain value
         '// 中文\u2028',
         '// قيمة\u2029',
       ),
-      async (a, b, key, op, gap) => {
-        const src = `$${key} ${op}${gap}$b`;
+      fc.constantFrom('', ';', 'const marker = "a;b";', '(() => { return /;/.source; })();'),
+      fc.constantFrom('', ';', ';; /* done */'),
+      async (a, b, key, op, gap, prefix, suffix) => {
+        const src = `${prefix}$${key} ${op}${gap}$b${suffix}`;
         const store = createStore();
         store.merge({ [key]: a, b });
         const expected = op === '+' ? a + b : op === '-' ? a - b : a * b;

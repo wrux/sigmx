@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { compile, compileBody, functionCompiler, transform } from '../../dist/kernel/compile.js';
+import { compile, compileBody, functionCompiler, runtimeExpressions, transform } from '../../dist/kernel/compile.js';
 import { generateTable } from '../../dist/kernel/precompile.js';
 import { precompiled } from '../../dist/kernel/precompiled.js';
 import { createStore } from '../../dist/kernel/state.js';
@@ -87,4 +87,48 @@ test('invalid comments and separated numeric tokens cannot execute a partial exp
   const { table } = await import(`data:text/javascript,${encodeURIComponent(code)}`);
   assert.deepEqual(Object.keys(table), []);
   for (const src of invalid) assert.throws(() => compile(functionCompiler, src, params), SyntaxError, src);
+});
+
+test('a trailing semicolon preserves the final expression across both compilers', async () => {
+  const items = [
+    ['1; 2;', 2],
+    ['$n++; $n; // done', 2],
+    ["$n++; 'a;b';; /* done */", 'a;b'],
+    ['$n++; /;/.test(";");', true],
+    ['$n++; `a;${$n};`;', 'a;2;'],
+    ['$n++; (() => { const n = $n; return n + 1; })();', 3],
+    ['for (let i=0; i<2; i++) $n++; $n;', 3],
+    ['if ($n) { $n++; }', undefined],
+    ['if ($n);', undefined],
+    ['const do仕事 = 4; do仕事;', 4],
+    ['const if$ = 7; if$;', 7],
+    ['$n = @inc($n); $n;', 2],
+    [';;', undefined],
+  ];
+  const params = ['el', 'evt'];
+  const code = generateTable(items.map(([src]) => ({ src, params })));
+  const { table } = await import(`data:text/javascript,${encodeURIComponent(code)}`);
+  for (const [src, expected] of items) {
+    for (const lookup of [runtimeExpressions(functionCompiler), precompiled(table)]) {
+      const store = createStore();
+      store.set('n', 1);
+      assert.equal(lookup(src, params)(store, { inc: (n) => n + 1 }), expected, src);
+    }
+  }
+});
+
+test('literal and nested semicolons do not cause speculative compilations', () => {
+  for (const value of ['";"', '/;/.source', '`a;b`', '(()=>{let a=1;return a})()', JSON.stringify(';'.repeat(1024))]) {
+    let calls = 0;
+    const [, fn] = compileBody(
+      (params, body) => {
+        calls++;
+        return functionCompiler(params, body);
+      },
+      `$n++; ${value}`,
+      [],
+    );
+    assert.equal(fn({ n: 1 }, {}), Function(`return (${value})`)());
+    assert.equal(calls, 1, value);
+  }
 });

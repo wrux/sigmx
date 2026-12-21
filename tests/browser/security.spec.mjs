@@ -1,5 +1,9 @@
 import { expect, test } from '@playwright/test';
+import { generateTable } from '../../dist/kernel/precompile.js';
 
+const click = "$count++; 'saved;';";
+const init = "if ($count) { el.title = 'ready'; }";
+const table = generateTable([click, init, '$count'].map((src) => ({ src, params: ['el', 'evt'] })));
 const nonce = 'c2lnbXgtZml4dHVyZQ==';
 
 for (const mode of ['nonce', 'precompiled', 'blocked']) {
@@ -15,7 +19,7 @@ for (const mode of ['nonce', 'precompiled', 'blocked']) {
           'Content-Security-Policy': `default-src 'none'; script-src 'self' 'nonce-${nonce}'; trusted-types sigmx; require-trusted-types-for 'script'`,
         },
         body: `<!doctype html><title>CSP</title>
-        <main><button data-on:click="$count++">Add</button><output data-text="$count">idle</output>
+        <main><button data-init="${init}" data-on:click="${click}">Add</button><output data-text="$count">idle</output>
         <div data-ignore><span data-text="$count">ignored</span></div></main>
         <script type="module" src="/fixture.js"></script>`,
       }),
@@ -27,7 +31,8 @@ for (const mode of ['nonce', 'precompiled', 'blocked']) {
         import {cspCompiler} from '/dist/kernel/strict-csp.js';
         import {all} from '/dist/presets/all.js';
         document.addEventListener('securitypolicyviolation',e=>window.reportViolation(e.effectiveDirective));
-        const options = ${mode === 'precompiled' ? " {expressions:precompiled({'$count': $=>$.count, '$count++': $=>$.count++})}" : `{compile:cspCompiler('${nonce}')}`};
+        ${mode === 'precompiled' ? table : ''}
+        const options = ${mode === 'precompiled' ? '{expressions:precompiled(table)}' : `{compile:cspCompiler('${nonce}')}`};
         const app=createSigmx({...options,plugins:all,autoStart:false});
         app.$.count=1;
         app.apply(document.querySelector('main'));
@@ -39,6 +44,7 @@ for (const mode of ['nonce', 'precompiled', 'blocked']) {
     );
     await page.goto('/csp.html');
     await expect(page.locator('output')).toHaveText('1');
+    await expect(page.getByRole('button')).toHaveAttribute('title', 'ready');
     await page.getByRole('button').click();
     await expect(page.locator('output')).toHaveText('2');
     await expect(page.locator('span')).toHaveText('ignored');
