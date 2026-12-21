@@ -269,3 +269,103 @@ test('cancelling during SSE dispatch stops buffered events and releases the sour
   });
   expect(result).toEqual({ events: ['first'], state: { id: '東京' }, aborted: true, cancellations: 1, locked: false });
 });
+
+test('boost restores query pages through Back and Forward without duplicating history or handlers', async ({
+  page,
+}) => {
+  const reads = [];
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.route('**/items?*', (route) => {
+    const query = new URL(route.request().url()).searchParams.get('q');
+    reads.push(query);
+    return route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html><html><head><title>Items</title></head><body>
+        <main data-boost><output id="result">${query}</output><button data-on:click="$count++">Add</button></main>
+      </body></html>`,
+    });
+  });
+  const initial = await page.evaluate(async () => {
+    const { createSigmx } = await import('/dist/kernel/index.js');
+    const { all } = await import('/dist/presets/all.js');
+    history.replaceState(null, '', '/items?q=one');
+    document.body.innerHTML = '<main data-boost><a href="/items?q=two"><span>Next</span></a></main>';
+    window.app = createSigmx({ plugins: all });
+    window.app.$.count = 0;
+    return history.length;
+  });
+  await page.locator('span').click();
+  const result = page.locator('#result');
+  await expect(result).toHaveText('two');
+  await expect(page).toHaveURL(/items\?q=two$/);
+  await page.goBack();
+  await expect(result).toHaveText('one');
+  await page.goForward();
+  await expect(result).toHaveText('two');
+  await page.getByRole('button').click();
+  expect(await page.evaluate(() => [history.length, window.app.$.count])).toEqual([initial + 1, 1]);
+  expect(reads).toEqual(['two', 'one', 'two']);
+  expect(errors).toEqual([]);
+});
+
+test('a shadow button prevents immediately and cancels pending work on removal and teardown', async ({ page }) => {
+  await page.clock.install();
+  await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 60000));
+  const prevented = await page.evaluate(async () => {
+    const { createSigmx } = await import('/dist/kernel/index.js');
+    const { on } = await import('/dist/plugins/index.js');
+    const root = document.body.attachShadow({ mode: 'open' });
+    root.innerHTML =
+      '<button data-on:click__prevent__debounce.100ms="$count++" data-on:ping__window="$pings++">Run</button>';
+    const app = createSigmx({ plugins: [on], autoStart: false });
+    window.app = app;
+    app.$.count = app.$.pings = 0;
+    app.apply(root);
+    const button = root.firstChild;
+    const click = () => !button.dispatchEvent(new MouseEvent('click', { cancelable: true }));
+    const first = click();
+    button.remove();
+    await Promise.resolve();
+    window.dispatchEvent(new Event('ping'));
+    root.append(button);
+    await Promise.resolve();
+    window.dispatchEvent(new Event('ping'));
+    return [first, app.$.pings];
+  });
+  expect(prevented).toEqual([true, 1]);
+  await page.clock.runFor(110);
+  expect(await page.evaluate(() => window.app.$.count)).toBe(0);
+  await page.evaluate(() => document.body.shadowRoot.firstChild.click());
+  await page.clock.runFor(110);
+  expect(await page.evaluate(() => window.app.$.count)).toBe(1);
+  await page.evaluate(() => {
+    document.body.shadowRoot.firstChild.click();
+    window.app.destroy();
+    window.dispatchEvent(new Event('ping'));
+  });
+  await page.clock.runFor(110);
+  expect(await page.evaluate(() => [window.app.$.count, window.app.$.pings])).toEqual([1, 1]);
+});
+
+test('an inside click in a shadow menu does not consume its once-only outside listener', async ({ page }) => {
+  await page.evaluate(async () => {
+    const { createSigmx } = await import('/dist/kernel/index.js');
+    const { on } = await import('/dist/plugins/index.js');
+    document.body.innerHTML = '<div></div><button>Outside</button>';
+    const root = document.querySelector('div').attachShadow({ mode: 'open' });
+    root.innerHTML =
+      '<section data-on:click__outside__once="$closed++"><button>Inside</button></section><button>Sibling</button>';
+    window.app = createSigmx({ plugins: [on], autoStart: false });
+    window.app.$.closed = 0;
+    window.app.apply(root);
+  });
+  for (const [name, count] of [
+    ['Inside', 0],
+    ['Sibling', 1],
+    ['Outside', 1],
+  ]) {
+    await page.getByRole('button', { name }).click();
+    expect(await page.evaluate(() => window.app.$.closed)).toBe(count);
+  }
+});

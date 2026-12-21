@@ -15,7 +15,7 @@ export const on = dir('on', 21, ({ el, mods, cased, evaluate, listen, cleanup })
     mods.has('window') ? window : mods.has('document') || outside || type.startsWith('sigmx-') ? document : el,
     type,
     (e: Event) => {
-      if (outside && el.contains(e.target as Node)) return;
+      if (outside && e.composedPath().includes(el)) return;
       if (mods.has('once')) once.abort();
       if (prevent) e.preventDefault();
       if (mods.has('stop')) e.stopPropagation();
