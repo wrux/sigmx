@@ -24,7 +24,9 @@
 
 <div
   id="{{ id }}"
-  data-signals="{ {{ list|slice(1) }}: {{ chips|json_encode }}, {{ said|slice(1) }}: '' }"
+  data-initial="{{ chips|json_encode }}"
+  data-on:reset__window="if (evt.target === el.closest('form')) setTimeout(() => { if (!evt.defaultPrevented && el.isConnected && evt.target === el.closest('form')) { {{ list }} = JSON.parse(el.dataset.initial); {{ said }} = '' } })"
+  data-signals="{ {{ list|slice(1) }}: JSON.parse(el.dataset.initial), {{ said|slice(1) }}: '' }"
   class="w-full"
 >
   <label for="{{ id }}-input" class="mb-2 block text-sm font-medium text-soft">{{ label }}</label>

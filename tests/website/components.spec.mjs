@@ -33,6 +33,29 @@ if (process.env.SIGMX_UI_FIXTURES) {
     await expect(page.locator('#toasts [data-toast-message]')).toHaveJSProperty('textContent', message);
   });
 
+  test('a native reset button restores the original multilingual combobox option', async ({ page }) => {
+    await visit(page, 'combobox', true);
+    const input = page.locator('#city-input');
+    const form = await exampleForm(input);
+    await form.evaluate((el) => {
+      const button = document.createElement('button');
+      button.type = 'reset';
+      button.textContent = 'Reset city';
+      el.append(button);
+    });
+    await input.fill('กรุง');
+    await input.press('Enter');
+    const value = form.locator('[name=city]');
+    await expect(value).toHaveValue('1');
+    await form.getByRole('button', { name: 'Reset city' }).click();
+    await expect(value).toHaveValue('01');
+    await expect(input).toHaveValue('東京');
+    await input.press('ArrowDown');
+    await expect(page.getByRole('option', { selected: true })).toHaveText('東京');
+    await input.press('Escape');
+    await expect(input).toHaveValue('東京');
+  });
+
   test('multilingual chips retain the submitted field name after edits', async ({ page }) => {
     await visit(page, 'chips', true);
     const input = page.locator('#post-tags-input');
@@ -165,13 +188,68 @@ for (const key of ['Escape', 'Enter']) {
   });
 }
 
+async function exampleForm(control) {
+  await control.evaluate((el) => {
+    const root = el.closest('[data-signals]');
+    const form = document.createElement('form');
+    root.before(form);
+    form.append(root);
+  });
+  return control.locator('xpath=ancestor::form[1]');
+}
+
+async function reset(form, cancel = false) {
+  return form.evaluate(async (el, cancel) => {
+    if (cancel) window.addEventListener('reset', (evt) => evt.preventDefault(), { once: true });
+    el.reset();
+    // Wait for data-bind to read the controls after the native default action.
+    await new Promise((resolve) => setTimeout(resolve));
+    return [...new FormData(el).values()];
+  }, cancel);
+}
+
+test('combobox form reset restores the submitted choice as well as the query', async ({ page }) => {
+  await visit(page, 'combobox');
+  const input = page.locator('#city-input');
+  const form = await exampleForm(input);
+  await input.fill('ams');
+  await input.press('Enter');
+  expect(await reset(form, true)).toEqual(['ams']);
+  await expect(input).toHaveValue('Amsterdam');
+  await input.press('ArrowDown');
+  expect(await reset(form)).toEqual(['']);
+  await expect(input).toHaveValue('');
+  await expect(input).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('#city-list [aria-selected=true]')).toHaveCount(0);
+  await input.press('Tab');
+  await expect(input).toHaveValue('');
+});
+
+test('chips form reset restores initial tags after additions and removals', async ({ page }) => {
+  await visit(page, 'chips');
+  const input = page.locator('#post-tags-input');
+  const form = await exampleForm(input);
+  await input.press('Backspace');
+  await input.fill('東京');
+  await input.press('Enter');
+  expect(await reset(form, true)).toEqual(['astro', 'hypermedia', '東京']);
+  expect(await reset(form)).toEqual(['astro', 'hypermedia', 'signals']);
+  await expect(form.getByRole('button', { name: 'Remove signals' })).toBeVisible();
+  await expect(form.locator('[aria-live=polite]')).toBeEmpty();
+});
+
 test('choosing a radio updates the label and closes the single select', async ({ page }) => {
   await visit(page, 'select');
   const trigger = page.locator('#sort-trigger');
+  const form = await exampleForm(trigger);
   await trigger.click();
   await page.locator('#sort-panel label').filter({ hasText: 'Oldest first' }).click();
   await expect(page.locator('#sort-value')).toHaveText('Oldest first');
   await expect(page.locator('[name=sort]:checked')).toHaveValue('oldest');
+  expect(await reset(form, true)).toEqual(['oldest']);
+  await expect(page.locator('#sort-value')).toHaveText('Oldest first');
+  expect(await reset(form)).toEqual(['newest']);
+  await expect(page.locator('#sort-value')).toHaveText('Newest first');
   await expect(trigger).toHaveAttribute('aria-expanded', 'false');
 });
 
@@ -186,6 +264,42 @@ test('multiselect retains the panel across changes and clears the underlying che
   await page.getByRole('button', { name: 'Clear all', exact: true }).click();
   await expect(page.locator('#toppings-panel :checked')).toHaveCount(0);
   await expect(trigger).toBeFocused();
+});
+
+test('multiselect keeps focus and submitted values across the chip limit and reset', async ({ page }) => {
+  await visit(page, 'multiselect');
+  const trigger = page.locator('#toppings-trigger');
+  const panel = page.locator('#toppings-panel');
+  const form = await exampleForm(trigger);
+  const values = () => form.evaluate((el) => new FormData(el).getAll('toppings'));
+  const remove = page.getByRole('button', { name: /^Remove / });
+  await trigger.press('ArrowUp');
+  const last = panel.getByRole('checkbox', { name: 'Anchovies' });
+  await expect(last).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(remove).toHaveCount(3);
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Space');
+  await expect(trigger).toHaveAccessibleName('Toppings 4 selected');
+  await expect(remove).toHaveCount(0);
+  await expect(panel.getByRole('checkbox', { name: 'Peppers' })).toBeFocused();
+  expect(await values()).toEqual(['basil', 'olives', 'peppers', 'anchovies']);
+  await page.keyboard.press('Space');
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+  for (const [label, remaining] of [
+    ['Olives', ['basil', 'anchovies']],
+    ['Basil', ['anchovies']],
+    ['Anchovies', []],
+  ]) {
+    await page.getByRole('button', { name: `Remove ${label}` }).press('Enter');
+    await expect(trigger).toBeFocused();
+    await expect(trigger).toHaveAccessibleName(`Toppings ${remaining.length} selected`);
+    expect(await values()).toEqual(remaining);
+  }
+  expect(await reset(form)).toEqual(['basil', 'olives']);
+  await expect(trigger).toHaveAccessibleName('Toppings 2 selected');
+  await expect(remove).toHaveCount(2);
 });
 
 test('opening an exclusive disclosure closes the previous answer', async ({ page }) => {

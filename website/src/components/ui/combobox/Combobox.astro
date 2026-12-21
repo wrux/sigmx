@@ -65,6 +65,8 @@ const keydown = [
       aria-controls={`${id}-list`}
       placeholder={placeholder}
       value={chosen?.label ?? ''}
+      data-initial={value ?? ''}
+      data-on:reset__window={`if (evt.target === el.form) setTimeout(() => { if (!evt.defaultPrevented && el.isConnected && evt.target === el.form) { ${k}.value = el.dataset.initial; ${k}.label = ${k}.q = el.defaultValue; ${k}.typed = ${k}.open = false; ${k}.active = '' } })`}
       data-bind={`${k.slice(1)}.q`}
       data-attr:aria-expanded={`${k}.open ? 'true' : 'false'`}
       data-attr:aria-activedescendant={`${k}.open && ${k}.active ? ${k}.active : null`}

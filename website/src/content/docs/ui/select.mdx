@@ -68,6 +68,8 @@ The panel is a `role="radiogroup"` of radios that are visually hidden (`sr-only`
 
 The button's text is the one thing that does. The root declares `_<id>.label` from whichever radio the server checked, read from the DOM with `el.querySelector(':checked')`, and the panel's `data-on:change` copies the new radio's `data-label` into it. Reading labels from the markup rather than writing them into the expression means a label never has to be escaped as JavaScript.
 
+Resetting the form restores the radio buttons without firing a change event. The reset handler reads the checked radio in the next task and updates the button label unless the reset was cancelled.
+
 The disclosure plugin sets `data-open` on the panel, so the panel animates with `data-open:` and `starting:data-open:` variants and `transition-discrete`, which lets `display` change after the fade out finishes. The chevron turns with `group-aria-expanded:`.
 
 ## With the server

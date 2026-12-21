@@ -45,6 +45,7 @@
     id="{{ id }}-panel"
     role="radiogroup"
     aria-labelledby="{{ id }}-label"
+    data-on:reset__window="if (evt.target === el.closest('form')) setTimeout(() => { if (!evt.defaultPrevented && el.isConnected && evt.target === el.closest('form')) { ${{ key }}.label = el.querySelector(':checked')?.dataset.label ?? '' } })"
     data-on:change="${{ key }}.label = evt.target.dataset.label"
     class="absolute inset-x-0 top-[calc(100%+0.375rem)] z-10 hidden max-h-64 -translate-y-1 overflow-y-auto rounded-xl border border-line-strong bg-panel p-1 opacity-0 shadow-card transition-[opacity,translate,display] transition-discrete duration-150 data-open:block data-open:translate-y-0 data-open:opacity-100 starting:data-open:-translate-y-1 starting:data-open:opacity-0 motion-reduce:transition-none"
   >

@@ -1,4 +1,8 @@
 {
+  "combobox": {
+    "value": "01",
+    "options": [{ "label": "東京", "value": "01" }, { "label": "กรุงเทพฯ", "value": "1" }]
+  },
   "chips": { "name": "editor's \"春\" &amp; คำ[]", "chips": ["中文 & 日本語", "🌿"] },
   "toast": {
     "buttons": [
