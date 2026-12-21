@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Masks consume emoji literals correctly and avoid recursive input events when the browser strips a separator or whitespace.
+
 - `data-mask` waits for IME composition to finish before formatting input, even if a dynamic pattern changes mid-composition.
 
 - Disclosure menus respect focus changes and teardown during opening. A server patch that closes or removes a panel before the scheduled focus move also clears the trigger’s expanded state.

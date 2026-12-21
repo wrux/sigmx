@@ -41,3 +41,28 @@ test('mask defers input and pattern changes until composition ends, including ca
     $.pattern = '9999';
   }
 });
+
+test('an emoji literal already typed consumes both code units before adding a separator', async (t) => {
+  const { render } = app(t);
+  const el = await render('<input data-mask="📞-99">');
+  input(el, '📞');
+  assert.equal(el.value, '📞');
+  input(el, '📞12');
+  assert.equal(el.value, '📞-12');
+});
+
+test('a stripped mask literal does not trigger a loop of unchanged input events', async (t) => {
+  const { render } = app(t);
+  const el = await render('<input data-mask="9&#10;9">');
+  let events = 0;
+  el.addEventListener(
+    'input',
+    (event) => {
+      if (++events > 3) event.stopImmediatePropagation();
+    },
+    true,
+  );
+  input(el, '12');
+  assert.equal(el.value, '12');
+  assert.equal(events, 1);
+});

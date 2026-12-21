@@ -14,7 +14,7 @@ export const applyMask = (mask: string, raw: string): string => {
     if (slot) out += raw[i++];
     else {
       out += m; // a literal is written, and the user's own copy of it skipped
-      if (raw[i] === m) i++;
+      if (raw.startsWith(m, i)) i += m.length;
     }
   }
   return out;
@@ -34,6 +34,7 @@ export const mask = dir('mask', 38, ({ el: input, evaluate, listen, effect }: Ct
     if (next !== v) {
       const pos = input.selectionStart;
       input.value = next;
+      if (input.value === v) return; // Browsers may strip a literal, e.g. a newline.
       if (pos !== null && pos < v.length) input.setSelectionRange(pos, pos);
       input.dispatchEvent(new Event('input', { bubbles: true })); // let `bind` see the formatted value
     }

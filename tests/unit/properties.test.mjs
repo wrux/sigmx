@@ -8,6 +8,7 @@ import { precompiled } from '../../dist/kernel/precompiled.js';
 import { batch, computed, effect, signal } from '../../dist/kernel/reactive.js';
 import { createStore } from '../../dist/kernel/state.js';
 import { readEvents } from '../../dist/lib/sse.js';
+import { applyMask } from '../../dist/plugins/index.js';
 import { check, fc } from '../properties.mjs';
 import { texts } from '../text-fixtures.mjs';
 
@@ -294,4 +295,30 @@ test('array mutations agree with native arrays on sparse, sealed and partially w
         assert.deepEqual(patches, isDeepStrictEqual(before, after) ? [] : [after]);
       },
     ),
+  ));
+
+const maskText = fc
+  .array(fc.constantFrom('9', 'a', '*', '📞', '𐀀', '東', 'س', '-', ' ', '1', 'B', '\ud800', '\udc00', '\n'), {
+    maxLength: 24,
+  })
+  .map((parts) => parts.join(''));
+
+test('a formatted mask prefix stays unchanged, including supplementary literals', () =>
+  check(
+    fc.property(maskText, fc.nat(), (pattern, n) => {
+      const chars = [...pattern];
+      const prefix = chars
+        .slice(0, n % (chars.length + 1))
+        .map((m) => (m === '9' ? '7' : m === 'a' ? 'Z' : m === '*' ? 'b' : m))
+        .join('');
+      assert.equal(applyMask(pattern, prefix), prefix);
+    }),
+  ));
+
+test('formatting arbitrary input twice leaves the first mask result intact', () =>
+  check(
+    fc.property(maskText, maskText, (pattern, raw) => {
+      const formatted = applyMask(pattern, raw);
+      assert.equal(applyMask(pattern, formatted), formatted);
+    }),
   ));

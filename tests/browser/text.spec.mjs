@@ -157,3 +157,44 @@ test('a mask preserves the native IME candidate until commit', async ({ page, br
   await expect(field).toHaveValue('12-34');
   expect(await page.evaluate(() => window.sigmx.$.code)).toBe('12-34');
 });
+
+for (const [type, pattern] of [
+  ['text', '9\n9'],
+  ['email', ' 99'],
+  ['url', ' 99'],
+]) {
+  test(`${type} fields that strip mask literals do not redispatch unchanged input`, async ({ page }) => {
+    await page.goto('/tests/browser/standalone.html');
+    const result = await page.evaluate(
+      async ({ type, pattern }) => {
+        const field = document.createElement('input');
+        field.type = type;
+        field.setAttribute('data-bind:code', '');
+        field.setAttribute('data-mask', pattern);
+        let events = 0;
+        field.addEventListener('input', (event) => {
+          // Bound a regression before it can recurse to the browser's stack limit.
+          if (++events > 3) event.stopImmediatePropagation();
+        });
+        document.body.append(field);
+        await new Promise(requestAnimationFrame);
+        field.value = '12';
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+        return [events, field.value, window.sigmx.$.code];
+      },
+      { type, pattern },
+    );
+    expect(result).toEqual([1, '12', '12']);
+  });
+}
+
+test('a partially accepted mask formats each edit only once', async ({ page }) => {
+  await page.goto('/tests/browser/standalone.html');
+  await page.evaluate(() => {
+    document.body.insertAdjacentHTML('beforeend', '<input type="email" data-bind:code data-mask=" 199">');
+  });
+  const field = page.locator('input');
+  await field.fill('23');
+  expect(await field.inputValue()).toBe('123');
+  expect(await page.evaluate(() => window.sigmx.$.code)).toBe('123');
+});
