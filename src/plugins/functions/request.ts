@@ -1,5 +1,6 @@
 import { type ActionCtx, type Filter, untracked } from '../../kernel/index.js';
 import { camel } from '../../lib/casing.js';
+import { dom } from '../../lib/dom.js';
 import { readEvents, route, type StreamState } from '../../lib/sse.js';
 import { act } from '../def.js';
 
@@ -60,13 +61,13 @@ const make = (name: string) =>
           : null;
       // A named control can shadow form.reportValidity, form.noValidate or form.enctype.
       if (
-        !form.hasAttribute('novalidate') &&
+        !dom(form, 'hasAttribute', 'novalidate') &&
         !submitter?.hasAttribute('formnovalidate') &&
         !HTMLFormElement.prototype.reportValidity.call(form)
       )
         return;
       const fd = new FormData(form, submitter);
-      const encoding = submitter?.getAttribute('formenctype') ?? form.getAttribute('enctype');
+      const encoding = submitter?.getAttribute('formenctype') ?? dom(form, 'getAttribute', 'enctype');
       if (hasBody && encoding?.toLowerCase() === 'multipart/form-data') body = fd;
       else {
         // Native URL-encoded forms send file names and CRLF-normalized fields.

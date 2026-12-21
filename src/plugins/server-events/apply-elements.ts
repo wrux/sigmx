@@ -1,3 +1,4 @@
+import { dom, methods } from '../../lib/dom.js';
 import { srv } from '../def.js';
 import { activateScripts, fresh, isEl, morph, morphInner, syncAttributes, watchSelect } from './morph.js';
 
@@ -35,7 +36,7 @@ export const applyElements = srv('patch-elements', (runtime, { elements = '', se
     else if (mode === 'inner') morphInner(t, content as DocumentFragment, o);
     else {
       const check = watchSelect(t);
-      (t as any)[swap ? 'replaceWith' : mode](...nodes);
+      (methods(t) as any)[swap ? 'replaceWith' : mode].call(t, ...nodes);
       check?.();
       for (const n of nodes) activateScripts(n);
     }
@@ -48,7 +49,7 @@ export const applyElements = srv('patch-elements', (runtime, { elements = '', se
   else {
     if (!swap) throw new Error('13'); // this mode needs a selector
     for (const child of [...parsed.children]) {
-      const id = child.getAttribute('id');
+      const id = dom(child, 'getAttribute', 'id');
       const target = id && document.getElementById(id);
       if (target) patch(target, [child]);
     }

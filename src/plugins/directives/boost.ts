@@ -1,3 +1,4 @@
+import { dom } from '../../lib/dom.js';
 import { dir } from '../def.js';
 
 type Place = { pathname: string; search: string };
@@ -36,7 +37,7 @@ export const boost = dir('boost', 10, (ctx) => {
     }, report);
   };
   listen(el, 'click', (e: MouseEvent) => {
-    const a = (e.target as Element).closest('a[href]') as HTMLAnchorElement | null;
+    const a = dom(e.target as Element, 'closest', 'a[href]') as HTMLAnchorElement | null;
     if (
       a &&
       !(
@@ -56,7 +57,7 @@ export const boost = dir('boost', 10, (ctx) => {
   listen(el, 'submit', (e: SubmitEvent) => {
     const form = e.target as HTMLFormElement;
     // Attributes, not properties: an <input name="action"> shadows form.action; the submitter may override.
-    const attr = (name: string) => e.submitter?.getAttribute(`form${name}`) ?? form.getAttribute(name);
+    const attr = (name: string) => e.submitter?.getAttribute(`form${name}`) ?? dom(form, 'getAttribute', name);
     const method = `${attr('method')}`.toLowerCase(); // 'null' when absent: a GET
     const url = new URL(attr('action') || loc.href, loc.href);
     if (!e.defaultPrevented && !attr('target') && method !== 'dialog' && url.origin === loc.origin)

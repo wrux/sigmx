@@ -160,12 +160,20 @@ test('a boosted draft honours submitter overrides and fields named after form pr
     const app = createSigmx({ autoStart: false, plugins: all, onError: (e) => errors.push(e.message) });
     document.body.innerHTML = `<form data-boost method="post" action="/save">
       <input name="title" required><input name="reportValidity" value="kept"><input name="enctype" value="field">
+      <input name="getAttribute" value="first"><input name="hasAttribute" value="second">
       <button type="submit" name="step" value="draft" formaction="/draft" formnovalidate formenctype="multipart/form-data">Draft</button>
       <button name="step" value="publish">Publish</button></form>`;
     app.apply(document.body);
     const sent = [];
     window.fetch = async (url, { body }) => {
-      sent.push([new URL(url).pathname, body instanceof FormData, body.get('step'), body.get('reportValidity')]);
+      sent.push([
+        new URL(url).pathname,
+        body instanceof FormData,
+        body.get('step'),
+        body.get('reportValidity'),
+        body.get('getAttribute'),
+        body.get('hasAttribute'),
+      ]);
       return new Response(null, { status: 204 });
     };
     const [draft, publish] = document.querySelectorAll('button');
@@ -179,8 +187,8 @@ test('a boosted draft honours submitter overrides and fields named after form pr
   });
   expect(result).toEqual([
     [
-      ['/draft', true, 'draft', 'kept'],
-      ['/save', false, 'publish', 'kept'],
+      ['/draft', true, 'draft', 'kept', 'first', 'second'],
+      ['/save', false, 'publish', 'kept', 'first', 'second'],
     ],
     [],
   ]);

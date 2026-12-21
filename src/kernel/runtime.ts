@@ -1,4 +1,5 @@
 import { type CaseStyle, recase } from '../lib/casing.js';
+import { dom, methods } from '../lib/dom.js';
 import { functionCompiler } from './compile.js';
 import type {
   ActionCtx,
@@ -16,9 +17,6 @@ import { batch, rootEffect } from './reactive.js';
 import { createStore } from './state.js';
 
 const isEl = (n: Node): n is El => n.nodeType === 1;
-// Named controls override even methods on a form. Other targets keep their own implementations.
-const methods = <T extends EventTarget>(target: T) =>
-  target instanceof HTMLFormElement ? HTMLFormElement.prototype : target;
 /** An element (or shadow root) followed by every element under it; nothing for text and comment nodes. */
 const tree = (n: Node): El[] => {
   const query = methods(n as ParentNode).querySelectorAll;
@@ -104,7 +102,7 @@ export const createRuntime = (options: RuntimeOptions): Sigmx => {
   const mounted = new Map<El, Bindings>();
   const roots = new Set<El | ShadowRoot>();
   const ignoreAny = prefixes.map((p) => `[${p}ignore]`).join();
-  const ignored = (el: El) => methods(el).closest.call(el, ignoreAny);
+  const ignored = (el: El) => dom(el, 'closest', ignoreAny);
   let destroyed = false;
 
   const unmount = (els: Iterable<El>): void => {
@@ -213,20 +211,20 @@ export const createRuntime = (options: RuntimeOptions): Sigmx => {
   const mountTree = (root: Node, only?: Set<string>): void => {
     for (const el of tree(root)) {
       // An earlier directive (e.g. data-html) can replace the remaining descendants.
-      if (!el.isConnected && !methods(root).contains.call(root, el)) continue;
+      if (!el.isConnected && !dom(root, 'contains', el)) continue;
       if (ignored(el)) {
         unmount([el]);
         continue;
       }
-      for (const name of methods(el).getAttributeNames.call(el)) {
+      for (const name of dom(el, 'getAttributeNames')) {
         const raw = cut(prefixes, name);
         // Observers can report a subtree more than once (nested insertions); a mounted attribute stays as it is.
-        if (raw && !mounted.get(el)?.has(name)) mount(el, name, raw, methods(el).getAttribute.call(el, name), only);
+        if (raw && !mounted.get(el)?.has(name)) mount(el, name, raw, dom(el, 'getAttribute', name), only);
       }
     }
   };
 
-  const live = (n: Node) => n.isConnected || [...roots].some((root) => methods(root).contains.call(root, n));
+  const live = (n: Node) => n.isConnected || [...roots].some((root) => dom(root, 'contains', n));
   // Removing a computed must not wake readers that are leaving in the same delivery.
   const observer = new MutationObserver((records) =>
     batch(() => {
@@ -240,7 +238,7 @@ export const createRuntime = (options: RuntimeOptions): Sigmx => {
           if (raw && !live(target)) continue;
           if (raw === 'ignore') mountTree(target);
           else if (raw && !ignored(target))
-            mount(target, attributeName, raw, methods(target).getAttribute.call(target, attributeName));
+            mount(target, attributeName, raw, dom(target, 'getAttribute', attributeName));
         }
       }
     }),

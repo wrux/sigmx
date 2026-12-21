@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Named form controls no longer mask DOM methods during directive discovery, listener registration or cleanup. Signal objects now render as `[object Object]` during string conversion.
+- Named form controls no longer mask DOM methods during directive discovery, listener registration, cleanup, form submission or DOM patches. Signal objects now render as `[object Object]` during string conversion.
 
 - The dialog plugin restores focus after a pointer opening when the browser leaves focus on the page body.
 

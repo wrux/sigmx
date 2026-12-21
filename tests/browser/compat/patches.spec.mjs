@@ -139,3 +139,63 @@ for (const [mode, same] of [
     expect(state).toEqual([same, 11]);
   });
 }
+
+for (const mode of ['append', 'prepend', 'before', 'after', 'replace', 'remove']) {
+  test(`patch mode ${mode} works on forms with matching field names`, async ({ page, mount }) => {
+    const field = mode === 'replace' ? 'replaceWith' : mode;
+    await mount(`<main><form id="edit"><input name="${field}">draft</form></main>`);
+    const state = await page.evaluate((mode) => {
+      window.app.runtime.handle('patch-elements', { selector: '#edit', mode, elements: '<b>new</b>' });
+      const main = document.querySelector('main');
+      return [main.textContent, !!main.querySelector('form b')];
+    }, mode);
+    expect(state).toEqual(
+      {
+        append: ['draftnew', true],
+        prepend: ['newdraft', true],
+        before: ['newdraft', false],
+        after: ['draftnew', false],
+        replace: ['new', false],
+        remove: ['', false],
+      }[mode],
+    );
+  });
+}
+
+test('a form with DOM method names preserves a draft through keyed patches and removal', async ({ page, mount }) => {
+  const controls = [
+    'getAttribute',
+    'getAttributeNames',
+    'setAttribute',
+    'getAttributeNode',
+    'removeAttribute',
+    'hasAttribute',
+    'querySelector',
+    'querySelectorAll',
+    'contains',
+    'closest',
+    'insertBefore',
+    'isEqualNode',
+    'remove',
+  ]
+    .map((name) => `<input name="${name}">`)
+    .join('');
+  await mount(`<form id="edit" data-attr:dir="$direction" lang="en" title="old"><input id="draft">${controls}</form>`, {
+    direction: 'rtl',
+  });
+  await page.evaluate(() => document.getElementById('draft').focus());
+  await page.keyboard.insertText('東京');
+  const state = await page.evaluate((controls) => {
+    const original = document.activeElement;
+    const patch = (args) => window.app.runtime.handle('patch-elements', args);
+    patch({
+      elements: `<form id="edit" data-attr:dir="$direction" lang="ja">${controls}<section><input id="draft"></section></form>`,
+    });
+    const form = document.getElementById('edit');
+    const draft = document.querySelector('section #draft');
+    const result = [form.lang, form.title, form.dir, draft === original, draft.value, document.activeElement === draft];
+    patch({ selector: 'body', mode: 'inner', elements: '' });
+    return [...result, form.isConnected];
+  }, controls);
+  expect(state).toEqual(['ja', '', 'rtl', true, '東京', true, false]);
+});

@@ -1,3 +1,4 @@
+import { dom } from '../../lib/dom.js';
 import { renders } from '../def.js';
 
 // Id-aware DOM morphing: update `target` in place to match `next`, keeping elements whose ids
@@ -27,7 +28,7 @@ export const isEl = (n: Node | null): n is Element => n?.nodeType === 1;
 /** Scripts inserted through the DOM do not execute; replace them with fresh copies that do. */
 export const activateScripts = (root: Node): void => {
   if (!isEl(root)) return;
-  for (const old of [root, ...root.querySelectorAll('script')] as HTMLScriptElement[]) {
+  for (const old of [root, ...dom(root, 'querySelectorAll', 'script')] as HTMLScriptElement[]) {
     if (old.localName !== 'script' || ran.has(old)) continue;
     const s = document.createElement('script');
     syncAttributes(s, old);
@@ -45,26 +46,26 @@ export const fresh = (b: Node, insert: (n: Node) => void): void => {
 };
 
 // Read the attribute directly: <input name="id"> shadows form.id.
-const id = (n: Node) => (isEl(n) && n.getAttribute('id')) || '';
-const idsIn = (n: ParentNode) => [...n.querySelectorAll('[id]')].filter(id);
+const id = (n: Node) => (isEl(n) && dom(n, 'getAttribute', 'id')) || '';
+const idsIn = (n: ParentNode) => [...dom(n, 'querySelectorAll', '[id]')].filter(id);
 
 const hasKeptChild = (n: Node, ctx: Ctx) => isEl(n) && idsIn(n).some((e) => ctx._keep.has(id(e)));
 
 // isEqualNode does not compare the separate DocumentFragment owned by a template.
 const unchanged = (a: Node, b: Node) =>
-  a === b || (a.isEqualNode(b) && !(isEl(a) && (a.localName === 'template' || a.querySelector('template'))));
+  a === b ||
+  (dom(a, 'isEqualNode', b) && !(isEl(a) && (a.localName === 'template' || dom(a, 'querySelector', 'template'))));
 
 const notify = (el: Element) => el.dispatchEvent(new Event('sigmx-prop-change', { bubbles: true }));
 
 /** @internal Compare the owning field once per patch, including direct option and group patches. */
 export const watchSelect = (target: Element, ctx?: Ctx) => {
-  // A named form control can shadow target.closest.
   const el = Element.prototype.closest.call(target, 'select') as HTMLSelectElement | null;
   if (!el || ctx?._select?.has(el)) return;
   const read = () => JSON.stringify([el.multiple, Array.from(el.selectedOptions, (o) => o.value)]);
   const before = read();
   const check = () => {
-    if (before !== read() && (!ctx || target === ctx._root || ctx._root.contains(el))) notify(el);
+    if (before !== read() && (!ctx || target === ctx._root || dom(ctx._root, 'contains', el))) notify(el);
   };
   if (ctx) {
     ctx._select ??= new Map();
@@ -80,14 +81,15 @@ const bindingType = (type: string) =>
 const morphNode = (a: Node, b: Node, ctx: Ctx): void => {
   if (a !== ctx._root && unchanged(a, b)) return;
   if (a.nodeName !== b.nodeName || (b as Element).localName === 'script')
-    fresh(b, (n) => (a as ChildNode).replaceWith(n));
+    fresh(b, (n) => dom(a as ChildNode, 'replaceWith', n));
   else if (!isEl(a)) a.nodeValue = b.nodeValue;
-  else if (!(a.hasAttribute(ctx._ignore) && (b as Element).hasAttribute(ctx._ignore))) {
+  else if (!(dom(a, 'hasAttribute', ctx._ignore) && dom(b as Element, 'hasAttribute', ctx._ignore))) {
     const el = a as HTMLInputElement & Pick<HTMLOptionElement, 'selected'>;
     const next = b as typeof el;
     const tag = a.localName;
-    const keep = (next.getAttribute(ctx._preserve) ?? a.getAttribute(ctx._preserve) ?? '').split(/\s+/);
-    const differs = (name: string) => !keep.includes(name) && a.getAttribute(name) !== next.getAttribute(name);
+    const keep = (dom(next, 'getAttribute', ctx._preserve) ?? dom(a, 'getAttribute', ctx._preserve) ?? '').split(/\s+/);
+    const differs = (name: string) =>
+      !keep.includes(name) && dom(a, 'getAttribute', name) !== dom(next, 'getAttribute', name);
     const input = tag === 'input';
     // A new type can change the binding's shape, and range limits can clamp a dirty value.
     const type = input && el.type;
@@ -120,13 +122,13 @@ const morphNode = (a: Node, b: Node, ctx: Ctx): void => {
 };
 
 export const syncAttributes = (a: Element, b: Element, keep: string[] = []): void => {
-  for (const name of new Set([...a.getAttributeNames(), ...b.getAttributeNames()])) {
+  for (const name of new Set([...dom(a, 'getAttributeNames'), ...dom(b, 'getAttributeNames')])) {
     if (keep.includes(name)) continue;
-    const attr = b.getAttributeNode(name);
-    if (!attr) a.removeAttribute(name);
-    else if (a.getAttribute(name) !== attr.value) {
-      if (attr.namespaceURI) a.setAttributeNS(attr.namespaceURI, name, attr.value);
-      else a.setAttribute(name, attr.value);
+    const attr = dom(b, 'getAttributeNode', name);
+    if (!attr) dom(a, 'removeAttribute', name);
+    else if (dom(a, 'getAttribute', name) !== attr.value) {
+      if (attr.namespaceURI) dom(a, 'setAttributeNS', attr.namespaceURI, name, attr.value);
+      else dom(a, 'setAttribute', name, attr.value);
     }
   }
 };
@@ -142,7 +144,7 @@ const morphChildren = (parent: Node, next: Node, ctx: Ctx): void => {
       if (!oldKey || ctx._keep.has(oldKey) || hasKeptChild(cur, ctx)) break;
       const old = cur;
       cur = old.nextSibling;
-      old.remove();
+      dom(old, 'remove');
     }
     // Defer a displaced row until its new position. Skip a longer prefix
     // only when the incoming list starts with a matching run (a rotation).
@@ -167,7 +169,7 @@ const morphChildren = (parent: Node, next: Node, ctx: Ctx): void => {
       while (node && (node.nodeName !== child.nodeName || id(node))) node = node.nextSibling;
       if (!node) {
         if (!hasKeptChild(child, ctx)) {
-          fresh(child, (n) => parent.insertBefore(n, cur));
+          fresh(child, (n) => dom(parent, 'insertBefore', n, cur));
           continue;
         }
         node = document.importNode(child, false);
@@ -181,7 +183,7 @@ const morphChildren = (parent: Node, next: Node, ctx: Ctx): void => {
       // insertion forces the browser to lay out the entire list again.
       if (node.parentNode && !ctx._scroll) {
         ctx._scroll = new Map();
-        for (const el of ctx._root.querySelectorAll('*')) {
+        for (const el of dom(ctx._root, 'querySelectorAll', '*')) {
           const x = el.scrollLeft;
           const y = el.scrollTop;
           if (x || y) ctx._scroll.set(el, [x, y]);
@@ -190,7 +192,7 @@ const morphChildren = (parent: Node, next: Node, ctx: Ctx): void => {
       try {
         (parent as any).moveBefore(node, cur);
       } catch {
-        parent.insertBefore(node, cur);
+        dom(parent, 'insertBefore', node, cur);
       }
     }
     // A nested patch can pull the next sibling into this node. Read the
@@ -202,7 +204,7 @@ const morphChildren = (parent: Node, next: Node, ctx: Ctx): void => {
   while (cur) {
     const old = cur;
     cur = old.nextSibling;
-    if (ctx._keep.get(id(old)) !== old) old.remove();
+    if (ctx._keep.get(id(old)) !== old) dom(old, 'remove');
   }
 };
 
@@ -213,8 +215,9 @@ const entry =
     const ignore = o.ignoreAttr ?? 'data-ignore-morph';
     // An ignored island owns its descendants. One-sided markers still allow a normal patch.
     const marker = `[${CSS.escape(ignore)}]`;
-    const islands = target.querySelector(marker) && next.querySelector(marker);
-    const visible = (n: ParentNode) => idsIn(n).filter((e) => !islands || !e.parentElement?.closest(marker));
+    const islands = dom(target, 'querySelector', marker) && dom(next as ParentNode, 'querySelector', marker);
+    const visible = (n: ParentNode) =>
+      idsIn(n).filter((e) => !islands || !(e.parentElement && dom(e.parentElement, 'closest', marker)));
     const wanted = new Map(visible(next).map((e) => [id(e), e.tagName]));
     // A shadow host is outside the patch when the target lives inside its shadow root.
     const active = (Node.prototype.getRootNode.call(target) as Document | ShadowRoot).activeElement;

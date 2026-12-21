@@ -1,6 +1,7 @@
 // Compact constructors for the built-in plugins. They build the same objects as `attribute()`,
 // `action()` and `handler()` from the kernel; the numeric flags keep the bundle small.
 import type { ActionPlugin, AttributePlugin, Ctx, HandlerPlugin } from '../kernel/contracts.js';
+import { dom } from '../lib/dom.js';
 
 type Rule = 'required' | 'forbidden' | undefined;
 const rule = (flags: number, required: number, forbidden: number): Rule =>
@@ -39,7 +40,7 @@ export const render = (
   renders.set(el, set);
   let result: unknown = Symbol();
   const replay = () => {
-    if (el.getAttribute(attr) !== value) return;
+    if (dom(el, 'getAttribute', attr) !== value) return;
     // A live content directive owns its children until the binding changes.
     if (plugin === 'text' || plugin === 'html') return true as const;
     draw(result, true);
