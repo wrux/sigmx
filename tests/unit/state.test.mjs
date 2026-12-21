@@ -241,3 +241,24 @@ test('a failing patch listener does not defer other listeners or another store t
   b.set('three', 3);
   assert.deepEqual(seen.at(-1), { three: 3 });
 });
+
+test('scoped snapshots strip only the requested path and isolate failing computed leaves', () => {
+  const store = createStore();
+  store.merge({ user: { profile: { name: 'สมชาย', address: { city: '東京' } }, profiles: { other: true } } });
+  store.define(
+    'user.profile.label',
+    computed(() => `ชื่อ ${store.$.user.profile.name}`),
+  );
+  store.define(
+    'user.profile.unavailable',
+    computed(() => {
+      throw new Error('unavailable');
+    }),
+  );
+  const profile = { name: 'สมชาย', address: { city: '東京' } };
+  assert.deepEqual(store.snapshot(undefined, { at: 'user.profile' }), { ...profile, label: 'ชื่อ สมชาย' });
+  assert.deepEqual(store.snapshot(undefined, { at: 'user.profile', computed: false }), profile);
+  assert.deepEqual(store.snapshot(), {
+    user: { profile: { ...profile, label: 'ชื่อ สมชาย' }, profiles: { other: true } },
+  });
+});

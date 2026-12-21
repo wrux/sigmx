@@ -31,5 +31,11 @@ export default async function* coverage(source) {
   }
   yield* tap(events());
   if (!summary) throw new Error('No coverage report received');
+  // Node's table lists uncovered lines only. A missed branch on a covered
+  // line otherwise fails CI without identifying the condition to inspect.
+  for (const file of summary.files) {
+    const missed = file.branches.filter((b) => b.count === 0).map((b) => b.line);
+    if (missed.length) yield `# Uncovered branches in ${file.path} at lines ${missed.join(', ')}\n`;
+  }
   verify(summary);
 }
