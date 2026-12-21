@@ -1,7 +1,7 @@
 import type { Runtime } from '../kernel/index.js';
 
 export type ServerEvent = { event: string; data: string; id?: string; retry?: number };
-type StreamState = { id?: string; retry?: number };
+export type StreamState = { id?: string; retry?: number };
 
 /**
  * Parse one blank-line-delimited block of `field: value` lines (the SSE wire format) and pass it to
@@ -16,7 +16,7 @@ export const parseBlock = (block: string, state: StreamState, onEvent: (e: Serve
     const [, field, v] = /^([^:]*):? ?(.*)/s.exec(l) as RegExpExecArray;
     if (field === 'data') data.push(v);
     else if (field === 'event') event = v;
-    else if (field === 'id') state.id = v;
+    else if (field === 'id' && !v.includes('\0')) state.id = v;
     else if (field === 'retry' && /^\d+$/.test(v)) state.retry = +v;
   }
   if (data.length) onEvent({ event: event || 'message', data: data.join('\n'), id: state.id, retry: state.retry });
@@ -25,9 +25,9 @@ export const parseBlock = (block: string, state: StreamState, onEvent: (e: Serve
 export const readEvents = async (
   body: ReadableStream<BufferSource>,
   onEvent: (e: ServerEvent) => void,
+  state: StreamState = {},
 ): Promise<void> => {
   const reader = body.pipeThrough(new TextDecoderStream()).getReader();
-  const state: StreamState = {};
   let trailingCR = false;
   let buffer = '';
   for (;;) {

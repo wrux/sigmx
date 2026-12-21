@@ -6,7 +6,7 @@ const words = (s: string): string =>
     s
       .replace(/([a-z0-9])([A-Z])|([A-Z]+)([A-Z][a-z])/g, '$1$3 $2$4')
       .toLowerCase()
-      .match(/[a-z0-9]+/g) ?? []
+      .match(/[\p{L}\p{M}\p{N}]+/gu) ?? []
   ).join(' ');
 
 export const kebab = (s: string): string => words(s).replaceAll(' ', '-');

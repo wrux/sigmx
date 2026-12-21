@@ -125,15 +125,21 @@ impl Event {
             match line.find(' ') {
                 None => {
                     out.push_str("data: ");
-                    out.push_str(line);
+                    push_one_line(out, line);
                     out.push('\n');
                 }
                 Some(i) => {
                     let (key, value) = (&line[..i], &line[i + 1..]);
+                    let normalized;
+                    let value = if value.contains('\r') {
+                        normalized = value.replace("\r\n", "\n").replace('\r', "\n");
+                        &normalized
+                    } else {
+                        value
+                    };
                     for part in value.split('\n') {
-                        let part = part.strip_suffix('\r').unwrap_or(part);
                         out.push_str("data: ");
-                        out.push_str(key);
+                        push_one_line(out, key);
                         out.push(' ');
                         out.push_str(part);
                         out.push('\n');

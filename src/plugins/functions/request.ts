@@ -1,6 +1,6 @@
 import { type ActionCtx, type Filter, untracked } from '../../kernel/index.js';
 import { camel } from '../../lib/casing.js';
-import { readEvents, route } from '../../lib/sse.js';
+import { readEvents, route, type StreamState } from '../../lib/sse.js';
 import { act } from '../def.js';
 
 export type RequestOptions = {
@@ -71,6 +71,7 @@ const make = (name: string) =>
     const rid = ++seq;
     const emit = (type: string, extra?: object) => runtime.emit('fetch', { el, type, method, url, rid, ...extra });
     const retry = { attempts: 5, interval: 1000, factor: 2, max: 30_000, ...o.retry };
+    const stream: StreamState = {};
     let attempt = 0;
     let wait = retry.interval;
     let last: RequestResult;
@@ -91,15 +92,16 @@ const make = (name: string) =>
           else if (ct.includes('text/event-stream')) {
             attempt = 0;
             wait = retry.interval;
-            await readEvents(res.body, (e) => {
-              if (signal.aborted) return; // a previous event in this chunk replaced the request
-              // Sent on every later attempt; `headers` outlives the stream, so an empty id keeps the last one.
-              if (e.id) headers.set('Last-Event-ID', e.id);
-              if (e.retry) wait = retry.interval = e.retry;
-              applying = 1;
-              route(runtime, el, e);
-              applying = 0;
-            });
+            await readEvents(
+              res.body,
+              (e) => {
+                if (signal.aborted) return; // a previous event in this chunk replaced the request
+                applying = 1;
+                route(runtime, el, e);
+                applying = 0;
+              },
+              stream,
+            );
             if (!o.reconnect) break;
           } else {
             const text = await res.text();
@@ -119,14 +121,27 @@ const make = (name: string) =>
         }
         // A network error, a status error with `onStatusError`, or a stream that closed with `reconnect`.
         if (attempt++ >= retry.attempts) throw new Error('9'); // retries exhausted
-        // Resolves after `wait`, or as soon as the request aborts; a timer left behind by an abort resolves nothing.
-        await new Promise((resolve) => {
-          setTimeout(resolve, wait);
-          signal.onabort = resolve;
+        // Encode the resume header only on reconnect, including id-only blocks.
+        if (stream.id === '') headers.delete('Last-Event-ID');
+        else if (stream.id)
+          headers.set(
+            'Last-Event-ID',
+            Array.from(new TextEncoder().encode(stream.id), (b) => String.fromCharCode(b)).join(''),
+          );
+        if (stream.retry !== undefined) {
+          wait = retry.interval = stream.retry;
+          delete stream.retry;
+        }
+        // Cancellation releases the timer immediately, even on long backoffs.
+        await new Promise<void>((resolve) => {
+          const timer = setTimeout(resolve, wait);
+          signal.onabort = () => {
+            clearTimeout(timer);
+            resolve();
+          };
         });
         wait = Math.min(wait * retry.factor, retry.max);
       }
-      return last;
     } catch (e: any) {
       emit('error', { message: e?.message }); // the reason travels on the event, not in the error
       throw error('10'); // the request failed
@@ -136,6 +151,7 @@ const make = (name: string) =>
       emit('finished', last);
       if (inflight.get(key) === ac) inflight.delete(key);
     }
+    return last;
   });
 
 // Marked pure so a bundle that imports one verb does not keep the other four.

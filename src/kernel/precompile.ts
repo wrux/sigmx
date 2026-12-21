@@ -18,7 +18,7 @@ export const generateTable = (items: Extracted[]): string => {
     } catch {
       continue; // leave it to the runtime fallback (or fail there)
     }
-    lines.push(`  ${JSON.stringify(key)}: function($, __a, ${params.join(', ')}) { ${body} },`);
+    lines.push(`  [${JSON.stringify(key)}]: function($, __a, ${params.join(', ')}) { ${body} },`);
   }
   return `export const table = {\n${lines.join('\n')}\n}\n`;
 };
@@ -32,16 +32,11 @@ const entities: Record<string, string> = {
   '&amp;': '&',
 };
 const decode = (s: string) =>
-  s.replace(/&(?:quot|apos|lt|gt|amp|#\d+|#x[\da-f]+);/gi, (m) =>
-    m[1] === '#'
-      ? String.fromCodePoint(
-          Number.parseInt(
-            m[2] === 'x' || m[2] === 'X' ? m.slice(3, -1) : m.slice(2, -1),
-            m[2] === 'x' || m[2] === 'X' ? 16 : 10,
-          ),
-        )
-      : (entities[m.toLowerCase()] ?? m),
-  );
+  s.replace(/&(?:quot|apos|lt|gt|amp|#\d+|#x[\da-f]+);/gi, (m) => {
+    if (m[1] !== '#') return entities[m.toLowerCase()];
+    const n = m[2].toLowerCase() === 'x' ? Number.parseInt(m.slice(3), 16) : Number.parseInt(m.slice(2), 10);
+    return !n || n > 0x10ffff || (n >= 0xd800 && n <= 0xdfff) ? '\ufffd' : String.fromCodePoint(n);
+  });
 
 export type PluginMeta = { name: string; args?: string[]; literal?: boolean };
 
@@ -60,7 +55,7 @@ export const extractExpressions = (
   const re = /([a-z][\w-]*(?::[^\s="'<>]+)?(?:__[^\s="'<>]+)*)=(?:"([^"]*)"|'([^']*)')/g;
   for (const m of source.matchAll(re)) {
     const attr = m[1];
-    const value = decode(m[2] ?? m[3] ?? '');
+    const value = decode(m[2] ?? m[3]);
     const prefix = prefixes.find((p) => attr.startsWith(p));
     if (!prefix || !value.trim()) continue;
     const [head, ...mods] = attr.slice(prefix.length).split('__');

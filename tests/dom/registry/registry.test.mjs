@@ -388,3 +388,173 @@ test('track: clicks, @track and the server event all reach window.plausible', as
     ['Purchase', { total: 42 }],
   ]);
 });
+
+test('tracking events queue in order before the script loads and respect once', async (t) => {
+  t.after(() => delete window.plausible);
+  const { render, sigmx } = withRegistry(t);
+  const button = await render('<button data-track:open__once__event.focus>Open</button>');
+  button.dispatchEvent(new Event('focus'));
+  button.dispatchEvent(new Event('focus'));
+  sigmx.runtime.handle('sigmx-track', { name: 'Next' });
+  assert.deepEqual(
+    window.plausible.q.map(([name]) => name),
+    ['Open', 'Next'],
+  );
+});
+
+test('missing action arguments report errors without affecting the next interaction', async (t) => {
+  const { render, errors } = withRegistry(t);
+  const div = await render(`<div><button data-on:click="@focus()"></button><button data-on:click="@announce()"></button>
+    <button data-on:click="@track()"></button><button data-on:click="@focus(el)">Go</button></div>`);
+  for (const button of div.children) click(button);
+  await tick();
+  assert.equal(errors.length, 3);
+  assert.equal(document.activeElement, div.lastElementChild);
+});
+
+test('location rejects malformed and empty paths and honors delayed same-origin replacement', async (t) => {
+  const seen = [];
+  for (const name of ['assign', 'replace'])
+    t.mock.method(window.location, name, (url) => seen.push([name, url.pathname]));
+  for (const data of [{}, { path: 'http://[' }, { path: '/a' }, { path: '/b', replace: 'true', delay: '1' }])
+    location.handle(null, data);
+  assert.deepEqual(seen, [['assign', '/a']]);
+  await tick(10);
+  assert.deepEqual(seen, [
+    ['assign', '/a'],
+    ['replace', '/b'],
+  ]);
+});
+
+test('dialog distinguishes padding from backdrop on all four sides', async (t) => {
+  const { render } = withRegistry(t);
+  const dialog = await render('<dialog data-dialog><p>Content</p></dialog>');
+  dialog.getBoundingClientRect = () => ({ left: 10, top: 10, right: 100, bottom: 100 });
+  for (const [clientX, clientY] of [
+    [5, 20],
+    [120, 20],
+    [20, 5],
+    [20, 120],
+  ]) {
+    dialog.showModal();
+    click(dialog.firstElementChild);
+    click(dialog, { clientX: 20, clientY: 20 });
+    assert.equal(dialog.open, true);
+    click(dialog, { clientX, clientY });
+    assert.equal(dialog.open, false);
+  }
+});
+
+test('disclosure focuses an external heading and safely handles a panel removed while open', async (t) => {
+  const { render, errors } = withRegistry(t);
+  const root = await render(`<div data-disclosure="focus arrows"><button aria-controls="external">Open</button></div>
+    <section id="external"><h2>日本語</h2><input type="checkbox" checked><button>OK</button></section>`);
+  const trigger = root.firstElementChild;
+  const panel = root.nextElementSibling;
+  click(trigger);
+  assert.equal(document.activeElement, panel.firstElementChild);
+  assert.equal(panel.firstElementChild.tabIndex, -1);
+  key(trigger, 'ArrowDown');
+  assert.equal(document.activeElement, panel.querySelector('input'));
+  key(document.activeElement, 'Enter');
+  assert.equal(document.activeElement.checked, false);
+  key(document.activeElement, 'ArrowUp');
+  assert.equal(document.activeElement, panel.lastElementChild);
+  key(document.activeElement, 'Home');
+  assert.equal(document.activeElement, panel.querySelector('input'));
+  key(document.activeElement, 'End');
+  assert.equal(document.activeElement, panel.lastElementChild);
+  key(trigger, 'ArrowUp');
+  key(trigger, 'Tab');
+  key(document.body, 'Escape');
+  assert.equal(trigger.getAttribute('aria-expanded'), 'true');
+  panel.remove();
+  click(trigger);
+  key(document.body, 'ArrowDown');
+  trigger.removeAttribute('aria-controls');
+  click(trigger);
+  assert.deepEqual(errors, []);
+});
+
+test('scrollspy centers fragment links on resize and selects the last visible section at the foot', async (t) => {
+  const { stage } = withRegistry(t);
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'scrollY');
+  Object.defineProperty(globalThis, 'scrollY', { configurable: true, value: 1 });
+  t.after(() => Object.defineProperty(globalThis, 'scrollY', previous));
+  stage.innerHTML = `<section id="intro"></section><section id="ไทย"></section><nav data-scrollspy>
+   <div style="overflow-x:auto"><a href="#intro">Intro</a><a href="#ไทย">ไทย</a></div></nav>`;
+  const box = stage.querySelector('nav div');
+  Object.defineProperties(box, { scrollWidth: { value: 300 }, clientWidth: { value: 100 } });
+  Object.defineProperty(box.lastElementChild, 'offsetLeft', { value: 170 });
+  const seen = [];
+  box.scrollTo = (o) => seen.push(o);
+  const media = t.mock.method(globalThis, 'matchMedia', () => ({ matches: true }));
+  document.getElementById('ไทย').getBoundingClientRect = () => ({ top: 100 });
+  await tick();
+  assert.equal(box.lastElementChild.getAttribute('aria-current'), 'location');
+  assert.deepEqual(seen.at(-1), { left: 120, behavior: 'auto' });
+  media.mock.restore();
+  window.dispatchEvent(new Event('resize'));
+  await tick(60);
+  assert.ok(seen.length >= 2);
+});
+
+test('stickfit leaves non-sticky positioning and automatic top values alone', async (t) => {
+  const { render } = withRegistry(t);
+  const aside = await render(
+    '<aside data-stickfit style="top:8px"></aside><aside data-stickfit style="position:sticky"></aside>',
+  );
+  assert.equal(aside.style.top, '8px');
+  assert.equal(aside.nextElementSibling.style.top, '');
+});
+
+test('a missing focus destination and missing disclosure panel never steal focus', async (t) => {
+  const { render, errors, sigmx } = withRegistry(t);
+  const root = await render('<div data-disclosure="arrows" data-open><button aria-controls="">Open</button></div>');
+  const trigger = root.firstElementChild;
+  trigger.focus();
+  sigmx.runtime.handle('sigmx-focus', { selector: '#absent' });
+  key(trigger, 'ArrowDown');
+  assert.equal(document.activeElement, trigger);
+  assert.deepEqual(errors, []);
+});
+
+test('opening an earlier disclosure closes an already open sibling', async (t) => {
+  const { stage } = withRegistry(t);
+  stage.innerHTML = menu('first') + menu('second');
+  await tick();
+  const [first, second] = stage.querySelectorAll('[aria-controls]');
+  click(second);
+  click(first);
+  assert.equal(first.getAttribute('aria-expanded'), 'true');
+  assert.equal(second.getAttribute('aria-expanded'), 'false');
+});
+
+test('scrollspy re-centers after fonts arrive and uses smooth scrolling without reduced motion', async (t) => {
+  const { stage } = withRegistry(t);
+  const old = Object.getOwnPropertyDescriptor(document, 'fonts');
+  let loaded;
+  Object.defineProperty(document, 'fonts', {
+    configurable: true,
+    value: {
+      ready: new Promise((resolve) => {
+        loaded = resolve;
+      }),
+    },
+  });
+  t.after(() => {
+    if (old) Object.defineProperty(document, 'fonts', old);
+    else delete document.fonts;
+  });
+  t.mock.method(globalThis, 'matchMedia', () => ({ matches: false }));
+  stage.innerHTML =
+    '<section id="概要"></section><nav data-scrollspy><div style="overflow-x:scroll"><a href="#概要">概要</a></div></nav>';
+  const box = stage.querySelector('nav div');
+  const motions = [];
+  box.scrollTo = (o) => motions.push(o.behavior);
+  await tick();
+  Object.defineProperty(box, 'scrollWidth', { value: 300 });
+  loaded();
+  await tick();
+  assert.deepEqual(motions, ['smooth']);
+});

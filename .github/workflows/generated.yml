@@ -1,0 +1,29 @@
+name: Generated checks
+
+on:
+  schedule:
+    - cron: '37 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generated:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run test:generated
+        env:
+          NODE_OPTIONS: --max-old-space-size=512
+          SIGMX_SEED: ${{ github.run_number }}
+          SIGMX_RUNS: '20000'
+          SIGMX_SEQUENCES: '10000'
+          SIGMX_CYCLES: '10000'

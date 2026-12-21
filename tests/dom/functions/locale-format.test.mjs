@@ -13,3 +13,13 @@ test('@intl formats through Intl and rejects unknown kinds', async (t) => {
   await render('<div data-init="@intl(\'nope\', 1)"></div>');
   assert.match(errors.at(-1).message, /: 17$/);
 });
+
+test('relative dates and missing localized names match the native Intl API', async (t) => {
+  const { $, render, errors } = app(t);
+  await render(
+    `<div data-signals="{ when: @intl('RelativeTimeFormat', [-2, 'day'], {}, 'ar'), missing: @intl('DisplayNames', 'qaa', {type: 'language', fallback: 'none'}, 'ja') }"></div>`,
+  );
+  assert.deepEqual(errors, []);
+  assert.equal($.when, new Intl.RelativeTimeFormat('ar').format(-2, 'day'));
+  assert.equal($.missing, '');
+});

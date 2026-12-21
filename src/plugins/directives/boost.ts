@@ -25,7 +25,13 @@ export const boost = dir('boost', 10, (ctx) => {
       const next = new URL(r && (r.redirected || (form && method === 'get')) ? r.url : url.href);
       current = path(next);
       history.pushState(null, '', next.href);
-      const target = next.hash && document.querySelector(next.hash);
+      // Fragments are percent-encoded IDs, including Unicode and CSS punctuation.
+      let target: HTMLElement | null = null;
+      try {
+        if (next.hash) target = document.getElementById(decodeURIComponent(next.hash.slice(1)));
+      } catch {
+        // A malformed escape has no target.
+      }
       target ? target.scrollIntoView() : scrollTo(0, 0);
     }, report);
   };
@@ -53,7 +59,7 @@ export const boost = dir('boost', 10, (ctx) => {
     const attr = (name: string) => e.submitter?.getAttribute(`form${name}`) ?? form.getAttribute(name);
     const method = `${attr('method')}`.toLowerCase(); // 'null' when absent: a GET
     const url = new URL(attr('action') || loc.href, loc.href);
-    if (!e.defaultPrevented && !form.target && method !== 'dialog' && url.origin === loc.origin)
+    if (!e.defaultPrevented && !attr('target') && method !== 'dialog' && url.origin === loc.origin)
       go(url, e, form, method === 'post' ? 'post' : 'get');
   });
   // The same path is a hash change: nothing to fetch.

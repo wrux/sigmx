@@ -40,7 +40,10 @@ const plausible = (): Plausible => {
 export const send = (name: string, props?: Props): Promise<void> =>
   new Promise((resolve) => {
     const p = plausible();
-    if (p.q) return resolve();
+    if (p.q) {
+      p(name, { props });
+      return resolve();
+    }
     const timer = setTimeout(resolve, 1000);
     p(name, {
       props,

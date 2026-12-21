@@ -394,3 +394,48 @@ test('a streamed list of server updates can be replayed without losing a draft o
   assert.equal($.clicks, 1);
   assert.deepEqual(errors, []);
 });
+
+test('UTF-8 stream ids survive reconnect and an empty id clears the header', async (t) => {
+  const calls = mockFetch(t, (_, n) =>
+    n <= 2
+      ? sseResponse(`id: ${n === 1 ? '東京📝' : ''}\nevent: sigmx-patch-signals\ndata: signals {"step":${n}}\n\n`)
+      : new native.Response(null, { status: 204 }),
+  );
+  const { $, render, errors } = app(t);
+  const el = await render(
+    `<button data-on:click="@get('/resume',{reconnect:true,retry:{interval:1,attempts:2}})"></button>`,
+  );
+  await click(el);
+  await until(() => calls.length === 3);
+  assert.equal($.step, 2);
+  assert.deepEqual(errors, []);
+  assert.equal(calls[1].headers.get('last-event-id'), Buffer.from('東京📝').toString('latin1'));
+  assert.equal(calls[2].headers.get('last-event-id'), null);
+});
+
+test('id-only blocks update the resume point even without a data line', async (t) => {
+  const calls = mockFetch(t, (_, n) =>
+    n === 1 ? sseResponse('id: 42\nretry: 1\n\n') : new native.Response(null, { status: 204 }),
+  );
+  const { render } = app(t);
+  await click(await render(`<button data-on:click="@get('/id',{reconnect:true})"></button>`));
+  await until(() => calls.length === 2);
+  assert.equal(calls[1].headers.get('last-event-id'), '42');
+});
+
+test('teardown clears a long retry timeout before it fires', async (t) => {
+  const calls = mockFetch(t, () => {
+    throw new Error('offline');
+  });
+  const { render, sigmx } = app(t);
+  const el = await render(`<button data-on:click="@get('/slow',{retry:{interval:60000}})"></button>`);
+  const schedule = t.mock.method(globalThis, 'setTimeout');
+  const cancel = t.mock.method(globalThis, 'clearTimeout');
+  el.click();
+  await until(() => schedule.mock.calls.some((c) => c.arguments[1] === 60000));
+  const timer = schedule.mock.calls.find((c) => c.arguments[1] === 60000).result;
+  t.after(() => clearTimeout(timer));
+  sigmx.destroy();
+  assert.ok(cancel.mock.calls.some((c) => c.arguments[0] === timer));
+  assert.equal(calls.length, 1);
+});

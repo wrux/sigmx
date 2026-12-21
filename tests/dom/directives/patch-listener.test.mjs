@@ -17,3 +17,11 @@ test('on-signal-patch receives every patch, or only those touching its key', asy
   assert.ok([...$.all].includes('other'));
   assert.ok([...$.all].includes('user'));
 });
+
+test('an explicit ancestor deletion reaches every matching descendant watcher only once', async (t) => {
+  const { $, render } = app(t);
+  $.calls = 0;
+  await render('<i data-on-signal-patch:profile.contact.email="$calls++"></i>');
+  document.dispatchEvent(new CustomEvent('sigmx-signal-patch', { detail: { profile: null } }));
+  assert.equal($.calls, 1);
+});

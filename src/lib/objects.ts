@@ -5,7 +5,7 @@ export const isPlain = (v: unknown): v is Record<string, any> => {
 };
 
 /** Keys that would walk into Object.prototype are never written: patches can come from a network. */
-export const safeKey = (k: string): boolean => k !== '__proto__' && k !== 'constructor' && k !== 'prototype';
+export const safeKey = (k: string): boolean => !/(^|\.)(__proto__|constructor|prototype)(\.|$)/.test(k);
 
 export const expand = (out: Record<string, any>, path: string, value: any): Record<string, any> => {
   const keys = path.split('.');

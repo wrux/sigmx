@@ -59,3 +59,45 @@ test('boost submits forms as requests and re-fetches on popstate', async (t) => 
   await until(() => calls.length === 2);
   assert.equal(calls[1].method, 'GET');
 });
+
+test('boost follows GET form query strings and honors the submitter target', async (t) => {
+  restoreUrl(t);
+  const calls = mockFetch(t, (req) => {
+    const response = new native.Response(null, { status: 204 });
+    Object.defineProperty(response, 'url', { value: req.url });
+    return response;
+  });
+  const { render, stage } = app(t);
+  const form = await render(
+    '<form data-boost><input name="q" value="ไทย"><button formtarget="_blank">Go</button></form>',
+  );
+  const prevented = decisions(stage, 'submit');
+  const submit = () =>
+    form.dispatchEvent(
+      new SubmitEvent('submit', { bubbles: true, cancelable: true, submitter: form.lastElementChild }),
+    );
+  submit();
+  assert.equal(prevented(), false);
+  form.lastElementChild.removeAttribute('formtarget');
+  submit();
+  assert.equal(prevented(), true);
+  await until(() => new URL(location.href).searchParams.get('q') === 'ไทย');
+  assert.equal(calls.length, 1);
+});
+
+test('boost resolves Unicode fragments as literal IDs and tolerates malformed escapes', async (t) => {
+  restoreUrl(t);
+  mockFetch(t, () => new native.Response(null, { status: 204 }));
+  const { render, stage } = app(t);
+  const root = await render(
+    '<main data-boost><a href="/one#章:1">Go</a><a href="/two#%ff">Next</a><div id="章:1"></div></main>',
+  );
+  decisions(stage, 'click');
+  let calls = 0;
+  root.lastElementChild.scrollIntoView = () => calls++;
+  for (const a of root.querySelectorAll('a')) {
+    a.click();
+    await until(() => location.pathname === a.pathname);
+  }
+  assert.equal(calls, 1);
+});

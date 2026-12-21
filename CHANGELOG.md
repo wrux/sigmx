@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Fixed Unicode signal names, multilingual input bindings and fragment navigation. Invalid numeric HTML references no longer crash precompilation. Unterminated template literals now fail compilation.
+- Kept stream values inside their event for CR, LF and CRLF in both the JavaScript and Rust helpers. Reconnects now respect UTF-8 IDs, ID resets and ID-only blocks. Cancellation clears the pending retry timer.
+- Isolated expression caches by compiler, restricted precompiled lookups to own entries, and applied reserved signal path checks consistently. Input parse errors no longer echo request data.
+- Reduced DOM moves for individual keyed row promotions, demotions and swaps. Fixed early tracking events being dropped before the provider loads.
+
 - Reduced DOM writes when filtering or rotating keyed lists. Replaying identical HTML skips the key lookup, and adding keyed rows avoids scanning every sibling for each insertion.
 - Unchanged `data-text` and `data-html` bindings keep their rendered children across parent patches, including edits to controls inside them. Re-evaluating the same scalar result skips the redundant DOM write.
 - Fixed keyboard access to closed `data-collapse` panels. They now become inert until opened. Motion directives check the current reduced-motion preference on each change and restore their state after a server patch.

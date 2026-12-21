@@ -142,7 +142,7 @@ class Effect implements Tracker {
     this._dead || queue.add(this);
   }
   _exec(): void {
-    if (this._dead) return;
+    // Only a new effect or one taken directly from the queue runs. Disposal removes it.
     const prevOwner = owner;
     owner = this;
     depth++;

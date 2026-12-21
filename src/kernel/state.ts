@@ -112,6 +112,7 @@ export const createStore = (): Store => {
 
   const define = (p: string, node: Signal<any>): void =>
     batch(() => {
+      if (!safeKey(p)) return;
       dropNs(p);
       const old = leaves.get(p);
       leaves.set(p, node);
@@ -121,11 +122,12 @@ export const createStore = (): Store => {
 
   const set = (p: string, v: any): void =>
     batch(() => {
+      if (!safeKey(p)) return;
       if (v == null) return remove(p);
       v = rawOf.get(v) ?? v;
       if (isPlain(v)) {
-        for (const k of [...ensureNs(p)]) if (!(k in v)) remove(join(p, k));
-        for (const k in v) if (safeKey(k)) set(join(p, k), v[k]);
+        for (const k of [...ensureNs(p)]) if (!Object.hasOwn(v, k)) remove(join(p, k));
+        for (const k of Object.keys(v)) set(join(p, k), v[k]);
         return;
       }
       dropNs(p);
@@ -142,7 +144,7 @@ export const createStore = (): Store => {
 
   const merge = (patch: Patch, { at = '', ifMissing = false } = {}): void =>
     batch(() => {
-      if (!isPlain(patch)) return;
+      if (!safeKey(at) || !isPlain(patch)) return;
       const keys = Object.keys(patch).filter(safeKey);
       if (keys.length) ensureNs(at);
       for (const k of keys) {

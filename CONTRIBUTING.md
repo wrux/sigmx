@@ -10,7 +10,7 @@ npm run build        # one ESM module per source file plus .d.ts, the standalone
 npm test             # builds, then runs the unit, DOM and audit layers
 ```
 
-The test suite has five layers; run the one you are working in.
+Run the test layer you are working in.
 
 | command | covers |
 |---|---|
@@ -20,7 +20,7 @@ The test suite has five layers; run the one you are working in.
 | `npm run test:browser` | Playwright in headless Chromium for what a simulated DOM cannot do (needs `npx playwright install chromium` once) |
 | `npm run test:sdks` | the Astro integration, the Hono middleware and the EmDash package (its sandbox suite is `npm --prefix sdks/emdash run test:sandbox`) |
 
-`npm run test:all` runs everything. `npm run check` type-checks, `npm run lint` runs Biome and `npm run format` fixes formatting: two-space indentation, single quotes, semicolons, trailing commas, run from the repository root. `npm run dev` starts the dev server the browser layer uses (`http://localhost:8765`). The Rust SDK in `sdks/rust` has its own suite: `cargo test --all-features`, plus `cargo fmt --all --check` and `cargo clippy --all-features --all-targets -- -D warnings`, after `npm run build` has written the embedded client.
+`npm run test:all` runs the five layers above. `npm run check` type-checks, `npm run lint` runs Biome and `npm run format` fixes formatting: two-space indentation, single quotes, semicolons, trailing commas, run from the repository root. `npm run dev` starts the dev server the browser layer uses (`http://localhost:8765`). The Rust SDK in `sdks/rust` has its own suite: `cargo test --all-features`, plus `cargo fmt --all --check` and `cargo clippy --all-features --all-targets -- -D warnings`, after `npm run build` has written the embedded client.
 
 ### Browser regression checks
 
@@ -33,6 +33,14 @@ SIGMX_CROSS_BROWSER=1 npm run test:browser
 
 - `npm run test:browser -- accessibility.spec` exercises the shipped standalone with a keyboard, checks form labels, focus, status updates and reduced motion, and runs axe-core on a closed and expanded form. Chromium also checks the native accessibility tree. For interaction changes, verify announcements with a screen reader as well.
 - `npm run test:browser -- performance.spec --workers=1` checks DOM writes, ID reads, row identity, scroll position and signal updates. The list cases count moved rows separately from insertions and deletions. The signal cases check which rows changed when a selection moves. Chromium counts layout passes across eight rotations of 500 rows. The median time is diagnostic. Compare runs on the same machine and browser. Avoid elapsed-time assertions on shared CI runners.
+
+### Coverage and generated checks
+
+- `npm run test:coverage` builds and runs the unit, DOM and audit suites on Node 22. CI checks 100% line, branch and function coverage of the emitted JS modules, including the registry, CLI and server helpers. The reporter fails on missing executable modules. Type-only files have no executable code. Playwright exercises the two minified bundles separately. SDK coverage is outside this percentage.
+- After a build, `npm run test:generated` runs the fixed-seed fast-check properties. Override `SIGMX_SEED`, `SIGMX_RUNS`, `SIGMX_SEQUENCES` and `SIGMX_CYCLES` for larger runs. Nightly CI varies the seed and runs 100,000 generated cases across five properties, 10,000 lifecycle sequences and 10,000 mount cycles.
+- To replay a failure use the reported seed and shrink path with the failing test alone, for example `SIGMX_SEED=42 SIGMX_PATH=3:1 node --test --test-name-pattern='batched merge' tests/unit/properties.test.mjs`. Keep a small regression test for each confirmed defect.
+- After a build, `npm run test:mutation` runs the pinned Stryker pilot against the emitted SSE block parser. It downloads Stryker on demand. Review the surviving changes in `test-results/mutation.json`. The first run detected 40 of 46 changes. Retry-field assertions raised this to 45 of 46. Removing the leading regex anchor is equivalent because the expression already matches any line at position zero. Recheck the configured line range when changing the parser.
+- Before a release, repeat the generated runs with fresh seeds, review the race and cleanup cases and compare performance on the same machine. A longer browser soak and manual screen reader checks still need separate verification.
 
 ## Where things live
 

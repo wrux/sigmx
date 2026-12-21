@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { app, until } from '../helpers.mjs';
+import { app } from '../helpers.mjs';
 
 // happy-dom has no CSS.supports; treat every property except the SVG `r` attribute as CSS.
 const supportsCss = (t) => {
@@ -19,11 +19,15 @@ test('animate applies the first value immediately, then tweens numeric changes t
   $.o = 0;
   const el = await render('<div data-animate:opacity__duration.40ms="$o"></div>');
   assert.equal(el.style.opacity, '0');
+  const frames = [];
+  t.mock.method(performance, 'now', () => 100);
+  t.mock.method(globalThis, 'requestAnimationFrame', (fn) => frames.push(fn));
   $.o = 1;
-  await until(() => el.style.opacity !== '0' && el.style.opacity !== '1', 1000);
-  const mid = Number(el.style.opacity);
-  assert.ok(mid > 0 && mid < 1, `mid-tween value ${mid}`);
-  await until(() => el.style.opacity === '1', 1000);
+  frames.shift()(120);
+  assert.equal(el.style.opacity, '0.75');
+  frames.shift()(140);
+  assert.equal(el.style.opacity, '1');
+  assert.equal(frames.length, 0);
 });
 
 test('animate applies non-numeric values and unit changes at once, and skips unchanged targets', async (t) => {

@@ -1,0 +1,169 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { setImmediate as settle } from 'node:timers/promises';
+import { compile, functionCompiler } from '../../dist/kernel/compile.js';
+import { generateTable } from '../../dist/kernel/precompile.js';
+import { precompiled } from '../../dist/kernel/precompiled.js';
+import { batch, computed, effect, signal } from '../../dist/kernel/reactive.js';
+import { createStore } from '../../dist/kernel/state.js';
+import { readEvents } from '../../dist/lib/sse.js';
+import { check, fc } from '../properties.mjs';
+import { texts } from '../text-fixtures.mjs';
+
+test('arbitrary SSE byte boundaries agree with independently constructed events', () =>
+  check(
+    fc.asyncProperty(
+      fc.array(fc.array(fc.constantFrom(...Object.values(texts), ''), { minLength: 1, maxLength: 3 }), {
+        minLength: 1,
+        maxLength: 6,
+      }),
+      fc.constantFrom('\r', '\n', '\r\n'),
+      fc.array(fc.integer({ min: 1, max: 64 }), { minLength: 1, maxLength: 6 }),
+      async (events, sep, widths) => {
+        await settle();
+        const wire = events
+          .map((lines, i) => [': heartbeat', `id: ${i}`, ...lines.map((s) => `data: ${s}`), '', ''].join(sep))
+          .join('');
+        const bytes = new TextEncoder().encode(wire);
+        const actual = [];
+        let i = 0,
+          k = 0;
+        await readEvents(
+          new ReadableStream({
+            pull(c) {
+              if (i >= bytes.length) return c.close();
+              const end = i + widths[k++ % widths.length];
+              c.enqueue(bytes.subarray(i, end));
+              i = end;
+            },
+          }),
+          (e) => actual.push([e.id, e.data]),
+        );
+        assert.deepEqual(
+          actual,
+          events.map((lines, i) => [String(i), lines.join('\n')]),
+        );
+      },
+    ),
+  ));
+
+test('batched merge matches a plain record after each batch and patch replay', () =>
+  check(
+    fc.property(
+      fc.array(
+        fc.array(fc.tuple(fc.constantFrom('x', 'y', '名前'), fc.option(fc.integer()), fc.boolean()), { maxLength: 12 }),
+        { maxLength: 10 },
+      ),
+      (groups) => {
+        const store = createStore(),
+          replica = createStore(),
+          expected = {};
+        let reports = 0;
+        const off = store.onPatch((p) => {
+          reports++;
+          replica.merge(p);
+        });
+        for (const group of groups) {
+          reports = 0;
+          batch(() => {
+            for (const [key, v, ifMissing] of group) {
+              store.merge({ user: { [key]: v } }, { ifMissing });
+              if (ifMissing && key in expected) continue;
+              if (v === null) delete expected[key];
+              else expected[key] = v;
+            }
+          });
+          assert.ok(reports <= 1);
+          assert.deepEqual(store.snapshot().user ?? {}, expected);
+          assert.deepEqual(replica.snapshot(), store.snapshot());
+        }
+        off();
+      },
+    ),
+  ));
+
+test('disposing subscribers stops notifications even during a batch', () =>
+  check(
+    fc.property(fc.array(fc.integer()), fc.nat(), (values, offset) => {
+      const source = signal(0);
+      const parity = computed(() => source.value % 2);
+      const derived = computed(() => String(parity.value));
+      const seen = [];
+      const stop = effect(() => seen.push(derived.value));
+      const at = offset % (values.length + 1);
+      const expected = ['0'];
+      for (const n of values.slice(0, at)) {
+        source.value = n;
+        if (expected.at(-1) !== String(n % 2)) expected.push(String(n % 2));
+      }
+      batch(() => {
+        source.value = 1;
+        stop();
+      });
+      for (const n of values.slice(at)) source.value = n;
+      assert.deepEqual(seen, expected);
+      stop();
+    }),
+  ));
+
+test('runtime and emitted expression tables agree with arithmetic on plain values', () =>
+  check(
+    fc.asyncProperty(
+      fc.integer(),
+      fc.integer(),
+      fc.constantFrom('a', 'ชื่อ', '名前', 'قيمة'),
+      fc.constantFrom('+', '-', '*'),
+      async (a, b, key, op) => {
+        const src = `$${key} ${op} $b`;
+        const store = createStore();
+        store.merge({ [key]: a, b });
+        const expected = op === '+' ? a + b : op === '-' ? a - b : a * b;
+        const code = generateTable([{ src, params: ['el', 'evt'] }]);
+        const { table } = await import(`data:text/javascript,${encodeURIComponent(code)}`);
+        assert.equal(precompiled(table)(src, [])(store, {}), expected);
+        assert.equal(compile(functionCompiler, src, [])(store.$, {}), expected);
+      },
+    ),
+  ));
+
+test('computed chains skip equal inner values and reject direct assignment', () => {
+  const x = signal(1);
+  const odd = computed(() => x.value % 2);
+  let calls = 0;
+  const label = computed(() => {
+    calls++;
+    return odd.value ? 'odd' : 'even';
+  });
+  assert.equal(label.value, 'odd');
+  x.value = 3;
+  assert.equal(label.value, 'odd');
+  assert.equal(calls, 1);
+  assert.throws(() => {
+    label.value = 'even';
+  }, /Error: 1$/);
+});
+
+test('a running effect can stop itself before reading another source', () => {
+  const run = signal(false),
+    value = signal(0);
+  let count = 0;
+  const stop = effect(() => {
+    if (run.value) stop();
+    count += value.value + 1;
+  });
+  run.value = true;
+  value.value++;
+  assert.equal(count, 2);
+});
+
+test('redefining a leaf releases the old source and refreshes readers', () => {
+  const store = createStore(),
+    previous = signal(1);
+  store.define('a', previous);
+  const seen = [];
+  const stop = effect(() => seen.push(store.get('a')));
+  store.define('a', signal(2));
+  previous.value = 3;
+  stop();
+  assert.deepEqual(seen, [1, 2]);
+});

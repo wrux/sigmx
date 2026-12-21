@@ -46,3 +46,8 @@ test('compiled bodies are strict: a typo throws instead of creating a global', (
   const [body] = compileBody(functionCompiler, '$count', ['el', 'evt']);
   assert.match(body, /^"use strict";/);
 });
+
+test('unterminated nested templates do not consume later compilations', () => {
+  assert.throws(() => compile(functionCompiler, '`x ${`unfinished', []), SyntaxError);
+  assert.equal(compile(functionCompiler, '`valid`', [])({}, {}), 'valid');
+});

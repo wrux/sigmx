@@ -137,3 +137,28 @@ fn builders_convert_from_references_and_values() {
     assert_eq!(a, b);
     let _: Event = serde_json::json!({ "n": 2 }).into();
 }
+
+#[test]
+fn all_line_endings_preserve_event_boundaries() {
+    for sep in ["\r", "\n", "\r\n"] {
+        let mut event = Event::new(format!("x{sep}y")).id(format!("a{sep}b"));
+        event.lines.push(format!("flag{sep}name"));
+        event = event.line(&format!("k{sep}v"), format!("one{sep}{sep}two{sep}"));
+        assert_eq!(
+            event.to_string(),
+            "id: a b\nevent: x y\ndata: flag name\ndata: k v one\ndata: k v \ndata: k v two\ndata: k v \n\n"
+        );
+    }
+}
+
+#[test]
+fn shared_typescript_wire_fixtures() {
+    let cases: Vec<serde_json::Value> =
+        serde_json::from_str(include_str!("../../../tests/wire.json")).unwrap();
+    for case in cases {
+        let mut event =
+            Event::new(case["event"].as_str().unwrap()).id(case["id"].as_str().unwrap());
+        event.lines = serde_json::from_value(case["lines"].clone()).unwrap();
+        assert_eq!(event.to_string(), case["wire"].as_str().unwrap());
+    }
+}

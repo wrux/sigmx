@@ -113,9 +113,18 @@ const morphChildren = (parent: Node, next: Node, ctx: Ctx): void => {
       cur = old.nextSibling;
       old.remove();
     }
-    // A rotated list can start part-way through the existing rows. Defer a
-    // short keyed prefix until it is needed instead of moving the long tail.
-    if (child === next.firstChild && node && node !== cur && node.parentNode === parent) {
+    // Defer a displaced row until its new position. Skip a longer prefix
+    // only when the incoming list starts with a matching run (a rotation).
+    if (node && cur && node === cur.nextSibling && ctx._keep.get(id(cur)) === cur) cur = cur.nextSibling;
+    else if (
+      child === next.firstChild &&
+      node &&
+      node !== cur &&
+      node.parentNode === parent &&
+      node.nextSibling &&
+      child.nextSibling &&
+      ctx._keep.get(id(child.nextSibling)) === node.nextSibling
+    ) {
       let row = cur;
       let limit = parent.childNodes.length >> 1;
       while (row && row !== node && limit-- && ctx._keep.get(id(row)) === row) row = row.nextSibling;

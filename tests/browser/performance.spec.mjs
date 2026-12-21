@@ -99,6 +99,10 @@ for (const [operation, removed, added] of [
   ['rotate right', 1, 1],
   ['rotate left by 50', 50, 50],
   ['rotate right by 50', 50, 50],
+  ['promote to first', 1, 1],
+  ['move down', 1, 1],
+  ['move up', 1, 1],
+  ['swap distant rows', 2, 2],
   ['prepend', 0, 100],
   ['append', 0, 100],
 ]) {
@@ -117,6 +121,13 @@ for (const [operation, removed, added] of [
       if (operation === 'rotate right') next.prepend(rows.at(-1));
       if (operation === 'rotate left by 50') next.append(...rows.slice(0, 50));
       if (operation === 'rotate right by 50') next.prepend(...rows.slice(-50));
+      if (operation === 'promote to first') next.prepend(rows[100]);
+      if (operation === 'move down') rows[400].after(rows[100]);
+      if (operation === 'move up') rows[100].before(rows[400]);
+      if (operation === 'swap distant rows') {
+        rows[100].before(rows[400]);
+        rows[399].after(rows[100]);
+      }
       if (operation === 'prepend' || operation === 'append') {
         const more = rows.slice(0, 100).map((row) => {
           const copy = row.cloneNode(true);

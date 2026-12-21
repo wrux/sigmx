@@ -17,8 +17,11 @@ export const expressionKey = (src: string): string => src.trim();
 export const precompiled =
   (table: ExpressionTable, fallback?: ExpressionCompiler, onMiss?: (src: string) => void): ExpressionCompiler =>
   (src, params) => {
-    const fn = table[expressionKey(src)];
-    if (fn) return ((store, actions, ...rest) => fn(store.$, actions, ...rest)) as Evaluator;
+    const key = expressionKey(src);
+    if (Object.hasOwn(table, key)) {
+      const fn = table[key];
+      return ((store, actions, ...rest) => fn(store.$, actions, ...rest)) as Evaluator;
+    }
     onMiss?.(src);
     if (!fallback) throw new Error('6'); // expression not precompiled
     return fallback(src, params);

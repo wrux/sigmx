@@ -31,7 +31,17 @@ jobs:
       - run: npm run lint
       - run: npm run check
       - run: npm test
+        if: matrix.node == 20
+      - run: npm run test:coverage
+        if: matrix.node == 22
       - run: npm run size
+      - run: npm run test:mutation
+        if: matrix.node == 22 && github.event_name == 'pull_request'
+      - uses: actions/upload-artifact@v4
+        if: matrix.node == 22 && github.event_name == 'pull_request'
+        with:
+          name: sse-mutations
+          path: test-results/mutation.json
 
   sdks:
     name: sdks

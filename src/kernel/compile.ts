@@ -17,7 +17,7 @@ const BEFORE_REGEX = /(^|[(,=:[!&|?{};+\-*%<>~^]|\b(?:return|typeof|case|in|of|d
  * a run of word characters, or any single character. Templates and regexes are read separately.
  */
 const TOKEN =
-  /(["'])(?:\\[\s\S]|(?!\1)[\s\S])*\1?|\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|\$[A-Za-z_][\w$]*|@([A-Za-z_$][\w$]*)\s*\(|\w+|[\s\S]/y;
+  /(["'])(?:\\[\s\S]|(?!\1)[\s\S])*\1?|\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|\$[\p{ID_Start}_][\p{ID_Continue}$\u200c\u200d]*|@([\p{ID_Start}_$][\p{ID_Continue}$\u200c\u200d]*)\s*\(|\w+|[\s\S]/uy;
 /** A regular expression literal: escapes and character classes may hold a `/`. */
 const REGEX = /\/(?:\\[\s\S]|\[(?:\\[\s\S]|[^\\\]])*]?|[^\\/[])*\/?[A-Za-z]*/y;
 /** Template text up to the next `${`, or the closing backtick. */
@@ -31,10 +31,10 @@ const TEXT = /(?:\\[\s\S]?|\$(?!\{)|[^`\\$])*/y;
 const rewrite = (src: string, i: number, hole: boolean): [string, number] => {
   let out = '';
   let depth = 0;
-  // Past the end (an unterminated template inside a hole) nothing matches and `i` stays put.
+  // TOKEN covers any character, TEXT allows an empty match, and REGEX starts on a slash.
   const read = (re: RegExp): string[] => {
     re.lastIndex = i;
-    const m = re.exec(src) ?? [''];
+    const m = re.exec(src) as RegExpExecArray;
     i += m[0].length;
     return m;
   };
@@ -48,6 +48,7 @@ const rewrite = (src: string, i: number, hole: boolean): [string, number] => {
         i = j;
         t += `\${${inner}}${read(TEXT)[0]}`;
       }
+      if (src[i] !== '`') throw new SyntaxError('Unterminated template');
       t += '`';
       i++;
     } else if (t[1] && t[0] === '/')
@@ -59,7 +60,8 @@ const rewrite = (src: string, i: number, hole: boolean): [string, number] => {
     else if (hole && t === '}' && !depth--) return [out, i];
     else if (m[2]) t = `__a.${m[2]}(`;
     // `obj.$x` is a member access and `a$b` one name, so both stay; `...$x` is a spread and is a signal.
-    else if (t[0] === '$' && t[1] && !/[\w$]$/.test(out) && !/(?<!\.\.)\.\s*$/.test(out)) t = `$.${t.slice(1)}`;
+    else if (t[0] === '$' && t[1] && !/[\p{ID_Continue}$\u200c\u200d]$/u.test(out) && !/(?<!\.\.)\.\s*$/.test(out))
+      t = `$.${t.slice(1)}`;
     out += t;
   }
   return [out, i];
@@ -98,11 +100,16 @@ export const compileBody = (compiler: Compiler, src: string, params: string[]): 
   throw error;
 };
 
-const cache = new Map<string, (...args: any[]) => any>();
+const caches = new WeakMap<Compiler, Map<string, (...args: any[]) => any>>();
 const CACHE_LIMIT = 2000; // a long-lived page streaming unique expressions must not grow without bound
 
-/** Compile with a cache keyed by parameter names and source. */
+/** Compile with a per-compiler cache keyed by parameter names and source. */
 export const compile = (compiler: Compiler, src: string, params: string[]): ((...args: any[]) => any) => {
+  let cache = caches.get(compiler);
+  if (!cache) {
+    cache = new Map();
+    caches.set(compiler, cache);
+  }
   const key = `${params}|${src}`;
   const hit = cache.get(key);
   if (hit) return hit;

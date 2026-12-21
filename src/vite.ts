@@ -243,10 +243,10 @@ export const splitExpressionTables = (
     .flatMap((f) => extractExpressions(readFileSync(f, 'utf8'), meta, prefixes))
     .filter((e) => !seen.has(expressionKey(e.src)));
   // Sorted by key, so two pages with the same expressions produce the same module.
-  const byKey = (list: Extracted[]) =>
-    [...new Map(list.map((e) => [expressionKey(e.src), e])).entries()]
-      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-      .map(([, e]) => e);
+  const byKey = (list: Extracted[]) => {
+    const items = new Map(list.map((e) => [expressionKey(e.src), e]));
+    return [...items.keys()].sort().map((key) => items.get(key) as Extracted);
+  };
   const modules = new Map<string, string>();
   const map = new Map<string, string>();
   pages.forEach((p, i) => {

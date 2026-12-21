@@ -150,3 +150,8 @@ for (const [name, newline] of [
     ]);
   });
 }
+
+test('emoji-only labels have no casing tokens and non-Latin words retain their marks', () => {
+  assert.equal(camel('👩🏽‍💻'), '');
+  assert.equal(kebab('ชื่อ ผู้ใช้'), 'ชื่อ-ผู้ใช้');
+});

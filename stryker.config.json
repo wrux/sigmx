@@ -1,0 +1,13 @@
+{
+  "testRunner": "command",
+  "commandRunner": {
+    "command": "node --test tests/unit/text.test.mjs tests/unit/lib.test.mjs tests/unit/properties.test.mjs"
+  },
+  "ignorePatterns": ["**", "!dist/**/*.js", "!tests/unit/*.mjs", "!tests/*.mjs", "!tests/wire.json", "!package.json"],
+  "mutate": ["dist/lib/sse.js:1:0-15:0"],
+  "coverageAnalysis": "off",
+  "reporters": ["clear-text", "json"],
+  "jsonReporter": { "fileName": "test-results/mutation.json" },
+  "concurrency": 2,
+  "timeoutMS": 3000
+}

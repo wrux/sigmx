@@ -110,7 +110,9 @@
     "test:dom": "node --test tests/dom/*.test.mjs tests/dom/*/*.test.mjs",
     "test:audit": "node --test tests/audit/*.test.mjs",
     "test:browser": "playwright test",
-    "test:coverage": "npm run build && node --test --experimental-test-coverage --test-coverage-include='dist/**' tests/unit/*.test.mjs tests/dom/*.test.mjs tests/dom/*/*.test.mjs",
+    "test:coverage": "npm run build && node --test --experimental-test-coverage --test-coverage-include='dist/**' --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 --test-reporter=./scripts/coverage.mjs tests/unit/*.test.mjs tests/dom/*.test.mjs tests/dom/*/*.test.mjs tests/audit/*.test.mjs",
+    "test:generated": "node --test tests/unit/properties.test.mjs tests/dom/properties.test.mjs",
+    "test:mutation": "npx --yes @stryker-mutator/core@9.6.1 run",
     "test:sdks": "npm --prefix sdks/astro test && npm --prefix sdks/hono test && npm --prefix sdks/emdash test",
     "test:all": "npm test && npm run test:browser && npm run test:sdks",
     "dev": "node scripts/dev.mjs",
@@ -125,6 +127,7 @@
     "@types/node": "^22.20.1",
     "axe-core": "4.14.1",
     "esbuild": "^0.28.2",
+    "fast-check": "4.11.1",
     "happy-dom": "^20.14.0",
     "terser": "^5.51.2",
     "typescript": "^5.9.0"
