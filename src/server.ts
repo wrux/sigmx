@@ -172,7 +172,9 @@ export const sse = (...events: ServerEvent[]): Response =>
 export const sseStream = (fn: (stream: SigmxStream) => Promise<void> | void, init?: ResponseInit): Response => {
   const stream = new SigmxStream(init);
   Promise.resolve()
-    .then(() => fn(stream))
+    .then(() => {
+      if (!stream.closed) return fn(stream);
+    })
     .then(
       () => stream.close(),
       (e) => {

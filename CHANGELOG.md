@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Cancelling an SSE response before its producer starts now skips that work. Hono streams stop on request abort as well as response cancellation, and release outstanding sleeps and listeners when the stream ends.
+
 - Hono's `serveClient` retries after a failed bundle read and includes the ETag and cache policy on 304 responses.
 
 - TypeScript now rejects writes to computed values. Published declarations hide internal signal and morph fields renamed by the build.

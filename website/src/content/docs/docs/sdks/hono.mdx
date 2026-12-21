@@ -92,7 +92,7 @@ app.get('/api/progress', (c) =>
 )
 ```
 
-The stream is built on Hono's `streamSSE`: every write is awaited, `closed` turns true when the client disconnects, `sleep` resolves early on disconnect, and the response ends when the callback returns. It has `patchElements`, `patchSignals`, `removeElements`, `removeSignals`, `executeScript` and `onAbort`.
+The stream uses Hono's `streamSSE`. Await each write so a slow reader can keep up. If the request aborts or the client cancels the response, `closed` becomes true and `onAbort` callbacks run. Returning from the producer or calling `close()` ends the response normally. In either case, pending `sleep()` calls resolve early, so check `closed` before starting more work.
 
 ## Serving the client
 

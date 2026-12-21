@@ -349,3 +349,136 @@ test('serveClient retries a missing bundle after it becomes available and then c
   const cached = await a.request('/client.js');
   assert.equal(await cached.text(), 'window.ready = true');
 });
+
+test('an already aborted request never starts its stream producer', async () => {
+  let starts = 0;
+  const a = app().get('/live', (c) =>
+    c.var.sigmx.stream(() => {
+      starts++;
+    }),
+  );
+  const res = await a.request('/live', { signal: AbortSignal.abort() });
+  assert.equal(await res.text(), '');
+  assert.equal(starts, 0);
+});
+
+test('request abort wakes a sleeping producer without waiting for response cancellation', async (t) => {
+  const controller = new AbortController();
+  const schedule = t.mock.method(globalThis, 'setTimeout');
+  t.after(() => {
+    for (const call of schedule.mock.calls) if (call.arguments[1] === 60000) clearTimeout(call.result);
+  });
+  let aborts = 0;
+  let closed;
+  const a = app().get('/live', (c) =>
+    c.var.sigmx.stream(async (s) => {
+      s.onAbort(() => {
+        aborts++;
+      });
+      await s.sleep(60000);
+      closed = s.closed;
+      await s.patchSignals({ late: true });
+    }),
+  );
+  const res = await a.request('/live', { signal: controller.signal });
+  try {
+    controller.abort();
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(closed, true);
+    assert.equal(aborts, 1);
+    assert.equal(await res.text(), '');
+  } finally {
+    if (!res.bodyUsed) await res.body.cancel();
+  }
+  assert.equal(aborts, 1);
+});
+
+test('returning from a stream ends outstanding sleeps and releases the abort listener', async (t) => {
+  const controller = new AbortController();
+  let resumed = 0;
+  let aborts = 0;
+  const schedule = t.mock.method(globalThis, 'setTimeout');
+  const cancel = t.mock.method(globalThis, 'clearTimeout');
+  const a = app().get('/live', (c) =>
+    c.var.sigmx.stream((s) => {
+      s.onAbort(() => {
+        aborts++;
+      });
+      for (const ms of [30000, 60000])
+        s.sleep(ms).then(() => {
+          resumed++;
+        });
+    }),
+  );
+  const res = await a.request('/live', { signal: controller.signal });
+  const timers = schedule.mock.calls
+    .filter((call) => [30000, 60000].includes(call.arguments[1]))
+    .map((call) => call.result);
+  t.after(() => timers.forEach(clearTimeout));
+  assert.equal(await res.text(), '');
+  controller.abort();
+  assert.equal(aborts, 0);
+  assert.equal(resumed, 2);
+  assert.equal(timers.length, 2);
+  assert.ok(timers.every((timer) => cancel.mock.calls.some((c) => c.arguments[0] === timer)));
+});
+
+for (const action of ['close', 'cancel']) {
+  test(`stream ${action} detaches the request listener even before the callback returns`, async () => {
+    const { getEventListeners } = await import('node:events');
+    const controller = new AbortController();
+    const request = new Request('http://localhost/live', { signal: controller.signal });
+    const listeners = () => getEventListeners(request.signal, 'abort').length;
+    const before = listeners();
+    let finish;
+    const gate = new Promise((resolve) => {
+      finish = resolve;
+    });
+    let aborts = 0;
+    const a = app().get('/live', (c) =>
+      c.var.sigmx.stream(async (s) => {
+        s.onAbort(() => {
+          aborts++;
+        });
+        if (action === 'close') await s.close();
+        await gate;
+      }),
+    );
+    try {
+      const response = await a.fetch(request);
+      if (action === 'cancel') await response.body.cancel();
+      else assert.equal(await response.text(), '');
+      assert.equal(listeners(), before);
+      controller.abort();
+      assert.equal(aborts, action === 'cancel' ? 1 : 0);
+    } finally {
+      finish();
+    }
+  });
+}
+
+test('request abort unblocks a writer under backpressure without a client read', async () => {
+  const controller = new AbortController();
+  let writes = 0;
+  let closed = false;
+  const a = app().get('/live', (c) =>
+    c.var.sigmx.stream(async (s) => {
+      for (let i = 0; i < 10 && !s.closed; i++) {
+        await s.patchSignals({ i });
+        writes++;
+      }
+      closed = s.closed;
+    }),
+  );
+  const res = await a.request('/live', { signal: controller.signal });
+  try {
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.ok(writes < 10, 'writes should wait for the unread response');
+    controller.abort();
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(closed, true);
+    assert.ok(writes < 10);
+  } finally {
+    await res.body.cancel();
+  }
+});

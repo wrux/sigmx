@@ -122,3 +122,12 @@ test('signal removal respects ancestors in either order and requests decode cons
     assert.deepEqual(await readSignals(req), expected);
   }
 });
+
+test('cancelling the response before the SSE producer starts skips its work', async () => {
+  let starts = 0;
+  const response = sseStream(() => {
+    starts++;
+  });
+  await response.body.cancel();
+  assert.equal(starts, 0);
+});

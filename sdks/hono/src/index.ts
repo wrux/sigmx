@@ -84,12 +84,23 @@ export interface SigmxJsonOptions extends PatchSignalsOptions {
 
 /** A live event stream. Every write is awaited so backpressure and disconnects are respected. */
 export class SigmxStream {
-  private readonly waits = new Set<() => void>();
-  constructor(private readonly api: SSEStreamingApi) {
-    api.onAbort(() => this.wake());
+  private readonly pending = new Set<() => void>();
+  constructor(
+    private readonly api: SSEStreamingApi,
+    signal?: AbortSignal,
+  ) {
+    api.onAbort(() => this.cleanup());
+    // Some hosts signal request abort before cancelling the response body.
+    if (signal?.aborted) api.abort();
+    else if (signal) {
+      const abort = () => api.abort();
+      signal.addEventListener('abort', abort);
+      this.pending.add(() => signal.removeEventListener('abort', abort));
+    }
   }
-  private wake(): void {
-    for (const finish of this.waits) finish();
+  private cleanup(): void {
+    for (const finish of this.pending) finish();
+    this.pending.clear();
   }
   get closed(): boolean {
     return this.api.closed || this.api.aborted;
@@ -118,18 +129,18 @@ export class SigmxStream {
     return new Promise((resolve) => {
       const finish = () => {
         clearTimeout(timer);
-        this.waits.delete(finish);
+        this.pending.delete(finish);
         resolve();
       };
       const timer = setTimeout(finish, ms);
-      this.waits.add(finish);
+      this.pending.add(finish);
     });
   }
   onAbort(fn: () => void | Promise<void>): void {
     this.api.onAbort(fn);
   }
   close(): Promise<void> {
-    this.wake();
+    this.cleanup();
     return this.api.close();
   }
 }
@@ -204,7 +215,12 @@ const contextFor = (c: Context): SigmxContext => ({
   events: (...events) => c.body(events.map(formatEvent).join(''), 200, SSE_HEADERS),
   stream: (fn) =>
     streamSSE(c, async (api) => {
-      await fn(new SigmxStream(api));
+      const stream = new SigmxStream(api, c.req.raw.signal);
+      try {
+        if (!stream.closed) await fn(stream);
+      } finally {
+        if (!stream.closed) await stream.close();
+      }
     }),
 });
 
