@@ -398,3 +398,29 @@ test('multi-select converts each selected value once and only writes changed opt
   ]);
   expect(result.replay).toBe(0);
 });
+
+test('moving 250 options compares each affected field only before and after the patch', async ({ page }) => {
+  const result = await page.evaluate(() => {
+    const rows = Array.from({ length: 250 }, (_, i) => `<option id="o${i}" selected>${i}</option>`).join('');
+    const tree = (left) => {
+      const main = document.createElement('main');
+      main.innerHTML = `<select id="a" multiple>${left ? rows : ''}</select><select id="b" multiple>${left ? '' : rows}</select>`;
+      return main;
+    };
+    window.patch(tree(true));
+    const fields = [...document.querySelectorAll('select')];
+    const reads = [0, 0];
+    const selected = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'selectedOptions');
+    fields.forEach((field, i) => {
+      Object.defineProperty(field, 'selectedOptions', {
+        get() {
+          reads[i]++;
+          return selected.get.call(this);
+        },
+      });
+    });
+    window.patch(tree(false));
+    return { reads, counts: fields.map((s) => s.options.length) };
+  });
+  expect(result).toEqual({ reads: [2, 2], counts: [0, 250] });
+});

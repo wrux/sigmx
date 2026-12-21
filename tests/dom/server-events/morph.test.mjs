@@ -468,3 +468,28 @@ test('restores the innermost focused control when moving a keyed shadow host', (
   assert.ok(root.querySelector('article > #host') === host);
   assert.ok(nested.shadowRoot.activeElement === field);
 });
+
+test('moving an option updates the surviving field without publishing from a discarded one', (t) => {
+  const root = mount(
+    t,
+    '<main><select id="a" multiple></select><select id="b" multiple><option id="x" selected>X</option></select></main>',
+  );
+  const events = [];
+  for (const field of root.children) field.addEventListener('sigmx-prop-change', () => events.push(field.id));
+  morph(root, el('<main><select id="a" multiple><option id="x" selected>X</option></select></main>'));
+  assert.deepEqual(events, ['a']);
+});
+
+test('moving a selected group between retained fields publishes once per field', (t) => {
+  const group = '<optgroup id="g" label="City"><option selected>東京</option></optgroup>';
+  const tree = (left) =>
+    `<main><select id="a" multiple>${left ? group : ''}</select><select id="b" multiple>${left ? '' : group}</select></main>`;
+  const root = mount(t, tree(true));
+  const events = [];
+  root.addEventListener('sigmx-prop-change', (e) => events.push([e.target.id, e.target.value]));
+  morph(root, el(tree(false)));
+  assert.deepEqual(events.sort(), [
+    ['a', ''],
+    ['b', '東京'],
+  ]);
+});

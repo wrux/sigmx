@@ -354,6 +354,45 @@ test.describe('server patch lifecycle', () => {
     expect(result).toEqual([['B'], ['B', 'C'], ['C']]);
   });
 
+  for (const kind of ['option', 'optgroup']) {
+    test(`moving a keyed ${kind} updates both fields in either traversal order`, async ({ page }) => {
+      const states = await page.evaluate(async (kind) => {
+        const row =
+          kind === 'option'
+            ? '<option id="move" selected>東京</option>'
+            : '<optgroup id="move" label="City"><option selected>東京</option></optgroup>';
+        const html = (left) => `<select id="left" data-bind:left multiple>${left ? row : ''}</select>
+          <select id="right" data-bind:right multiple>${left ? '' : row}</select>`;
+        await window.update(html(true));
+        const original = document.querySelector('#move');
+        const updates = [];
+        document.addEventListener('sigmx-prop-change', (e) => updates.push(e.target.id));
+        const states = [];
+        for (const left of [false, true]) {
+          await window.update(html(left));
+          states.push({
+            signals: [[...window.signals.left], [...window.signals.right]],
+            live: [...document.querySelectorAll('select')].map((s) => [...s.selectedOptions].map((o) => o.value)),
+            retained: original === document.querySelector('#move'),
+            updates: updates.splice(0).sort(),
+          });
+        }
+        return states;
+      }, kind);
+      expect(states).toEqual(
+        [
+          [[], ['東京']],
+          [['東京'], []],
+        ].map((values) => ({
+          signals: values,
+          live: values,
+          retained: true,
+          updates: ['left', 'right'],
+        })),
+      );
+    });
+  }
+
   test('switching a bound text field to a number updates the signal type on edit', async ({ page }) => {
     const result = await page.evaluate(async () => {
       await window.update('<input id="field" type="text" data-bind:qty>');

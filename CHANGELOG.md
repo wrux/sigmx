@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Select bindings follow server changes to `multiple` and direct patches to options and groups. Multi-select updates convert each selected value once and write only the options that change.
+- Select bindings follow server changes to `multiple` and direct patches to options and groups. Moving a selected option or group between fields updates both bindings. Multi-select updates convert each selected value once and write only the options that change.
 
 - Pending file reads no longer overwrite newer selections or publish after a reset, rebind or unmount.
 

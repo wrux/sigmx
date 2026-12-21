@@ -14,6 +14,7 @@ export type MorphOptions = {
 type Ctx = {
   _root: Element;
   _scroll?: Map<Element, number[]>;
+  _select?: Map<HTMLSelectElement, () => void>;
   _keep: Map<string, Element>;
   _ignore: string;
   _preserve: string;
@@ -56,15 +57,20 @@ const unchanged = (a: Node, b: Node) =>
 const notify = (el: Element) => el.dispatchEvent(new Event('sigmx-prop-change', { bubbles: true }));
 
 // An option or group can be patched directly. Compare the owning field once per patch.
-export const watchSelect = (target: Element) => {
+export const watchSelect = (target: Element, ctx?: Ctx) => {
   // A named form control can shadow target.closest.
   const el = Element.prototype.closest.call(target, 'select') as HTMLSelectElement | null;
-  if (!el) return;
+  if (!el || ctx?._select?.has(el)) return;
   const read = () => JSON.stringify([el.multiple, Array.from(el.selectedOptions, (o) => o.value)]);
   const before = read();
-  return () => {
-    if (before !== read()) notify(el);
+  const check = () => {
+    if (before !== read() && (!ctx || target === ctx._root || ctx._root.contains(el))) notify(el);
   };
+  if (ctx) {
+    ctx._select ??= new Map();
+    ctx._select.set(el, check);
+  }
+  return check;
 };
 
 const morphNode = (a: Node, b: Node, ctx: Ctx): void => {
@@ -82,7 +88,7 @@ const morphNode = (a: Node, b: Node, ctx: Ctx): void => {
     const value = input && next.type !== 'file' && differs('value');
     const checked = input && differs('checked');
     const text = tag === 'textarea' && !keep.includes('value') && el.defaultValue !== next.defaultValue;
-    const check = tag === 'select' && a !== ctx._root ? watchSelect(a) : undefined;
+    if (tag === 'select') watchSelect(a, ctx);
     const option = tag === 'option' && differs('selected');
     syncAttributes(a, next, keep);
     // The new type and constraints must be in force before assigning live values.
@@ -97,7 +103,6 @@ const morphNode = (a: Node, b: Node, ctx: Ctx): void => {
       else morphChildren(a, b, ctx);
     }
     if (value || checked || text) notify(a);
-    check?.();
   }
 };
 
@@ -156,6 +161,9 @@ const morphChildren = (parent: Node, next: Node, ctx: Ctx): void => {
       }
     }
     if (node !== cur) {
+      // The source field may be visited before or after this move.
+      if (node.parentNode !== parent && (node.nodeName === 'OPTION' || node.nodeName === 'OPTGROUP'))
+        watchSelect(node as Element, ctx);
       // Read scroll offsets together before moving nodes. Reading after each
       // insertion forces the browser to lay out the entire list again.
       if (node.parentNode && !ctx._scroll) {
@@ -208,9 +216,11 @@ const entry =
       _ignore: ignore,
       _preserve: o.preserveAttr ?? 'data-preserve-attr',
     };
-    const check = watchSelect(target);
+    watchSelect(target, ctx);
     step(target, next, ctx);
-    check?.();
+    ctx._select?.forEach((check) => {
+      check();
+    });
     ctx._scroll?.forEach(([x, y], el) => {
       el.scrollLeft = x;
       el.scrollTop = y;
