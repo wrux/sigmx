@@ -1,0 +1,28 @@
+{
+  "removals": [
+    { "paths": ["user", "user.name", "user.address.city"], "patch": { "user": null } },
+    { "paths": ["a.b.c", "a.b", "a.b.β", "a.d", "a.bc"], "patch": { "a": { "b": null, "d": null, "bc": null } } },
+    { "paths": ["__proto__", "ignored.constructor.x", "a.prototype", "constructor", "ok"], "patch": { "ok": null } },
+    {
+      "paths": ["資料.名", "資料.名", "คน.ชื่อ", "👋🏽", "toString.length"],
+      "patch": { "資料": { "名": null }, "คน": { "ชื่อ": null }, "👋🏽": null, "toString": { "length": null } }
+    }
+  ],
+  "requests": [
+    { "method": "GET", "query": "sigmx=&q=a&q=b", "expected": { "sigmx": "", "q": ["a", "b"] } },
+    { "method": "DELETE", "query": "sigmx=%7B%22id%22%3A2%7D&sigmx=ignored", "expected": { "id": 2 } },
+    {
+      "method": "POST",
+      "type": "Application/JSON; charset=utf-8",
+      "body": "\ufeff{\"名前\":\"👩🏽‍💻\"}",
+      "expected": { "名前": "👩🏽‍💻" }
+    },
+    { "method": "POST", "type": "application/json", "body": "\ufeff", "expected": {} },
+    {
+      "method": "POST",
+      "type": "application/x-www-form-urlencoded",
+      "body": "tag=a+b&tag=c%2Bd&tag=3",
+      "expected": { "tag": ["a b", "c+d", "3"] }
+    }
+  ]
+}

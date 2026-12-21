@@ -65,7 +65,14 @@ export const patchSignals = (signals: Record<string, unknown> | string, o: Patch
 
 export const removeSignals = (paths: string[], o: EventOptions = {}): ServerEvent => {
   const patch: Record<string, any> = {};
-  for (const path of paths) expand(patch, path, null);
+  const removed = new Set(paths);
+  // A child must never turn an ancestor's removal back into a partial patch.
+  outer: for (const path of removed) {
+    for (let i = path.indexOf('.'); i >= 0; i = path.indexOf('.', i + 1)) {
+      if (removed.has(path.slice(0, i))) continue outer;
+    }
+    expand(patch, path, null);
+  }
   return patchSignals(patch, o);
 };
 

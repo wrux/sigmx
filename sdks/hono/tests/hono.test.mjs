@@ -316,3 +316,13 @@ test('a disconnected client clears concurrent sleeps and suppresses later writes
   assert.equal(schedule.mock.callCount(), 2);
   await stream.patchSignals({ late: true });
 });
+
+test('Hono agrees with Fetch on signal decoding', async () => {
+  const { readFileSync } = await import('node:fs');
+  const cases = JSON.parse(readFileSync(new URL('../../../tests/signals.json', import.meta.url), 'utf8'));
+  const a = app().all('/s', async (c) => c.json(await c.var.sigmx.signals()));
+  for (const { method, query = '', type, body, expected } of cases.requests) {
+    const res = await a.request(`/s?${query}`, { method, body, headers: type ? { 'content-type': type } : {} });
+    assert.deepEqual(await res.json(), expected);
+  }
+});
