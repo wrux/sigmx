@@ -359,6 +359,62 @@ for (const layout of ['replaced', 'sibling', 'nested']) {
   });
 }
 
+for (const file of ['sigmx.standalone.js', 'sigmx.standalone.all.js']) {
+  test(`${file} ignores a late Back response after Forward replaces the navigation`, async ({ page }) => {
+    const initial = await page.evaluate(async (file) => {
+      const markup = (name) =>
+        `<nav id="${name}" data-boost><button data-on:click="$clicks++">${name}</button></nav><footer data-boost></footer>`;
+      history.replaceState(null, '', '/first');
+      history.pushState(null, '', '/second');
+      document.body.innerHTML = markup('original');
+      await import(`/dist/${file}`);
+      window.sigmx.$.clicks = 0;
+      window.visits = [];
+      window.finished = [];
+      const started = new Map();
+      document.addEventListener('sigmx-fetch', ({ detail }) => {
+        if (detail.type === 'started') started.set(detail.rid, new URL(detail.url).pathname);
+        if (detail.type === 'finished') window.finished.push(started.get(detail.rid));
+      });
+      window.fetch = async (url, { signal }) => {
+        const path = new URL(url).pathname;
+        window.visits.push(path);
+        const name = path === '/first' ? 'stale' : 'current';
+        const html = `<!doctype html><html><head><title>${name}</title></head><body>${markup(name)}</body></html>`;
+        const headers = { 'Content-Type': 'text/html' };
+        if (name === 'current') return new Response(html, { headers });
+        // Keep the body readable after abort to exercise the guard after response.text().
+        const stream = new ReadableStream({
+          start(controller) {
+            controller.enqueue(new TextEncoder().encode(html));
+            window.release = () => controller.close();
+          },
+        });
+        window.backSignal = signal;
+        window.pendingBack = new Response(stream, { headers });
+        return window.pendingBack;
+      };
+      return history.length;
+    }, file);
+    await page.goBack();
+    await page.waitForFunction(() => window.pendingBack?.bodyUsed);
+    await page.goForward();
+    await expect(page).toHaveTitle('current');
+    expect(await page.evaluate(() => window.backSignal.aborted)).toBe(true);
+    await page.evaluate(() => window.release());
+    await page.waitForFunction(() => window.finished.length >= 2);
+    await expect(page).toHaveTitle('current');
+    await expect(page).toHaveURL(/\/second$/);
+    await page.getByRole('button', { name: 'current' }).click();
+    expect(await page.evaluate(() => [window.visits, window.finished, history.length, window.sigmx.$.clicks])).toEqual([
+      ['/first', '/second'],
+      ['/second', '/first'],
+      initial,
+      1,
+    ]);
+  });
+}
+
 test('a shadow button prevents immediately and cancels pending work on removal and teardown', async ({ page }) => {
   await page.clock.install();
   await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 60000));
