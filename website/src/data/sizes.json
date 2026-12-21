@@ -45,27 +45,27 @@
     },
     {
       "name": "everything (compact standalone, 40 plugins)",
-      "raw": 34157,
-      "gzip": 14590,
-      "brotli": 13404
+      "raw": 34208,
+      "gzip": 14597,
+      "brotli": 13415
     },
     {
       "name": "everything (standalone build)",
-      "raw": 35852,
-      "gzip": 15298,
-      "brotli": 14053
+      "raw": 35903,
+      "gzip": 15319,
+      "brotli": 14032
     },
     {
       "name": "compact standalone, shipped (40 plugins) (esbuild + terser)",
-      "raw": 33597,
-      "gzip": 13742,
-      "brotli": 12625
+      "raw": 33654,
+      "gzip": 13786,
+      "brotli": 12640
     },
     {
       "name": "full standalone, shipped (50 plugins) (esbuild + terser)",
-      "raw": 35245,
-      "gzip": 14450,
-      "brotli": 13226
+      "raw": 35302,
+      "gzip": 14470,
+      "brotli": 13259
     }
   ],
   "perPlugin": [
@@ -345,9 +345,9 @@
     {
       "export": "boost",
       "name": "boost",
-      "raw": 1214,
-      "gzip": 629,
-      "brotli": 595
+      "raw": 1265,
+      "gzip": 648,
+      "brotli": 594
     },
     {
       "export": "cloak",

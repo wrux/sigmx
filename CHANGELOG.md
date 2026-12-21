@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Back and Forward now restore the right page when a morph replaces a `data-boost` container. Sibling and nested containers issue one history request per Sigmx instance.
+
 - Named form controls no longer mask DOM methods during directive discovery, listener registration, cleanup, form submission or DOM patches. Signal objects now render as `[object Object]` during string conversion.
 
 - The dialog plugin restores focus after a pointer opening when the browser leaves focus on the page body.

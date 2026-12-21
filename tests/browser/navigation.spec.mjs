@@ -317,6 +317,48 @@ test('boost restores query pages through Back and Forward without duplicating hi
   expect(errors).toEqual([]);
 });
 
+for (const layout of ['replaced', 'sibling', 'nested']) {
+  test(`boost history survives ${layout} navigation containers`, async ({ page }) => {
+    const reads = [];
+    const body = (name) => {
+      const link = `<a href="/pages/next">${name}</a>`;
+      if (layout === 'replaced') return `<nav id="${name}" data-boost>${link}</nav>`;
+      const nav = `<nav data-boost>${link}</nav>`;
+      return layout === 'sibling' ? `${nav}<footer data-boost>Footer</footer>` : `<main data-boost>${nav}</main>`;
+    };
+    await page.route('**/pages/**', (route) => {
+      const name = new URL(route.request().url()).pathname.split('/').pop();
+      reads.push(name);
+      return route.fulfill({
+        contentType: 'text/html',
+        body: `<!doctype html><html><head><title>${name}</title></head><body>${body(name)}</body></html>`,
+      });
+    });
+    await page.evaluate(async (markup) => {
+      const { createSigmx } = await import('/dist/kernel/index.js');
+      const { all } = await import('/dist/presets/all.js');
+      // Record calls before the network layer can coalesce or abort duplicate fetches.
+      const fetch = window.fetch;
+      window.visits = [];
+      window.fetch = (url, init) => {
+        window.visits.push(new URL(url).pathname);
+        return fetch(url, init);
+      };
+      history.replaceState(null, '', '/pages/start');
+      document.body.innerHTML = markup;
+      window.app = createSigmx({ plugins: all });
+    }, body('start'));
+    await page.getByRole('link', { name: 'start' }).click();
+    await expect(page).toHaveURL(/pages\/next$/);
+    await page.goBack();
+    await expect(page.getByRole('link')).toHaveText('start');
+    await page.goForward();
+    await expect(page.getByRole('link')).toHaveText('next');
+    expect(reads).toEqual(['next', 'start', 'next']);
+    expect(await page.evaluate(() => window.visits)).toEqual(['/pages/next', '/pages/start', '/pages/next']);
+  });
+}
+
 test('a shadow button prevents immediately and cancels pending work on removal and teardown', async ({ page }) => {
   await page.clock.install();
   await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 60000));

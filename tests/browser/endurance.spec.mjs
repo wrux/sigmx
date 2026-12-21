@@ -87,7 +87,7 @@ test('repeated mount, replacement and teardown release handlers and detached nod
         if ($.code !== previous) throw new Error(`${name} published a stale reset after batch ${batches}`);
         batches++;
         const form =
-          '<form><input data-bind:code data-mask="99-99"><button type="button" data-on:click="$count++">Add</button><output data-text="$count"></output></form>';
+          '<form data-boost><input data-bind:code data-mask="99-99"><button type="button" data-on:click="$count++">Add</button><output data-text="$count"></output></form>';
         patch(form);
         await Promise.resolve();
         const field = win.document.querySelector('input');
@@ -146,7 +146,7 @@ test('repeated mount, replacement and teardown release handlers and detached nod
         });
         const item = document.createElement('section');
         item.innerHTML =
-          '<button data-on:click__document="$count++" data-on:click__debounce.1s="$count++" data-on-interval="$count++" data-on-raf="$count++">Add</button><form><input data-bind:draft><input data-bind:note></form><output data-text="$count"></output>';
+          '<button data-on:click__document="$count++" data-on:click__debounce.1s="$count++" data-on-interval="$count++" data-on-raf="$count++">Add</button><form data-boost><input data-bind:draft><input data-bind:note></form><output data-text="$count"></output>';
         root.append(item);
         app.apply(root);
         const before = $.count;
