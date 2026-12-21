@@ -1,0 +1,28 @@
+{
+  "sheet": {
+    "action": "@get('/products', { contentType: 'form' })",
+    "groups": [
+      {
+        "legend": "Materials",
+        "name": "elements",
+        "options": [{ "label": "Gold", "value": "0", "checked": true }, { "label": "Silver", "value": "銀" }]
+      },
+      {
+        "legend": "Price",
+        "name": "price",
+        "type": "radio",
+        "options": [{ "label": "Any", "value": "", "checked": true }, { "label": "Under £50", "value": "0-50" }]
+      }
+    ]
+  },
+  "combobox": {
+    "value": "01",
+    "options": [{ "label": "東京", "value": "01" }, { "label": "กรุงเทพฯ", "value": "1" }]
+  },
+  "chips": { "name": "editor's \"春\" &amp; คำ[]", "chips": ["中文 & 日本語", "🌿"] },
+  "toast": {
+    "buttons": [
+      { "label": "Preview", "title": "Ada's \"東京\" 🌿", "message": "C:\\notes\\ไทย\r\nمرحبا & 中文\n@home $name" }
+    ]
+  }
+}

@@ -30,10 +30,10 @@ const rendered = await container.renderToString(Component, { props });
 // The browser suite renders Twig with these exact props outside the published site.
 const fixtures = process.env.SIGMX_UI_FIXTURES;
 if (fixtures) {
-  const variant = JSON.parse(readFileSync('../tests/website/text.json', 'utf8'))[name];
-  const textProps = variant && { ...props, ...variant };
-  const text = textProps && (await container.renderToString(Component, { props: textProps }));
-  writeFileSync(join(fixtures, `${name}.json`), JSON.stringify({ props, rendered, textProps, text }));
+  const variant = JSON.parse(readFileSync('../tests/website/variants.json', 'utf8'))[name];
+  const variantProps = variant && { ...props, ...variant };
+  const variantHtml = variantProps && (await container.renderToString(Component, { props: variantProps }));
+  writeFileSync(join(fixtures, `${name}.json`), JSON.stringify({ props, rendered, variantProps, variantHtml }));
 }
 const html = formatHtml(rendered);
 const needs = requirements(rendered);

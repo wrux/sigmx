@@ -50,9 +50,9 @@ if ($fixtures = getenv('SIGMX_UI_FIXTURES')) {
         $fixture = json_decode(file_get_contents("$fixtures/$name.json"), true, flags: JSON_THROW_ON_ERROR);
         $page = file_get_contents(__DIR__ . "/../../website/dist/client/ui/$name/index.html");
         $previews = [$name => $twig->render("$name/$name.html.twig", $fixture['props'])];
-        if (isset($fixture['textProps'])) {
-            $previews["$name.astro"] = $fixture['text'];
-            $previews["$name.twig"] = $twig->render("$name/$name.html.twig", $fixture['textProps']);
+        if (isset($fixture['variantProps'])) {
+            $previews["$name.astro"] = $fixture['variantHtml'];
+            $previews["$name.twig"] = $twig->render("$name/$name.html.twig", $fixture['variantProps']);
         }
         foreach ($previews as $key => $preview) {
             $output = str_replace($fixture['rendered'], $preview, $page, $count);

@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { accessibleNodes, expectAnnouncement } from '../accessibility.mjs';
-import samples from './text.json' with { type: 'json' };
+import samples from './variants.json' with { type: 'json' };
 
 async function visit(page, component, variant = false) {
   await page.route('**/*', (route) =>
@@ -25,6 +25,48 @@ async function visit(page, component, variant = false) {
 }
 
 if (process.env.SIGMX_UI_FIXTURES) {
+  test('filter sheet sends repeated fields once and returns focus with a submit action', async ({ page }) => {
+    await visit(page, 'sheet', true);
+    const pending = [];
+    await page.route('**/products?*', (route) => {
+      pending.push(route);
+    });
+    const trigger = page.locator('[data-dialog-open="filters"]');
+    await trigger.press('Enter');
+    const dialog = page.locator('#filters');
+    const submit = dialog.getByRole('button', { name: 'Show results' });
+    const silver = dialog.getByLabel('Silver');
+    await silver.evaluate((el) => {
+      el.required = true;
+    });
+    await submit.press('Enter');
+    await expect(silver).toBeFocused();
+    await expect(dialog).toHaveJSProperty('open', true);
+    await silver.check();
+    await dialog.getByLabel('Under £50').check();
+    await submit.press('Enter');
+    await expect.poll(() => pending.length).toBe(1);
+    expect([...new URL(pending[0].request().url()).searchParams]).toEqual([
+      ['elements', '0'],
+      ['elements', '銀'],
+      ['price', '0-50'],
+    ]);
+    await expect(dialog).toHaveJSProperty('open', false);
+    await expect(trigger).toBeFocused();
+    await expect(trigger).toHaveAccessibleName('Filters 3');
+    await pending[0].fulfill({ status: 204 });
+    expect(pending).toHaveLength(1);
+  });
+
+  test('filter sheet clears every group even with a field named elements', async ({ page }) => {
+    await visit(page, 'sheet', true);
+    await page.locator('[data-dialog-open="filters"]').press('Enter');
+    const dialog = page.locator('#filters');
+    await dialog.getByLabel('Under £50').check();
+    await dialog.getByRole('button', { name: 'Clear all' }).press('Enter');
+    expect(await dialog.locator('form').evaluate((form) => [...new FormData(form)])).toEqual([['price', '']]);
+  });
+
   test('multilingual toast preserves quotes, backslashes and line endings', async ({ page }) => {
     await visit(page, 'toast', true);
     const { label, title, message } = samples.toast.buttons[0];
@@ -407,6 +449,19 @@ test('chips announce committed text and return focus on keyboard removal', async
   await expect(input).toBeFocused();
   await expect(status).toHaveText(`Removed ${tag}`);
   await expect(values).toHaveCount(3);
+});
+
+test('filter sheet badge tracks native reset and ignores a cancelled reset', async ({ page }) => {
+  await visit(page, 'sheet');
+  const trigger = page.locator('[data-dialog-open="filters"]');
+  await trigger.press('Enter');
+  const form = page.locator('#filters form');
+  await form.getByRole('checkbox', { name: /Shirts/ }).press('Space');
+  expect(await reset(form, true)).toEqual(['jackets', 'shirts', '']);
+  await expect(trigger.locator('[data-text]')).toHaveText('2');
+  expect(await reset(form)).toEqual(['jackets', '']);
+  await page.keyboard.press('Escape');
+  await expect(trigger).toHaveAccessibleName('Filters 1');
 });
 
 test('filter sheet exposes the active count and restores focus after submit and Escape', async ({ page }) => {
