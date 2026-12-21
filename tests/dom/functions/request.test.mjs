@@ -613,3 +613,40 @@ test('formnovalidate lets an incomplete draft submit with the button encoding', 
   assert.ok(bodies[0] instanceof FormData);
   assert.equal(bodies[0].get('title'), '');
 });
+
+test('a throwing event handler releases the live response and skips later blocks without retrying', async (t) => {
+  const chunk = event('sigmx-broken', ['key value']) + event('sigmx-patch-signals', ['signals {"late":true}']);
+  let cancelled = 0;
+  const body = new native.ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode(chunk));
+    },
+    cancel() {
+      cancelled++;
+    },
+  });
+  const calls = mockFetch(t, () => new native.Response(body, { headers: { 'content-type': 'text/event-stream' } }));
+  const events = lastEvent(t, 'sigmx-fetch');
+  const { sigmx, render, $, errors } = app(t);
+  sigmx.use(
+    handler({
+      name: 'broken',
+      handle() {
+        throw new Error('handler failed');
+      },
+    }),
+  );
+  const el = await render(`<button data-indicator:busy data-on:click="@get('/broken')"></button>`);
+  await click(el);
+  await until(() => cancelled === 1);
+  assert.equal(body.locked, false);
+  assert.equal($.late, undefined);
+  assert.equal($.busy, false);
+  assert.equal(calls.length, 1);
+  assert.equal(errors.length, 1);
+  assert.deepEqual(
+    events.map((e) => e.type),
+    ['started', 'error', 'finished'],
+  );
+  assert.equal(events[1].message, 'handler failed');
+});

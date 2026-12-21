@@ -21,3 +21,24 @@ test('the standalone build boots from a script tag and talks to the server', asy
   await expect(page.locator('#srv')).toHaveText('42');
   expect(await page.evaluate(() => typeof window.sigmx)).toBe('object');
 });
+
+test('closing a native WebSocket during dispatch prevents the pending signal patch', async ({ page }) => {
+  await page.goto('/tests/browser/standalone.html');
+  const result = await page.evaluate(async () => {
+    const { $ } = window.sigmx;
+    const owner = document.createElement('div');
+    owner.setAttribute('data-init', "$sock = @ws('/ws')");
+    let events = 0;
+    await new Promise((resolve) => {
+      document.addEventListener('sigmx-server-event', () => {
+        events++;
+        $.sock.socket.addEventListener('close', resolve, { once: true });
+        $.sock.close();
+      });
+      document.body.append(owner);
+    });
+    const socket = $.sock.socket;
+    return { events, patched: $.wsHello !== undefined, released: socket.onmessage === null };
+  });
+  expect(result).toEqual({ events: 1, patched: false, released: true });
+});

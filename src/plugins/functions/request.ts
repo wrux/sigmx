@@ -73,6 +73,7 @@ const make = (name: string) =>
 
     const ac = new AbortController();
     const signal = ac.signal;
+    const active = () => !signal.aborted;
     const inflight = requests.get(runtime) ?? new Map<string, AbortController>();
     requests.set(runtime, inflight);
     if (o.abort !== 'none') {
@@ -93,7 +94,7 @@ const make = (name: string) =>
 
     emit('started');
     try {
-      while (!signal.aborted) {
+      while (active()) {
         try {
           const res = await fetch(u.href, { method, headers, body, signal });
           if (!res.ok || signal.aborted) void res.body?.cancel().catch(() => {});
@@ -113,7 +114,7 @@ const make = (name: string) =>
               (e) => {
                 if (signal.aborted) return; // a previous event in this chunk replaced the request
                 applying = 1;
-                route(runtime, el, e, signal);
+                route(runtime, el, e, active);
                 applying = 0;
               },
               stream,

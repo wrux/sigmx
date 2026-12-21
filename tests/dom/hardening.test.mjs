@@ -297,8 +297,10 @@ test('@ws accepts CRLF blocks and ignores binary frames', async (t) => {
   const sockets = [];
   const original = globalThis.WebSocket;
   t.after(() => (globalThis.WebSocket = original));
-  globalThis.WebSocket = class {
+  globalThis.WebSocket = class extends EventTarget {
+    readyState = 1;
     constructor() {
+      super();
       sockets.push(this);
     }
     close() {}

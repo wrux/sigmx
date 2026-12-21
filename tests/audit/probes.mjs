@@ -1450,8 +1450,10 @@ const fakeSocket = (h) => {
   h.stub(
     globalThis,
     'WebSocket',
-    class {
+    class extends EventTarget {
+      readyState = 1;
       constructor(url, protocols) {
+        super();
         this.url = String(url);
         this.protocols = protocols;
         this.sent = [];

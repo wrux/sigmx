@@ -56,8 +56,8 @@ export const parseFields = (data: string): Record<string, string> => {
 };
 
 /** Hand a server event to the page: announced as `server-event`, then run by its handler. */
-export const route = (runtime: Runtime, el: Element, e: ServerEvent, signal?: AbortSignal) => {
+export const route = (runtime: Runtime, el: Element, e: ServerEvent, active: () => boolean) => {
   const data = parseFields(e.data);
   runtime.emit('server-event', { el, event: e.event, data });
-  if (!signal?.aborted) runtime.handle(e.event, data);
+  if (active()) runtime.handle(e.event, data);
 };

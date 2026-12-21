@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- WebSockets stop applying patches as soon as they start closing, including during event dispatch. Closed sockets release their message handler and unmount callback.
+
 - Decimal delays now work alongside modifier flags. For example, `__debounce.1.5s.leading` waits 1,500 ms after the last call.
 
 - Repeated mutations now mount a directive once with its final expression. Initial rendering observes replacement content and skips discarded markup.
