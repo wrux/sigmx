@@ -80,6 +80,4 @@ for (const [entry, output] of [
   const [plain, tuned] = await Promise.all([squeeze(true), squeeze({ nth_identifier: names() })]);
   writeFileSync(output, brotli(tuned) < brotli(plain) ? tuned : plain);
 }
-// The Rust SDK embeds the client; keep its copy in step with dist/.
-execSync('node scripts/rust-client.mjs', { stdio: 'inherit' });
 console.log('built dist/');

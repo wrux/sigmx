@@ -111,7 +111,7 @@ test('an established reconnect delay survives unknown fields and invalid numeric
   );
 });
 
-test('TypeScript emits the shared Rust SDK wire fixtures byte for byte', async () => {
+test('event formatting matches the multilingual wire fixtures byte for byte', async () => {
   const { readFileSync } = await import('node:fs');
   const fixtures = JSON.parse(readFileSync(new URL('../wire.json', import.meta.url), 'utf8'));
   for (const { wire, ...event } of fixtures) assert.deepEqual(encode(formatEvent(event)), encode(wire));

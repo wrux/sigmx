@@ -37,6 +37,6 @@ The dev server the browser layer uses is also handy on its own; it serves the re
 npm run dev       # http://localhost:8765, suite at /tests/browser/index.html
 ```
 
-Continuous integration runs every layer on each push and pull request (`.github/workflows/ci.yml`): lint, type-check, the unit, DOM and audit tests and the size script on Node 20 and 22, the Astro and Hono SDK suites, the Rust crate (fmt, clippy, tests, wasm32 checks), the browser layer, the docs build and the example apps.
+Continuous integration runs every layer on each push and pull request (`.github/workflows/ci.yml`): lint, type-check, the unit, DOM and audit tests and the size script on Node 20 and 22, the Astro, EmDash and Hono SDK suites, the browser layer, the docs build and the example apps.
 
 Other scripts: `npm run check` (type-check), `npm run lint` and `npm run format` (Biome), `npm run build` (one ESM module per source file plus `.d.ts`, and the standalone bundle), `npm run size` (this site's size tables).

@@ -9,7 +9,7 @@ import sizes from '../../../../data/sizes.json'
 export const kb = (n) => (n / 1024).toFixed(1)
 export const bundle = (prefix) => sizes.bundles.find((b) => b.name.startsWith(prefix))
 
-sigmx is small because the build decides what ships, not the runtime. The runtime has no feature flags, no lazy loader and no registry of everything it could do; it has a {kb(bundle('core only').brotli)} KB core and {sizes.perPlugin.length} plugins that are plain values. Which of those values reach the browser is settled by tooling that reads your source, the way Tailwind reads it for class names. The tooling does not care what renders the markup: PHP, Rails, Go templates, JSX, `.astro` files and Rust's maud all look the same to a scan for `data-text`.
+sigmx is small because the build decides what ships, not the runtime. The runtime has no feature flags, no lazy loader and no registry of everything it could do; it has a {kb(bundle('core only').brotli)} KB core and {sizes.perPlugin.length} plugins that are plain values. Which of those values reach the browser is settled by tooling that reads your source, the way Tailwind reads it for class names. The tooling does not care what renders the markup: PHP, Rails, Go templates, JSX and `.astro` files all look the same to a scan for `data-text`.
 
 This page walks through what happens to a project. The pages after it are the references.
 
@@ -61,16 +61,15 @@ The Express build has three fewer plugins than the essentials preset and weighs 
 |---|---|---|
 | Vite, with any framework or plain HTML | [`sigmx/vite`](/docs/tooling/vite/) | `sigmxAuto()` and `sigmxPrecompile()` in `vite.config`, then `import { plugins } from 'virtual:sigmx-plugins'` |
 | any other bundler, no bundler, or a step in CI | [`npx sigmx scan`](/docs/tooling/cli/) | a generated `sigmx-plugins.js` you check in or build |
-| a Rust project with no Node | [the `sigmx` crate](/docs/sdks/rust/) | `sigmx entry src --out public/sigmx.js`, or `sigmx::scan` from your own build step |
 | Astro | [`@sigmx/astro`](/docs/sdks/astro/) | `sigmx({ plugins: 'auto', precompile: true })`; the client is injected for you |
 
-All four run the same selection rules. The Vite plugin, the CLI and the Astro integration share one implementation (`scanProject` in `sigmx/vite`); the Rust crate carries a port of the same rules, plus `.rs` and template extensions.
+The Vite plugin, the CLI and the Astro integration share one implementation (`scanProject` in `sigmx/vite`).
 
 ## The pages in this group
 
 - [Auto mode](/docs/tooling/auto-mode/): what counts as usage, implied dependencies, custom plugins, limits.
 - [Precompiled expressions](/docs/tooling/precompiled-expressions/): the table, the fallback, what changes and what does not.
-- [CLI](/docs/tooling/cli/): every flag of `npx sigmx scan`, the generated module, the Rust binary's equivalents.
+- [CLI](/docs/tooling/cli/): every flag of `npx sigmx scan` and the generated module.
 - [Vite plugin](/docs/tooling/vite/): `sigmxAuto`, `sigmxPrecompile`, `scanProject` and the virtual modules.
 - [Bundle sizes](/docs/tooling/bundle-sizes/): every configuration and every plugin, brotli first.
 - [Content Security Policy](/docs/tooling/csp/): the nonce compiler for pages that forbid eval, and why precompiling makes it unnecessary.

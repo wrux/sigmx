@@ -114,7 +114,6 @@
     "test:coverage:sdks": "node scripts/test-coverage.mjs sdks/astro sdks/hono sdks/emdash",
     "test:generated": "node --test tests/unit/properties.test.mjs tests/dom/properties.test.mjs",
     "test:mutation": "npx --yes @stryker-mutator/core@9.6.1 run",
-    "test:worker": "cd sdks/rust && cargo build -p sigmx-worker-tests --target wasm32-unknown-unknown && wasm-bindgen --target web --out-dir target/worker-tests target/wasm32-unknown-unknown/debug/sigmx_worker_tests.wasm && node --test tests/worker/worker.test.mjs",
     "test:sdks": "npm --prefix sdks/astro test && npm --prefix sdks/hono test && npm --prefix sdks/emdash test",
     "test:all": "npm test && npm run test:browser && npm run test:sdks",
     "dev": "node scripts/dev.mjs",

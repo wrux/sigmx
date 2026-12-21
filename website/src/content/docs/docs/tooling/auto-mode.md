@@ -4,7 +4,7 @@ description: "Scan your source for the directives and functions you use and bund
 sidebar: { order: 1 }
 ---
 
-Registering plugins by hand is precise but easy to let drift: a directive gets added to a template and nothing reminds you to register it, or one stops being used and keeps shipping. Auto mode reads your source and works out the list for you. The [Vite plugin](/docs/tooling/vite/), the [CLI](/docs/tooling/cli/), the [Rust crate](/docs/sdks/rust/) and the [Astro integration](/docs/sdks/astro/) all run the rules on this page, over whatever language your templates are written in.
+Registering plugins by hand is precise but easy to let drift: a directive gets added to a template and nothing reminds you to register it, or one stops being used and keeps shipping. Auto mode reads your source and works out the list for you. The [Vite plugin](/docs/tooling/vite/), the [CLI](/docs/tooling/cli/) and the [Astro integration](/docs/sdks/astro/) all run the rules on this page, over whatever language your templates are written in.
 
 ## How usage is detected
 
@@ -17,7 +17,7 @@ Registering plugins by hand is precise but easy to let drift: a directive gets a
 | your own plugins | same rules: every plugin defined in `src/sigmx` is found on its own, others once you list them in `custom`; a custom handler ships when its name appears as a quoted string, optionally prefixed (`'toast'`, `'sigmx-toast'`). A plugin's own file never counts as a use of it |
 | `always` list | ships regardless, with its own implied dependencies |
 
-Detection is textual: a `data-text` inside a JSX prop, a template literal, a PHP or ERB template or a Markdown code block all count. The scan reads every file with a matching extension under the paths you include (`.astro`, `.html`, `.mdx`, `.md`, `.ts`, `.tsx`, `.js`, `.jsx`, `.svelte`, `.vue`, `.php`, `.erb`, `.twig`, `.hbs` by default; the Rust scanner adds `.rs` and more template languages), skipping `node_modules` and dot-directories. Paths may be files as well as directories; the default is `['src', 'index.html']`. Server code counts too, so an endpoint that emits `sigmx-toast` keeps your `toast` handler in the bundle.
+Detection is textual: a `data-text` inside a JSX prop, a template literal, a PHP or ERB template or a Markdown code block all count. The scan reads every file with a matching extension under the paths you include (`.astro`, `.html`, `.mdx`, `.md`, `.ts`, `.tsx`, `.js`, `.jsx`, `.svelte`, `.vue`, `.php`, `.erb`, `.twig`, `.hbs` by default), skipping `node_modules` and dot-directories. Paths may be files as well as directories; the default is `['src', 'index.html']`. Server code counts too, so an endpoint that emits `sigmx-toast` keeps your `toast` handler in the bundle.
 
 The scan also lints keyed attributes written with capital letters: `data-bind:firstName` reaches the runtime as `firstname` because HTML lowercases attribute names, so the build prints `src/form.html: data-bind:firstName: attribute names are lowercased by HTML; write the key in kebab-case`.
 
@@ -73,7 +73,7 @@ import { plugins } from './sigmx-plugins.js'
 createSigmx({ plugins })
 ```
 
-Flags and output are on the [CLI](/docs/tooling/cli/) page. Projects with no Node at all use the [Rust crate](/docs/sdks/rust/), whose `sigmx entry` writes a complete entry module from the same scan. The programmatic API is `scanProject()` from `sigmx/vite` (files in, selection out) and `selectPlugins()` from `sigmx/scan` (source strings in, selection out, no file system).
+Flags and output are on the [CLI](/docs/tooling/cli/) page. The programmatic API is `scanProject()` from `sigmx/vite` (files in, selection out) and `selectPlugins()` from `sigmx/scan` (source strings in, selection out, no file system).
 
 ## With Astro
 

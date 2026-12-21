@@ -2,13 +2,13 @@
 
 ## Unreleased
 
+- Fixed overlapping signal removals so removing a parent and a child always removes the whole parent.
 - Fixed Astro builds from project paths containing spaces or non-ASCII characters.
 - Made Hono live and fixed event framing consistent. Hono and EmDash now release pending timers or request listeners on disconnect and avoid echoing malformed request data.
-- Hono and Rust now recognise mixed-case JSON media types. The Rust scanner rejects incomplete plugin metadata safely. Invalid HTTP or Axum response headers and statuses return an empty 500 response.
-- Cancelling a Rust stream now releases its reader even when a delayed callback keeps the forwarding waker alive.
+- Hono now recognises mixed-case JSON media types.
 
 - Fixed Unicode signal names, multilingual input bindings and fragment navigation. Invalid numeric HTML references no longer crash precompilation. Unterminated template literals now fail compilation.
-- Kept stream values inside their event for CR, LF and CRLF in both the JavaScript and Rust helpers. Reconnects now respect UTF-8 IDs, ID resets and ID-only blocks. Cancellation clears the pending retry timer.
+- Kept stream values inside their event for CR, LF and CRLF in the server helpers. Reconnects now respect UTF-8 IDs, ID resets and ID-only blocks. Cancellation clears the pending retry timer.
 - Isolated expression caches by compiler, restricted precompiled lookups to own entries, and applied reserved signal path checks consistently. Input parse errors no longer echo request data.
 - Reduced DOM moves for individual keyed row promotions, demotions and swaps. Fixed early tracking events being dropped before the provider loads.
 
@@ -27,7 +27,7 @@
 
 ## 0.3.0 (2026-11-29)
 
-Released together: `sigmx` 0.3.0, `@sigmx/astro` 0.3.0 and `@sigmx/hono` 0.3.0 (both SDKs now need `sigmx` ^0.3.0), and the first release of the Rust crate, `sigmx` 0.3.0 on crates.io. Upgrading from 0.2: read the **Removed** and **Changed** entries below; the rest are fixes and additions.
+Released together: `sigmx` 0.3.0, `@sigmx/astro` 0.3.0 and `@sigmx/hono` 0.3.0 (both SDKs now need `sigmx` ^0.3.0). Upgrading from 0.2: read the **Removed** and **Changed** entries below; the rest are fixes and additions.
 
 **A measured size and correctness pass.** Every change below was made against a recorded baseline (`scripts/size.mjs --compare`, and the new `scripts/bench.mjs` for speed). The script-tag build with all 50 plugins is 10,536 bytes brotli (was 11,801) and 28,001 raw (was 32,257); the core is 4,375 (was 4,659) and 9,933 raw (was 10,891), 3,713 with precompiled expressions (was 3,910); the essentials preset is 8,429 (was 9,226) and the minimal preset 5,007 (was 5,255). That includes about 70 bytes paid for the fixes below. Terser, swc and oxc were compared on the script-tag build and land within 40 bytes of each other, and the terser options that looked like savings were tested against the whole suite with every module put through them: `booleans_as_integers` turns `false` into `0` in values pages see (`data-indicator`, `@dispatch`), and `unsafe_comps` only flips four comparisons and ends up 4 bytes larger, so the build pipeline is unchanged.
 
@@ -57,9 +57,6 @@ Released together: `sigmx` 0.3.0, `@sigmx/astro` 0.3.0 and `@sigmx/hono` 0.3.0 (
 - Fixed: the docs' `.ex .btn.ghost` buttons were unreadable in light mode (a theme override forced white text), the checkout wizard overflowed at phone widths, and `Live` snippets lost their indentation (MDX strips it from multi-line props; the component re-indents from the tag structure).
 - Fixed: the precompiler's uppercase-key lint no longer flags attribute names quoted inside backticks in Markdown prose.
 - Source comments no longer describe modifiers removed in 0.2.0.
-- Rust SDK: entries and plugin modules generated for an unpacked tree (`Source::Dir`) import each selected built-in from its own module instead of the `plugins/index.js` barrel. The barrel re-exports every plugin, so bundlers that do not tree-shake re-exports (swc_bundler, used by Rust asset steps) shipped all of them whatever the scan selected, and a browser loading the entry unbundled fetched all 65 modules; measured on a real project, 22 selected plugins went from 47 kB (16 kB brotli) to 38 kB (13 kB brotli). The generated plugin table now records each built-in's module (`BuiltinMeta::module`, `PluginMeta::module`). `Source::Package` still imports from `sigmx/plugins`, which is side-effect free for Vite and esbuild. Also silences an unused-import warning in `sigmx::http` for consumers without the `client` feature.
-
-**A Rust SDK.** `sdks/rust` is the `sigmx` crate: the protocol with no dependencies (`Event`, `PatchElements`, `PatchSignals`, `ExecuteScript`, `html`/`json`/`sse` responses), `read_signals` for the query parameter, JSON body and form cases, and feature-gated integrations for axum 0.8 (`ReadSignals`, `IsSigmxRequest`, `IntoResponse` for every builder, `Sse` with fixed, stream, channel and future-driven bodies, `serve_client`), Cloudflare Workers (`sigmx::worker`) and anything on the `http` crate. None of it needs tokio, so it builds for `wasm32-unknown-unknown`. The crate embeds the client of its own version (`sigmx::client`: the script-tag build and the ES module tree, `write_standalone`, `write_esm`) and carries auto mode as a Rust scanner (`sigmx::scan`, same rules as `sigmx/scan`, plus `.rs` and template extensions), so a Rust project without Node can ship the client from its own build step, with its own plugins scanned (`CustomPlugin`, metadata parsed or declared, `always`), added to any entry (`Entry::plugin`) or registered from appended code (`Entry::append`); `cargo install sigmx --features cli` gives `sigmx client standalone|unpack`, `sigmx scan` and `sigmx entry`. The API mirrors the Datastar Rust SDK where the two overlap (`prelude`, `PatchElements::new(html).into()`, `Display` for the wire format, `ElementPatchMode`), so a migration is mostly the two request strings. `npm run build` now writes the embedded copy (`scripts/rust-client.mjs`); CI runs fmt, clippy, the tests, the wasm32 checks and the Worker example's asset step. Examples: a native axum server (`cargo run --example axum`) and a complete Worker with a cargo-only asset step (`sdks/rust/examples/worker`).
 
 ## 0.2.0 (2026-09-06)
 

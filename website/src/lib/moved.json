@@ -23,7 +23,6 @@
   "/tooling/vite/": "/docs/tooling/vite/",
   "/sdks/astro/": "/docs/sdks/astro/",
   "/sdks/hono/": "/docs/sdks/hono/",
-  "/sdks/rust/": "/docs/sdks/rust/",
   "/reference/api/create-sigmx/": "/docs/api/create-sigmx/",
   "/reference/api/events/": "/docs/api/events/",
   "/reference/api/presets/": "/docs/api/presets/",
