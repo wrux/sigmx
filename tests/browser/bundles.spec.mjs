@@ -34,14 +34,14 @@ test('precompiled attribute text agrees with the HTML parser for every named ref
 
 // Literal HTML is parsed by both the build tools and the browser. Keep the
 // reference bundle free of private-property renaming as well as minification.
-const markup = `<main data-signals="{ right: false, a: 1, b: 2, rows: [{ n: 3 }] }">
+const markup = `<main data-signals="{ right: false, a: 1, b: 2, count: 8, divisor: 2, rows: [{ n: 3 }] }">
   <i DATA-COMPUTED:chosen = "$right ? $b : $a"></i>
   <b data-text="el.title = typeof patch"></b>
   <em data-on-signal-patch:right="el.title = typeof patch"></em>
   <div>
     <output data-text =
       "$chosen // $ignored&#x2028;+/**/+\r\n $rows[0].n"></output>
-    <button DATA-ON:click = "$right = !$right" data-attr:aria-pressed="$right">Switch</button>
+    <button DATA-ON:click = "$ratio = $count++ / $divisor; $right = !$right" data-attr:aria-pressed="$right">Switch</button>
     <span data-text="'&#128; &#x1f680; &#x65e5;&nbsp;&NotEqualTilde; ' + $chosen"></span>
   </div>
 </main>`;
@@ -143,7 +143,7 @@ for (const [name, entry] of Object.entries(variants)) {
       $.a = 100;
       read();
       const titles = [...document.querySelectorAll('b, em')].map((el) => el.title);
-      return { snapshots, changes, right: $.right, titles };
+      return { snapshots, changes, right: $.right, titles, count: $.count, ratio: $.ratio };
     });
     expect(errors).toEqual([]);
     expect(trace).toEqual({
@@ -159,6 +159,8 @@ for (const [name, entry] of Object.entries(variants)) {
       ],
       changes: [['groups'], ['groups'], ['alias', 'rows']],
       right: false,
+      count: 10,
+      ratio: 4.5,
       titles: ['undefined', 'object'],
     });
   });

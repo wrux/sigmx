@@ -8,7 +8,7 @@ By default sigmx compiles each attribute expression in the browser with `new Fun
 
 What you gain:
 
-- Omitting the runtime expression compiler reduces the Brotli-compressed core from 5,119 to 4,405 bytes (measured 2026-12-21).
+- Omitting the runtime expression compiler reduces the Brotli-compressed core from 5,165 to 4,404 bytes (measured 2026-12-21).
 - The browser never calls `new Function`, so a strict Content-Security-Policy needs neither `'unsafe-eval'` nor the [nonce compiler](/docs/tooling/csp/).
 - Directives with the same expression and argument names share a single compiled function.
 

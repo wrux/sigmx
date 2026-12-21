@@ -112,8 +112,8 @@ test('runtime and emitted expression tables agree with arithmetic on plain value
     fc.asyncProperty(
       fc.integer(),
       fc.integer(),
-      fc.constantFrom('a', 'ชื่อ', '名前', 'قيمة'),
-      fc.constantFrom('+', '-', '*'),
+      fc.constantFrom('a', 'ชื่อ', '名前', 'قيمة', 'return', 'in'),
+      fc.constantFrom('+', '-', '*', '/', '++ /', '-- /'),
       fc.constantFrom(
         ' ',
         '/**/+',
@@ -126,14 +126,18 @@ test('runtime and emitted expression tables agree with arithmetic on plain value
       fc.constantFrom('', ';', 'const marker = "a;b";', '(() => { return /;/.source; })();'),
       fc.constantFrom('', ';', ';; /* done */'),
       async (a, b, key, op, gap, prefix, suffix) => {
-        const src = `${prefix}$${key} ${op}${gap}$b${suffix}`;
+        const src = `${prefix}$${key} ${op}${op.endsWith('/') ? ' ' : ''}${gap}$b${suffix}`;
         const store = createStore();
         store.merge({ [key]: a, b });
-        const expected = op === '+' ? a + b : op === '-' ? a - b : a * b;
+        const expected = op === '+' ? a + b : op === '-' ? a - b : op === '*' ? a * b : a / b;
+        const after = op === '++ /' ? a + 1 : op === '-- /' ? a - 1 : a;
         const code = generateTable([{ src, params: ['el', 'evt'] }]);
         const { table } = await import(`data:text/javascript,${encodeURIComponent(code)}`);
         assert.equal(precompiled(table)(src, [])(store, {}), expected);
+        assert.equal(store.get(key), after);
+        store.set(key, a);
         assert.equal(compile(functionCompiler, src, [])(store.$, {}), expected);
+        assert.equal(store.get(key), after);
       },
     ),
   ));

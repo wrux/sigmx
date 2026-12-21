@@ -132,3 +132,33 @@ test('literal and nested semicolons do not cause speculative compilations', () =
     assert.equal(calls, 1, value);
   }
 });
+
+test('division after updates and keyword properties keeps signal and action operands', async () => {
+  const items = [
+    ['$n++ / $d', 4, 9],
+    ['$n--/**/ / $d / 2', 2, 7],
+    ['$n++ / @divisor(); $n', 9, 9],
+    ['$return / $d', 3, 8],
+    ['$item.in / $d', 5, 8],
+    ['$item?.of / $d', 6, 8],
+    ['$item . /* gap */ new / $d', 7, 8],
+    ['const 名前in = 16; 名前in / $d', 8, 8],
+    ['const of = 16; of / $d', 8, 8],
+    ['$n / /[$z]/.test($letter)', Infinity, 8],
+    ['@matches(/[$z]/, $letter)', false, 8],
+    ['$n+++ /[$z]/.test($letter)', 8, 9],
+    ["(() => { for (const v of /[$z]/.exec('z')) return v })()", 'z', 8],
+  ];
+  const params = ['el', 'evt'];
+  const code = generateTable(items.map(([src]) => ({ src, params })));
+  const { table } = await import(`data:text/javascript,${encodeURIComponent(code)}`);
+  const actions = { divisor: () => 2, matches: (re, s) => re.test(s) };
+  for (const [src, expected, n] of items) {
+    for (const lookup of [runtimeExpressions(functionCompiler), precompiled(table)]) {
+      const store = createStore();
+      store.merge({ n: 8, d: 2, return: 6, item: { in: 10, of: 12, new: 14 }, letter: '.' });
+      assert.equal(lookup(src, params)(store, actions), expected, src);
+      assert.equal(store.get('n'), n, src);
+    }
+  }
+});

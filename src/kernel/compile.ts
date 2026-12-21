@@ -13,13 +13,11 @@ export const functionCompiler: Compiler = (params, body) => Function(...params, 
 const STATEMENT =
   /^\s*(?:if|else|for|while|do|switch|try|const|let|var|return|throw|debugger)(?![\\$\p{ID_Continue}\u200c\u200d])/u;
 /** After these a `/` starts a regular expression rather than a division. */
-const BEFORE_REGEX = /(^|[(,=;:[!&|?{};+\-*%<>~^]|\b(?:return|typeof|case|in|of|do|else|void|delete|throw|new))\s*$/;
-/**
- * One token of code: a string literal (copied), a comment (dropped), a signal, an action call,
- * a run of word characters, or any single character. Templates and regexes are read separately.
- */
+const BEFORE_REGEX =
+  /^(?:[(,=;:[!&|?{}+\-*%<>~^/]|\.\.\.|return|typeof|case|in|instanceof|of|do|else|void|delete|throw|new)?$/;
+/** Keep updates, spreads and whole identifiers together so the previous token distinguishes division from a regex. */
 const TOKEN =
-  /(["'])(?:\\[\s\S]|(?!\1)[\s\S])*\1?|\/\/.*|\/\*(?:[\s\S]*?\*\/)?|\$[\p{ID_Start}_][\p{ID_Continue}$\u200c\u200d]*|@([\p{ID_Start}_$][\p{ID_Continue}$\u200c\u200d]*)\s*\(|\w+|[\s\S]/uy;
+  /(["'])(?:\\[\s\S]|(?!\1)[\s\S])*\1?|\/\/.*|\/\*(?:[\s\S]*?\*\/)?|@([\p{ID_Start}_$][\p{ID_Continue}$\u200c\u200d]*)\s*\(|\$([\p{ID_Start}_][\p{ID_Continue}$\u200c\u200d]*)|[\p{ID_Continue}$\u200c\u200d]+|\+\+|--|\.\.\.|[\s\S]/uy;
 /** A regular expression literal: escapes and character classes may hold a `/`. */
 const REGEX = /\/(?:\\[\s\S]|\[(?:\\[\s\S]|[^\\\]])*]?|[^\\/[])*\/?[A-Za-z]*/y;
 /** Template text up to the next `${`, or the closing backtick. */
@@ -32,6 +30,7 @@ const TEXT = /(?:\\[\s\S]?|\$(?!\{)|[^`\\$])*/y;
  */
 const rewrite = (src: string, i: number, hole: boolean): [string, number, number, number] => {
   let out = '';
+  let prev = '';
   let depth = 0;
   let next = 0;
   let start = 0;
@@ -61,7 +60,7 @@ const rewrite = (src: string, i: number, hole: boolean): [string, number, number
       // Line comments leave their terminator in the input. Block comments separate
       // tokens and count as a line break for automatic semicolon insertion.
       t = t[1] === '/' ? '' : /^.*$/.test(t) ? ' ' : '\n';
-    } else if (t === '/' && BEFORE_REGEX.test(out)) {
+    } else if (t === '/' && BEFORE_REGEX.test(prev)) {
       i--;
       t = read(REGEX)[0];
     } else if (t === '{' || t === '(') depth++;
@@ -70,16 +69,17 @@ const rewrite = (src: string, i: number, hole: boolean): [string, number, number
     else if (m[2]) {
       depth++;
       t = `__a.${m[2]}(`;
-    }
-    // `obj.$x` is a member access and `a$b` one name, so both stay; `...$x` is a spread and is a signal.
-    else if (t[0] === '$' && t[1] && !/[\p{ID_Continue}$\u200c\u200d]$/u.test(out) && !/(?<!\.\.)\.\s*$/.test(out))
-      t = `$.${t.slice(1)}`;
+    } else if (m[3] && prev !== '.') t = `$.${m[3]}`;
     out += t;
-    // Remember the final nonempty statement, ignoring nested and trailing semicolons.
-    if (!depth && t === ';') next = out.length;
-    else if (t.trim()) {
-      start = next;
-      end = out.length;
+    if (t.trim()) {
+      // Member names are values even when spelled like keywords. `of` can also be a variable.
+      prev = m[2] ? '(' : prev === '.' || (t === 'of' && BEFORE_REGEX.test(prev)) ? 'id' : t;
+      // Remember the final nonempty statement, ignoring nested and trailing semicolons.
+      if (!depth && t === ';') next = out.length;
+      else {
+        start = next;
+        end = out.length;
+      }
     }
   }
   return [out, i, start, end];

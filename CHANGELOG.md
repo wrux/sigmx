@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Division after `$count++`, `$count--` or a property such as `item.in` now resolves signal and action operands. Regular expression literals used as divisors keep their original text.
+
 - Trailing semicolons preserve expression values. The compiler skips semicolons inside literals and nested code, avoiding repeated compilation attempts and spurious syntax errors under nonce CSP.
 
 - Expression comments now preserve token boundaries and JavaScript line breaks. An unterminated block comment rejects the expression before any of it runs.

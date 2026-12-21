@@ -119,6 +119,11 @@ await bench('expressions: transform 5k distinct sources', () => {
   for (let i = 0; i < 5e3; i++)
     transform(`$count${uniq++} > 1 ? @post('/x/' + $user.id, { a: \`n \${$n}\` }) : ($list.length / 2 || 'none')`);
 });
+// Rechecking the complete prefix at each division makes long expressions quadratic.
+const divisions = Array.from({ length: 1000 }, (_, i) => `$a${i} / $b${i}`).join(' + ');
+await bench('expressions: transform a sum of 1k divisions', () => {
+  transform(divisions);
+});
 await bench('expressions: compile 2k distinct sources', () => {
   for (let i = 0; i < 2e3; i++) compile(functionCompiler, `$a${uniq++} = $b + 1; $a + 2`, ['el', 'evt']);
 });
