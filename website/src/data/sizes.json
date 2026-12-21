@@ -27,9 +27,9 @@
     },
     {
       "name": "essentials preset (state, rendering, forms, requests, morph)",
-      "raw": 25647,
-      "gzip": 11290,
-      "brotli": 10396
+      "raw": 26481,
+      "gzip": 11643,
+      "brotli": 10694
     },
     {
       "name": "minimal + CSP compiler",
@@ -39,33 +39,33 @@
     },
     {
       "name": "minimal + fetch + server handlers (morph)",
-      "raw": 22964,
-      "gzip": 10235,
-      "brotli": 9424
+      "raw": 23125,
+      "gzip": 10322,
+      "brotli": 9491
     },
     {
       "name": "everything (compact standalone, 40 plugins)",
-      "raw": 32462,
-      "gzip": 13901,
-      "brotli": 12778
+      "raw": 33426,
+      "gzip": 14294,
+      "brotli": 13165
     },
     {
       "name": "everything (standalone build)",
-      "raw": 34159,
-      "gzip": 14597,
-      "brotli": 13439
+      "raw": 35123,
+      "gzip": 14987,
+      "brotli": 13806
     },
     {
       "name": "compact standalone, shipped (40 plugins) (esbuild + terser)",
-      "raw": 31924,
-      "gzip": 13136,
-      "brotli": 12045
+      "raw": 32881,
+      "gzip": 13481,
+      "brotli": 12382
     },
     {
       "name": "full standalone, shipped (50 plugins) (esbuild + terser)",
-      "raw": 33566,
-      "gzip": 13773,
-      "brotli": 12686
+      "raw": 34526,
+      "gzip": 14160,
+      "brotli": 12985
     }
   ],
   "perPlugin": [
@@ -135,9 +135,9 @@
     {
       "export": "bind",
       "name": "bind",
-      "raw": 1854,
-      "gzip": 828,
-      "brotli": 751
+      "raw": 2527,
+      "gzip": 1117,
+      "brotli": 1023
     },
     {
       "export": "init",
@@ -331,9 +331,9 @@
     {
       "export": "applyElements",
       "name": "patch-elements (morph)",
-      "raw": 4938,
-      "gzip": 2011,
-      "brotli": 1830
+      "raw": 5099,
+      "gzip": 2099,
+      "brotli": 1897
     },
     {
       "export": "applyState",
@@ -373,9 +373,9 @@
     {
       "export": "mask",
       "name": "mask",
-      "raw": 642,
-      "gzip": 327,
-      "brotli": 293
+      "raw": 772,
+      "gzip": 367,
+      "brotli": 329
     },
     {
       "export": "removeMe",

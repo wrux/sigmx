@@ -4,7 +4,7 @@ description: "The problem sigmx solves, the goal behind it, where it comes from,
 sidebar: { order: 1 }
 ---
 
-sigmx is a hypermedia framework with a small reactive runtime. Your server renders HTML and the browser asks for more of it; the page holds its own state in signals; updates arrive as HTML or as a stream of patches and are morphed in without losing focus, typed input or scroll position. You write `data-*` attributes. There is no component model, no virtual DOM and no client-side router, and the whole runtime, every plugin included, is smaller than htmx alone.
+sigmx is a hypermedia framework with a small reactive runtime. Your server renders HTML and the browser asks for more of it; the page holds its own state in signals; updates arrive as HTML or as a stream of patches and are morphed in without losing focus, typed input or scroll position. You write `data-*` attributes. There is no component model, no virtual DOM and no client-side router.
 
 ## The problem
 
@@ -18,7 +18,7 @@ A hypermedia library goes the other way. htmx is a few kilobytes and lets the se
 
 sigmx is an attempt to have the first bargain's power at the second bargain's price. Its goals, in order:
 
-1. **A runtime the browser barely notices.** The core is 5.0 KB brotli; a typical page with server requests, signals, forms and the morph is about 8 KB; the compact standalone is 11.8 KB with 40 plugins, and all 50 together are 12.4 KB. Precompiling expressions takes the core to 4.3 KB.
+1. **A runtime the browser barely notices.** The core is 5.0 KB Brotli. The essentials preset with forms and server updates is 10.4 KB. The [standalone builds](/docs/tooling/bundle-sizes/) are 12.1 KB with 40 plugins and 12.7 KB with all 50. Precompiling expressions takes the core to 4.3 KB.
 2. **Powerful enough to build real applications.** Streaming responses, a morph that keeps state, two-way binding for every input type, computed values, effects, persisted and URL-synced state, animation, WebSocket, boosted navigation, and the plugins people otherwise bolt on to Alpine and htmx.
 3. **The build does the work.** A scanner reads your source and registers exactly the plugins it uses. A precompiler turns every attribute expression into a function at build time, so the browser never compiles anything and a strict Content-Security-Policy needs no exceptions. Both run as a CLI for any build, a Vite plugin for any framework and an Astro integration.
 4. **Any server, any language.** The protocol is HTML over HTTP and a text event stream. A backend in Go, Python, PHP, Elixir or JavaScript speaks it by writing a response; helper packages exist for JavaScript runtimes, Astro, EmDash and Hono, and none of them is required.

@@ -35,7 +35,7 @@ jobs:
       - run: npm run test:coverage
         if: matrix.node == 22
       - run: npm run test:package
-      - run: npm run size
+      - run: npm run size -- --check
       - run: npm run test:mutation
         if: matrix.node == 22 && github.event_name == 'pull_request'
       - run: npm run test:mutation -- stryker.scan.config.mjs

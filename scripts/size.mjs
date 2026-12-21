@@ -1,11 +1,12 @@
 import { readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 import * as esbuild from 'esbuild';
 import { privateMangleCache } from './private-mangle-cache.mjs';
 
 const build = async (contents) => {
   const r = await esbuild.build({
-    stdin: { contents, resolveDir: 'src', loader: 'ts' },
+    stdin: { contents, resolveDir: fileURLToPath(new URL('../src/', import.meta.url)), loader: 'ts' },
     bundle: true,
     minify: true,
     format: 'esm',
@@ -130,6 +131,7 @@ const attrNames = {
 };
 
 const json = process.argv.includes('--json');
+const check = process.argv.includes('--check');
 const bundles = [];
 for (const [name, src] of Object.entries(cases)) bundles.push({ name, ...(await build(src)) });
 // Both shipped script-tag builds are passed through terser after esbuild.
@@ -137,19 +139,18 @@ for (const [file, name] of [
   ['dist/sigmx.standalone.js', 'compact standalone, shipped (40 plugins)'],
   ['dist/sigmx.standalone.all.js', 'full standalone, shipped (50 plugins)'],
 ]) {
-  try {
-    const out = readFileSync(file);
-    bundles.push({
-      name: `${name} (esbuild + terser)`,
-      raw: out.length,
-      gzip: gzipSync(out, { level: 9 }).length,
-      brotli: brotliCompressSync(out, { params: { [constants.BROTLI_PARAM_QUALITY]: 11 } }).length,
-    });
-  } catch {}
+  const out = readFileSync(new URL(`../${file}`, import.meta.url));
+  if (!out.length) throw new Error(`Empty bundle: ${file}`);
+  bundles.push({
+    name: `${name} (esbuild + terser)`,
+    raw: out.length,
+    gzip: gzipSync(out, { level: 9 }).length,
+    brotli: brotliCompressSync(out, { params: { [constants.BROTLI_PARAM_QUALITY]: 11 } }).length,
+  });
 }
 const core = bundles[0];
 const perPlugin = [];
-if (json || process.argv.includes('--plugins') || process.argv.includes('--compare')) {
+if (json || check || process.argv.includes('--plugins') || process.argv.includes('--compare')) {
   for (const p of plugins) {
     const s = await build(withPlugins([p]));
     perPlugin.push({
@@ -159,6 +160,15 @@ if (json || process.argv.includes('--plugins') || process.argv.includes('--compa
       gzip: s.gzip - core.gzip,
       brotli: s.brotli - core.brotli,
     });
+  }
+}
+if (check) {
+  // Compare uncompressed output so differences between Node's codecs don't fail CI.
+  const saved = JSON.parse(readFileSync(new URL('../website/src/data/sizes.json', import.meta.url), 'utf8'));
+  for (const [key, rows] of Object.entries({ bundles, perPlugin })) {
+    const raw = (entries) => entries.map(({ name, raw, export: id }) => [name, raw, id]);
+    if (JSON.stringify(raw(rows)) !== JSON.stringify(raw(saved[key])))
+      throw new Error(`Stale measurements in ${key}. Run npm --prefix website run sizes and review the changes.`);
   }
 }
 if (json) {

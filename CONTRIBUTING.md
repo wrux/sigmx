@@ -85,7 +85,7 @@ Document the plugin on its page under `website/src/content/docs/plugins/directiv
 
 ## Sizes
 
-Bundle size is recorded, not capped. After a change to `src`, run `npm run size`; it rebuilds the size table in `website/src/data/sizes.json`, and the release notes quote the brotli figures from there. A change that costs bytes is weighed against what it buys, correctness first.
+After a change to `src`, run `npm --prefix website run sizes` from the repository root to rebuild the standalone bundles and update `website/src/data/sizes.json`. Review the Brotli figures in the README and release notes. CI runs `npm run size -- --check` after building. It checks the recorded names and uncompressed lengths for every bundle and plugin. Compressed lengths can vary between Node versions. There is no size cap. A change that costs bytes is weighed against what it buys, correctness first.
 
 To judge a change before recording it, save a baseline first (`node scripts/size.mjs --json base.json`) and compare afterwards with `node scripts/size.mjs --compare base.json`. Brotli moves by twenty bytes or so with nothing but the order of the code, so read the raw and gzip columns alongside it. `npm run bench` times the reactive graph, the store, the compiler and (under happy-dom) mounting and morphing; `node scripts/bench.mjs --json base.json` and `--compare base.json` do the same before-and-after for speed, where differences under ten per cent are noise.
 
