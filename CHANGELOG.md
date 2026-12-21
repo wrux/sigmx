@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Patching inside a shadow root now restores keyboard focus when the browser moves an editor using `insertBefore`. Form controls named `getRootNode` or `contains` no longer interfere with this check.
+
 - Clicks inside a menu in an open shadow root no longer trigger its `__outside` listener or consume `__once`.
 
 - If a file read fails or is aborted, `data-bind` now clears the current selection's signal to `[]` and calls `onError` once. A zero-byte file still succeeds. Late failures from old selections are ignored.

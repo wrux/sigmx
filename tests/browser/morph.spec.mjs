@@ -679,3 +679,28 @@ for (const shadow of [false, true]) {
     expect(await page.locator('textarea').inputValue()).toBe('unXshed');
   });
 }
+
+for (const mode of ['open', 'closed']) {
+  test(`patching inside a shadow root (${mode}) keeps the draft and caret without moveBefore`, async ({ page }) => {
+    const state = await page.evaluate(async (mode) => {
+      const { morphInner } = await import('/dist/plugins/index.js');
+      Object.defineProperty(Element.prototype, 'moveBefore', { value: undefined });
+      const root = document.body.attachShadow({ mode });
+      root.innerHTML =
+        '<form><section><input id="draft"></section><input name="getRootNode"><input name="contains"></form>';
+      const field = root.querySelector('#draft');
+      field.value = 'draft text';
+      field.focus();
+      field.setSelectionRange(6, 10, 'backward');
+      const next = document.createElement('template');
+      next.innerHTML =
+        '<article><input id="draft" required></article><input name="getRootNode"><input name="contains">';
+      morphInner(root.firstChild, next.content);
+      window.field = field;
+      return [root.activeElement === field, field.required, field.selectionDirection];
+    }, mode);
+    expect(state).toEqual([true, true, 'backward']);
+    await page.keyboard.type('saved');
+    expect(await page.evaluate(() => window.field.value)).toBe('draft saved');
+  });
+}

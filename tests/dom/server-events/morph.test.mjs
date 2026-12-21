@@ -523,3 +523,13 @@ test('a checkbox becoming a radio notifies even when its value is unchanged', (t
   morph(field, el('<input type="radio" value="x" checked>'));
   assert.deepEqual(events, ['radio']);
 });
+
+test('restores focus relative to the root being patched inside a shadow tree', (t) => {
+  const root = mount(t, '<div></div>').attachShadow({ mode: 'open' });
+  root.innerHTML = '<main><section><input id="draft"></section></main>';
+  const field = root.querySelector('input');
+  field.focus();
+  morph(root.firstChild, el('<main><article><input id="draft"></article></main>'));
+  assert.ok(root.activeElement === field);
+  assert.ok(root.querySelector('article > input') === field);
+});

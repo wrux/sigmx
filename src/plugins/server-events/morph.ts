@@ -216,7 +216,8 @@ const entry =
     const islands = target.querySelector(marker) && next.querySelector(marker);
     const visible = (n: ParentNode) => idsIn(n).filter((e) => !islands || !e.parentElement?.closest(marker));
     const wanted = new Map(visible(next).map((e) => [id(e), e.tagName]));
-    const active = document.activeElement;
+    // A shadow host is outside the patch when the target lives inside its shadow root.
+    const active = (Node.prototype.getRootNode.call(target) as Document | ShadowRoot).activeElement;
     let focused = active;
     while (focused?.shadowRoot?.activeElement) focused = focused.shadowRoot.activeElement;
     const ctx: Ctx = {
@@ -239,7 +240,12 @@ const entry =
       el.scrollTop = y;
     });
     // A fallback move can drop focus. Respect any new focus chosen by a patch handler.
-    if (active && active !== document.body && document.activeElement === document.body && target.contains(active))
+    if (
+      active &&
+      active !== document.body &&
+      document.activeElement === document.body &&
+      Node.prototype.contains.call(target, active)
+    )
       (focused as HTMLElement).focus({ preventScroll: true });
   };
 
