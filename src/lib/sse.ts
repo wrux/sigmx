@@ -26,8 +26,9 @@ export const readEvents = async (
   body: ReadableStream<BufferSource>,
   onEvent: (e: ServerEvent) => void,
   state: StreamState = {},
+  signal?: AbortSignal,
 ): Promise<void> => {
-  const reader = body.pipeThrough(new TextDecoderStream()).getReader();
+  const reader = body.pipeThrough(new TextDecoderStream(), { signal }).getReader();
   let trailingCR = false;
   let buffer = '';
   for (;;) {
@@ -55,8 +56,8 @@ export const parseFields = (data: string): Record<string, string> => {
 };
 
 /** Hand a server event to the page: announced as `server-event`, then run by its handler. */
-export const route = (runtime: Runtime, el: Element, e: ServerEvent) => {
+export const route = (runtime: Runtime, el: Element, e: ServerEvent, signal?: AbortSignal) => {
   const data = parseFields(e.data);
   runtime.emit('server-event', { el, event: e.event, data });
-  runtime.handle(e.event, data);
+  if (!signal?.aborted) runtime.handle(e.event, data);
 };

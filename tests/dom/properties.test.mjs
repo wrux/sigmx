@@ -6,7 +6,7 @@ import { morph } from '../../dist/plugins/server-events/morph.js';
 import { all } from '../../dist/presets/all.js';
 import { check, fc } from '../properties.mjs';
 import { texts } from '../text-fixtures.mjs';
-import { jsonResponse, mockFetch } from './helpers.mjs';
+import { jsonResponse, mockFetch, native } from './helpers.mjs';
 
 test('keyed edits match a fresh tree, retain survivors and replay without writes', () =>
   check(
@@ -45,14 +45,29 @@ test('keyed edits match a fresh tree, retain survivors and replay without writes
 
 test('lifecycle model keeps one handler and rejects late responses after teardown', async (t) => {
   const pending = [];
-  mockFetch(t, (req) => new Promise((resolve) => pending.push({ req, resolve })));
+  const active = new Set();
+  const failures = [];
+  let rid;
+  const track = ({ detail }) => {
+    if (detail.type === 'started') {
+      rid = detail.rid;
+      active.add(rid);
+    } else if (detail.type === 'error') failures.push(detail.rid);
+    else if (!active.delete(detail.rid)) failures.push('unmatched finish');
+  };
+  document.addEventListener('sigmx-fetch', track);
+  t.after(() => document.removeEventListener('sigmx-fetch', track));
+  mockFetch(t, (req) => new Promise((resolve) => pending.push({ req, resolve, rid })));
   await check(
     fc.asyncProperty(
-      fc.array(fc.constantFrom('click', 'start', 'resolve', 'detach', 'attach', 'replace', 'write'), {
+      fc.array(fc.constantFrom('click', 'start', 'resolve', 'latest', 'fail', 'detach', 'attach', 'replace', 'write'), {
         minLength: 5,
         maxLength: 22,
       }),
       async (steps) => {
+        // Keep each shrink attempt independent after a failed assertion.
+        active.clear();
+        failures.length = 0;
         const errors = [];
         const instance = createSigmx({ plugins: all, autoStart: false, onError: (e) => errors.push(e.message) });
         const root = document.createElement('main');
@@ -72,6 +87,7 @@ test('lifecycle model keeps one handler and rejects late responses after teardow
         instance.apply(root);
         try {
           for (const step of steps) {
+            const expectedErrors = [];
             if (step === 'write') instance.$.count = ++count;
             if (step === 'click') {
               node.firstChild.click();
@@ -83,14 +99,17 @@ test('lifecycle model keeps one handler and rejects late responses after teardow
               assert.equal(pending.length, size + Number(attached));
               if (attached) current = pending.at(-1);
             }
-            if (step === 'resolve' && pending.length) {
-              const next = pending.shift();
+            if (['resolve', 'latest', 'fail'].includes(step) && pending.length) {
+              const next = step === 'latest' ? pending.pop() : pending.shift();
               const incoming = result + 1;
               if (next === current) {
                 current = undefined;
-                result = incoming;
+                if (step === 'fail') expectedErrors.push(next.rid);
+                else result = incoming;
               }
-              next.resolve(jsonResponse({ result: incoming }));
+              next.resolve(
+                step === 'fail' ? new native.Response(null, { status: 503 }) : jsonResponse({ result: incoming }),
+              );
             }
             if (step === 'detach' || step === 'replace') {
               node.remove();
@@ -103,6 +122,11 @@ test('lifecycle model keeps one handler and rejects late responses after teardow
               attached = true;
             }
             await settle();
+            assert.deepEqual(failures.splice(0), expectedErrors);
+            assert.deepEqual(
+              [...active],
+              pending.map((item) => item.rid),
+            );
             assert.deepEqual(errors, []);
             for (const item of pending) assert.equal(item.req.signal.aborted, item !== current);
             assert.equal(instance.$.count, count);
@@ -115,6 +139,8 @@ test('lifecycle model keeps one handler and rejects late responses after teardow
           const late = pending.splice(0);
           for (const item of late) item.resolve(jsonResponse({ result: -1 }));
           await settle();
+          assert.equal(active.size, 0);
+          assert.deepEqual(failures, []);
           assert.ok(late.every((item) => item.req.signal.aborted));
           assert.equal(instance.$.result, result);
           assert.deepEqual(errors, []);

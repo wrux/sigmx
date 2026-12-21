@@ -39,6 +39,8 @@ Turn same-origin links and forms into morphed navigations (htmx's hx-boost). Cli
 
 Left to the browser: links with `target` or `download`, clicks with a modifier key or a non-primary button, other origins, hash-only changes on the current page, and forms with a `target`.
 
+A new boosted navigation in the same sigmx instance cancels the previous one, even when the URL changes. Cancelled requests, invalid forms and HTTP errors leave the history stack alone. Back and Forward fetch the selected page without adding another entry.
+
 ## Typical page
 
 ```html
@@ -53,7 +55,7 @@ Because the morph keeps elements by id, `#player` keeps playing across navigatio
 
 ## Notes
 
-Needs `httpGet`, `httpPost` and `applyElements` registered (all three are in the `essentials` preset). The server should return a complete HTML document, exactly as for a normal request; the `Sigmx-Request: true` header tells it the request came from sigmx if it wants to skip work. Form submissions respect `novalidate` and the browser's validity checks before sending.
+Needs `httpGet`, `httpPost` and `applyElements` registered (all three are in the `essentials` preset). The server should return a complete HTML document, exactly as for a normal request; the `Sigmx-Request: true` header tells it the request came from sigmx if it wants to skip work. Form submissions respect `novalidate` on the form and `formnovalidate` and `formenctype` on the submit button.
 
 ## Register
 

@@ -27,9 +27,9 @@
     },
     {
       "name": "essentials preset (state, rendering, forms, requests, morph)",
-      "raw": 22811,
-      "gzip": 10114,
-      "brotli": 9295
+      "raw": 23207,
+      "gzip": 10261,
+      "brotli": 9475
     },
     {
       "name": "minimal + CSP compiler",
@@ -39,33 +39,33 @@
     },
     {
       "name": "minimal + fetch + server handlers (morph)",
-      "raw": 20313,
-      "gzip": 9149,
-      "brotli": 8418
+      "raw": 20709,
+      "gzip": 9299,
+      "brotli": 8549
     },
     {
       "name": "everything (compact standalone, 40 plugins)",
-      "raw": 29550,
-      "gzip": 12701,
-      "brotli": 11662
+      "raw": 29960,
+      "gzip": 12858,
+      "brotli": 11834
     },
     {
       "name": "everything (standalone build)",
-      "raw": 31128,
-      "gzip": 13361,
-      "brotli": 12238
+      "raw": 31538,
+      "gzip": 13517,
+      "brotli": 12386
     },
     {
       "name": "compact standalone, shipped (40 plugins) (esbuild + terser)",
-      "raw": 29038,
-      "gzip": 12024,
-      "brotli": 10995
+      "raw": 29450,
+      "gzip": 12163,
+      "brotli": 11117
     },
     {
       "name": "full standalone, shipped (50 plugins) (esbuild + terser)",
-      "raw": 30549,
-      "gzip": 12637,
-      "brotli": 11561
+      "raw": 30961,
+      "gzip": 12783,
+      "brotli": 11687
     }
   ],
   "perPlugin": [
@@ -296,37 +296,37 @@
     {
       "export": "httpGet",
       "name": "@get",
-      "raw": 3354,
-      "gzip": 1571,
-      "brotli": 1420
+      "raw": 3750,
+      "gzip": 1724,
+      "brotli": 1598
     },
     {
       "export": "httpPost",
       "name": "@post",
-      "raw": 3359,
-      "gzip": 1574,
-      "brotli": 1419
+      "raw": 3755,
+      "gzip": 1724,
+      "brotli": 1589
     },
     {
       "export": "httpPut",
       "name": "@put",
-      "raw": 3358,
-      "gzip": 1574,
-      "brotli": 1417
+      "raw": 3754,
+      "gzip": 1724,
+      "brotli": 1565
     },
     {
       "export": "httpPatch",
       "name": "@patch",
-      "raw": 3360,
-      "gzip": 1573,
-      "brotli": 1423
+      "raw": 3756,
+      "gzip": 1723,
+      "brotli": 1567
     },
     {
       "export": "httpDelete",
       "name": "@delete",
-      "raw": 3361,
-      "gzip": 1574,
-      "brotli": 1421
+      "raw": 3757,
+      "gzip": 1724,
+      "brotli": 1620
     },
     {
       "export": "applyElements",
@@ -345,9 +345,9 @@
     {
       "export": "boost",
       "name": "boost",
-      "raw": 1191,
-      "gzip": 602,
-      "brotli": 572
+      "raw": 1205,
+      "gzip": 615,
+      "brotli": 586
     },
     {
       "export": "cloak",
@@ -415,9 +415,9 @@
     {
       "export": "websocket",
       "name": "@ws",
-      "raw": 928,
-      "gzip": 410,
-      "brotli": 386
+      "raw": 942,
+      "gzip": 424,
+      "brotli": 402
     }
   ]
 }

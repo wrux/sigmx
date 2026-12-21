@@ -96,3 +96,92 @@ test('a document refresh removes obsolete metadata and updates only the changed 
   });
   expect(state).toEqual([true, ['shared', 'same'], ['description', 'new']]);
 });
+
+for (const next of ['click', 'back']) {
+  test(`a later ${next} wins when a boosted page is slow`, async ({ page }) => {
+    const state = await page.evaluate(async (next) => {
+      const { createSigmx } = await import('/dist/kernel/index.js');
+      const { all } = await import('/dist/presets/all.js');
+      const errors = [];
+      const app = createSigmx({ autoStart: false, plugins: all, onError: (e) => errors.push(e.message) });
+      history.replaceState(null, '', '/earlier');
+      history.pushState(null, '', '/start');
+      const before = history.length;
+      document.body.innerHTML =
+        '<main data-boost><a href="/slow">Slow</a><a href="/fast">Fast</a><output id="result">Start</output></main>';
+      app.apply(document.body);
+      const reads = [];
+      let release;
+      const slow = new Promise((resolve) => {
+        release = resolve;
+      });
+      const reply = (label) =>
+        new Response(`<output id="result">${label}</output>`, { headers: { 'Content-Type': 'text/html' } });
+      window.fetch = async (url) => {
+        const path = new URL(url).pathname;
+        reads.push(path);
+        return path === '/slow' ? slow : reply(path);
+      };
+      let finished = 0;
+      const done = new Promise((resolve) =>
+        document.addEventListener('sigmx-fetch', ({ detail }) => {
+          if (detail.type === 'finished') {
+            if (++finished === 1) release(reply('stale'));
+            else resolve();
+          }
+        }),
+      );
+      const [a, b] = document.links;
+      a.click();
+      if (next === 'back') history.back();
+      else b.click();
+      await done;
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      const result = [
+        reads,
+        location.pathname,
+        document.querySelector('output').textContent,
+        history.length - before,
+        errors,
+      ];
+      app.destroy();
+      return result;
+    }, next);
+    const target = next === 'back' ? '/earlier' : '/fast';
+    expect(state).toEqual([['/slow', target], target, target, Number(next === 'click'), []]);
+  });
+}
+
+test('a boosted draft honours submitter overrides and fields named after form properties', async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const { createSigmx } = await import('/dist/kernel/index.js');
+    const { all } = await import('/dist/presets/all.js');
+    const errors = [];
+    const app = createSigmx({ autoStart: false, plugins: all, onError: (e) => errors.push(e.message) });
+    document.body.innerHTML = `<form data-boost method="post" action="/save">
+      <input name="title" required><input name="reportValidity" value="kept"><input name="enctype" value="field">
+      <button type="submit" name="step" value="draft" formaction="/draft" formnovalidate formenctype="multipart/form-data">Draft</button>
+      <button name="step" value="publish">Publish</button></form>`;
+    app.apply(document.body);
+    const sent = [];
+    window.fetch = async (url, { body }) => {
+      sent.push([new URL(url).pathname, body instanceof FormData, body.get('step'), body.get('reportValidity')]);
+      return new Response(null, { status: 204 });
+    };
+    const [draft, publish] = document.querySelectorAll('button');
+    draft.click();
+    await new Promise((r) => setTimeout(r, 0));
+    document.querySelector('input').value = '東京';
+    publish.click();
+    await new Promise((r) => setTimeout(r, 0));
+    app.destroy();
+    return [sent, errors];
+  });
+  expect(result).toEqual([
+    [
+      ['/draft', true, 'draft', 'kept'],
+      ['/save', false, 'publish', 'kept'],
+    ],
+    [],
+  ]);
+});

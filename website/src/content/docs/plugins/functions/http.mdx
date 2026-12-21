@@ -7,7 +7,7 @@ sidebar: {"order": 1}
 import Live from '../../../../components/Live.astro'
 import Cost from '../../../../components/Cost.astro'
 
-Send a request carrying your signals and apply the response. Each function returns a promise that resolves when the response has been fully applied, so `.then(…)` runs after the page changed. It resolves with `{ url, status, redirected }` describing the final response (or `undefined` when an invalid form stopped the request); the `finished` fetch event carries the same fields.
+Send a request carrying your signals and apply the response. Each function returns a promise that resolves when the response has been fully applied, so `.then(…)` runs after the page changed. It resolves with `{ url, status, redirected }` describing the final response (or `undefined` when validation stops the request or it is cancelled); the `finished` fetch event carries the same fields.
 
 ## Syntax
 
@@ -114,7 +114,7 @@ The usual way to keep a signal off the wire is to name it with a leading `_` (`_
 
 ## Replacing and overlapping requests
 
-A second request to the same URL cancels the first by default. `abort: 'none'` lets both run.
+Within one sigmx instance, a second request with the same method and URL cancels the first by default. Separate instances can fetch the same endpoint independently. `abort: 'none'` lets both run.
 
 <Live title="abort: 'replace' vs 'none'" html={`
 <div data-signals="{ log: [] }" data-on:sigmx-fetch="$log = [...$log.slice(-5), evt.detail.type + (evt.detail.status ? ' ' + evt.detail.status : '')]">

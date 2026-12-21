@@ -36,7 +36,7 @@ Everything beyond the **4.4 KB** core is a plugin, and the build reads your mark
 
 ## Why sigmx
 
-- **Tiny.** Just 10.7 KB Brotli for the default standalone build with 40 plugins; auto mode can shrink your bundle further by including only the plugins your markup uses. The full 50-plugin build is 11.3 KB. Zero runtime dependencies.
+- **Tiny.** Just 10.9 KB Brotli for the default standalone build with 40 plugins; auto mode can shrink your bundle further by including only the plugins your markup uses. The full 50-plugin build is 11.4 KB. Zero runtime dependencies.
 - **Server-driven.** Return HTML from any endpoint and it is morphed in by id. Return JSON to merge signals, or an event stream to push many patches over one request, with `Last-Event-ID` reconnects.
 - **Reactive where it matters.** Signals declared in markup; `bind`, `show`, `class`, computed values and effects. No component model, no virtual DOM.
 - **The build decides what ships.** Auto mode scans your source and bundles only the plugins it finds. Precompilation turns every expression into a function at build time, so the browser never calls `new Function` and a strict CSP needs no exceptions.
@@ -161,9 +161,9 @@ Brotli, measured from the real source by `npm run size` and `npm run compare`:
 | --- | ---: |
 | **sigmx** core | **4.4 KB** |
 | **sigmx** core, precompiled expressions | **3.7 KB** |
-| **sigmx** essentials (state, rendering, forms, requests, morph) | **9.1 KB** |
-| **sigmx** compact standalone, 40 plugins | **10.7 KB** |
-| **sigmx** everything, 50 plugins | **11.3 KB** |
+| **sigmx** essentials (state, rendering, forms, requests, morph) | **9.3 KB** |
+| **sigmx** compact standalone, 40 plugins | **10.9 KB** |
+| **sigmx** everything, 50 plugins | **11.4 KB** |
 | Datastar 1.0.3 | 11.8 KB |
 | htmx 4.0.2 | 11.8 KB |
 | Alpine.js 3.17.6 | 17.6 KB |

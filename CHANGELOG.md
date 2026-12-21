@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Boosted navigation ignores stale responses and skips history entries for cancelled, invalid or failed requests. Separate sigmx instances can fetch the same URL independently.
+- Cancelled streams release readers, failed attempts release response bodies, and 304 responses finish without a retry. Form requests respect submitter validation and encoding overrides.
+
 - Keyboard access now follows opening and closing panels immediately. Stale fade callbacks can no longer hide a reopened panel. Scrolling honours reduced motion.
 - Attribute maps now remove stale keys, including ARIA states. Removing a style map restores inline values. Unchanged class and style maps skip redundant DOM writes.
 

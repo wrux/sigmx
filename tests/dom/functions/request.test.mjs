@@ -439,3 +439,177 @@ test('teardown clears a long retry timeout before it fires', async (t) => {
   assert.ok(cancel.mock.calls.some((c) => c.arguments[0] === timer));
   assert.equal(calls.length, 1);
 });
+
+test('separate runtimes may load the same endpoint independently', async (t) => {
+  const pending = [];
+  const requests = mockFetch(t, () => new Promise((resolve) => pending.push(resolve)));
+  const a = app(t),
+    b = app(t);
+  for (const instance of [a, b]) (await instance.render(`<button data-on:click="@get('/shared')"></button>`)).click();
+  const overlap = requests.every((r) => !r.signal.aborted);
+  pending[1](jsonResponse({ result: 2 }));
+  pending[0](jsonResponse({ result: 1 }));
+  await tick();
+  assert.deepEqual([overlap, a.$.result, b.$.result], [true, 1, 2]);
+});
+
+test('teardown during a status error cannot start a new retry timer', async (t) => {
+  const { render, sigmx } = app(t);
+  const events = lastEvent(t, 'sigmx-fetch');
+  mockFetch(t, () => new native.Response('unavailable', { status: 503 }));
+  const button = await render(
+    `<button data-on:click="@get('/down',{retry:{onStatusError:true,interval:60000}})"></button>`,
+  );
+  const stop = ({ detail }) => {
+    if (detail.type === 'error') sigmx.destroy();
+  };
+  document.addEventListener('sigmx-fetch', stop);
+  t.after(() => document.removeEventListener('sigmx-fetch', stop));
+  const schedule = t.mock.method(globalThis, 'setTimeout');
+  await click(button);
+  const timers = schedule.mock.calls.filter((c) => c.arguments[1] === 60000);
+  for (const timer of timers) clearTimeout(timer.result);
+  assert.equal(timers.length, 0);
+  assert.deepEqual(
+    events.map((e) => e.type),
+    ['started', 'error', 'finished'],
+  );
+});
+
+test('a late error response after replacement emits no stale error', async (t) => {
+  const pending = [];
+  mockFetch(t, () => new Promise((resolve) => pending.push(resolve)));
+  const events = lastEvent(t, 'sigmx-fetch');
+  const { render } = app(t);
+  const button = await render(`<button data-on:click="@get('/late')"></button>`);
+  button.click();
+  button.click();
+  pending[0](new native.Response('ignored', { status: 500 }));
+  pending[1](jsonResponse({ ok: true }));
+  await tick();
+  assert.deepEqual(
+    events.map((e) => e.type),
+    ['started', 'started', 'finished', 'finished'],
+  );
+});
+
+test('removing the caller cancels an idle event stream even when fetch ignores abort', async (t) => {
+  let cancelled = 0;
+  const body = new native.ReadableStream({
+    cancel() {
+      cancelled++;
+    },
+  });
+  mockFetch(t, () => new native.Response(body, { headers: { 'content-type': 'text/event-stream' } }));
+  const events = lastEvent(t, 'sigmx-fetch');
+  const { render, $, errors } = app(t);
+  const root = await render(`<div data-indicator:busy><button data-on:click="@get('/idle')"></button></div>`);
+  await click(root.firstChild);
+  assert.equal($.busy, true);
+  root.firstChild.remove();
+  await tick();
+  await tick();
+  assert.deepEqual([cancelled, $.busy, events.map((e) => e.type), errors], [1, false, ['started', 'finished'], []]);
+});
+
+test('a server-event listener can replace the request before its stale patch is applied', async (t) => {
+  const { render, $, errors } = app(t);
+  const pending = [];
+  const calls = mockFetch(t, (_, i) =>
+    i === 1
+      ? sseResponse(event('sigmx-patch-signals', ['signals {"obsolete":true}']))
+      : new Promise((r) => pending.push(r)),
+  );
+  const button = await render(`<button data-on:click="@get('/event')"></button>`);
+  const replace = () => button.click();
+  document.addEventListener('sigmx-server-event', replace, { once: true });
+  t.after(() => document.removeEventListener('sigmx-server-event', replace));
+  await click(button);
+  assert.equal(calls.length, 2);
+  pending[0](jsonResponse({ latest: true }));
+  await tick();
+  assert.equal($.obsolete, undefined);
+  assert.equal($.latest, true);
+  assert.deepEqual(errors, []);
+});
+
+test('failed attempts release unread response bodies before retrying', async (t) => {
+  let released = 0;
+  const before = [];
+  const { render, $, errors } = app(t);
+  mockFetch(t, (_, i) => {
+    before.push(released);
+    return i === 3
+      ? jsonResponse({ done: true })
+      : new native.Response(
+          new native.ReadableStream({
+            cancel() {
+              released++;
+            },
+          }),
+          { status: 503 },
+        );
+  });
+  const button = await render(
+    `<button data-on:click="@get('/retry',{retry:{onStatusError:true,interval:1}})"></button>`,
+  );
+  button.click();
+  await until(() => $.done);
+  assert.deepEqual(before, [0, 1, 2]);
+  assert.deepEqual(errors, []);
+});
+
+test('an absent or already errored body does not mask a status error', async (t) => {
+  const body = new native.ReadableStream({
+    start(c) {
+      c.error(new Error('disconnected'));
+    },
+  });
+  const calls = mockFetch(t, (_, i) => new native.Response(i === 1 ? body : null, { status: 503 }));
+  const { render, errors } = app(t);
+  const events = lastEvent(t, 'sigmx-fetch');
+  const button = await render(`<button data-on:click="@get('/offline')"></button>`);
+  await click(button);
+  await click(button);
+  assert.equal(calls.length, 2);
+  assert.deepEqual(
+    events.filter((e) => e.type === 'error').map((e) => e.status),
+    [503, 503],
+  );
+  assert.deepEqual(errors, []);
+});
+
+test('304 finishes without retrying or reporting an error', async (t) => {
+  const calls = mockFetch(t, () => new native.Response(null, { status: 304 }));
+  const events = lastEvent(t, 'sigmx-fetch');
+  const { render, errors } = app(t);
+  const button = await render(
+    `<button data-on:click="@get('/cached',{retry:{onStatusError:true, attempts:1,interval:1}})"></button>`,
+  );
+  button.click();
+  await until(() => events.some((e) => e.type === 'finished'));
+  assert.equal(calls.length, 1);
+  assert.deepEqual(
+    events.map((e) => e.type),
+    ['started', 'finished'],
+  );
+  assert.equal(events[1].status, 304);
+  assert.deepEqual(errors, []);
+});
+
+test('formnovalidate lets an incomplete draft submit with the button encoding', async (t) => {
+  const { render, errors } = app(t);
+  const bodies = [];
+  t.mock.method(globalThis, 'fetch', async (_, init) => {
+    bodies.push(init.body);
+    return new native.Response(null, { status: 204 });
+  });
+  const form = await render(
+    `<form data-on:submit="@post('/draft',{contentType:'form'})"><input required name="title"><button formnovalidate formenctype="multipart/form-data">Draft</button></form>`,
+  );
+  form.dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true, submitter: form.lastChild }));
+  await tick();
+  assert.deepEqual(errors, []);
+  assert.ok(bodies[0] instanceof FormData);
+  assert.equal(bodies[0].get('title'), '');
+});

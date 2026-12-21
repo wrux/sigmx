@@ -20,9 +20,9 @@ export const boost = dir('boost', 10, (ctx) => {
     Promise.resolve(
       runtime.call(method, { ...ctx, el: form ?? el, evt }, [url.href, { contentType: form && 'form' }]),
     ).then((r) => {
-      if (!evt) return;
+      if (!evt || !r || r.status >= 400) return;
       // The address becomes the final URL: redirects are followed, GET forms carry their fields.
-      const next = new URL(r && (r.redirected || (form && method === 'get')) ? r.url : url.href);
+      const next = new URL(r.redirected || (form && method === 'get') ? r.url : url.href);
       current = path(next);
       history.pushState(null, '', next.href);
       // Fragments are percent-encoded IDs, including Unicode and CSS punctuation.

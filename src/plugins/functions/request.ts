@@ -19,21 +19,23 @@ export type RequestOptions = {
   retry?: { attempts?: number; interval?: number; factor?: number; max?: number; onStatusError?: boolean };
 };
 
-/** What a request resolves with: the last response that was applied (undefined when nothing was sent). */
+/** What a request resolves with: the last response that was applied (undefined when cancelled or validation stopped it). */
 export type RequestResult = { url: string; status: number; redirected: boolean } | undefined;
 
-const inflight = new Map<string, AbortController>();
+type RequestCtx = ActionCtx & { plugin?: string };
+const requests = new WeakMap<ActionCtx['runtime'], Map<string, AbortController>>();
 let seq = 0;
 
 /** One verb: `name` is the lower-case method; post, put and patch carry a body. */
 const make = (name: string) =>
-  act(name, async (ctx: ActionCtx, url: string, o: RequestOptions = {}): Promise<RequestResult> => {
+  act(name, async (ctx: RequestCtx, url: string, o: RequestOptions = {}): Promise<RequestResult> => {
     const { el, evt, store, runtime, error } = ctx;
     if (!url) throw error('11'); // the request needs a URL
     const method = name.toUpperCase();
     const u = new URL(url, location.href);
     const query = u.searchParams;
-    const key = method + u.href; // resolved, before any signals are appended
+    // Navigations replace each other even across URLs. Ordinary requests only compete within a runtime.
+    const key = ctx.plugin === 'boost' ? '' : method + u.href;
     const hasBody = name[0] === 'p'; // post, put and patch carry a body; get and delete carry a query
     const headers = new Headers({ Accept: 'text/event-stream, text/html, application/json', 'Sigmx-Request': 'true' });
     let body: BodyInit | undefined;
@@ -46,26 +48,37 @@ const make = (name: string) =>
     } else {
       const form = (o.selector ? document.querySelector(o.selector) : el.closest('form')) as HTMLFormElement | null;
       if (!form) throw error('12', { selector: o.selector }); // no form found
-      // reportValidity fires `invalid` once and shows the messages; checking first would fire it twice.
-      if (!form.noValidate && !form.reportValidity()) return;
       // Only a real submit button may be the submitter; FormData throws for anything else.
       const submitter =
         (evt as SubmitEvent | undefined)?.submitter ??
         (el instanceof HTMLButtonElement && el.form === form && el.type === 'submit' ? el : null);
+      // A named control can shadow form.reportValidity, form.noValidate or form.enctype.
+      if (
+        !form.hasAttribute('novalidate') &&
+        !submitter?.hasAttribute('formnovalidate') &&
+        !HTMLFormElement.prototype.reportValidity.call(form)
+      )
+        return;
       const fd = new FormData(form, submitter);
-      const params = new URLSearchParams(fd as unknown as Record<string, string>);
-      if (!hasBody) for (const [k, v] of params) query.append(k, v);
-      else if (form.enctype === 'multipart/form-data') body = fd;
-      else body = params; // fetch labels it application/x-www-form-urlencoded
+      const encoding = submitter?.getAttribute('formenctype') ?? form.getAttribute('enctype');
+      if (hasBody && encoding?.toLowerCase() === 'multipart/form-data') body = fd;
+      else {
+        const params = new URLSearchParams(fd as unknown as Record<string, string>);
+        if (hasBody) body = params;
+        else for (const [k, v] of params) query.append(k, v);
+      }
     }
     // The caller's headers go on last, so they replace a default whatever case they are written in.
     for (const [k, v] of new Headers(o.headers)) headers.set(k, v);
 
     const ac = new AbortController();
     const signal = ac.signal;
+    const inflight = requests.get(runtime) ?? new Map<string, AbortController>();
+    requests.set(runtime, inflight);
     if (o.abort !== 'none') {
-      inflight.get(key)?.abort();
+      const previous = inflight.get(key);
       inflight.set(key, ac);
+      previous?.abort();
     }
     const forget = ctx.cleanup(() => ac.abort());
     const rid = ++seq;
@@ -83,11 +96,14 @@ const make = (name: string) =>
       while (!signal.aborted) {
         try {
           const res = await fetch(u.href, { method, headers, body, signal });
+          if (!res.ok || signal.aborted) void res.body?.cancel().catch(() => {});
+          if (signal.aborted) break;
           last = { url: res.url, status: res.status, redirected: res.redirected };
+          if (res.status === 304) break;
           const ct = (res.headers.get('content-type') || '').toLowerCase();
           if (!res.ok) {
             emit('error', { status: res.status });
-            if (!retry.onStatusError) break;
+            if (!retry.onStatusError || signal.aborted) break;
           } else if (!res.body) break;
           else if (ct.includes('text/event-stream')) {
             attempt = 0;
@@ -97,12 +113,13 @@ const make = (name: string) =>
               (e) => {
                 if (signal.aborted) return; // a previous event in this chunk replaced the request
                 applying = 1;
-                route(runtime, el, e);
+                route(runtime, el, e, signal);
                 applying = 0;
               },
               stream,
+              signal,
             );
-            if (!o.reconnect) break;
+            if (!o.reconnect || signal.aborted) break;
           } else {
             const text = await res.text();
             if (signal.aborted) break;
@@ -146,6 +163,7 @@ const make = (name: string) =>
       emit('error', { message: e?.message }); // the reason travels on the event, not in the error
       throw error('10'); // the request failed
     } finally {
+      if (signal.aborted) last = undefined;
       ac.abort(); // releases a still-open body and any pending backoff
       forget();
       emit('finished', last);

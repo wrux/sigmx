@@ -101,3 +101,41 @@ test('boost resolves Unicode fragments as literal IDs and tolerates malformed es
   }
   assert.equal(calls, 1);
 });
+
+test('only the newest boosted navigation can update the page and history', async (t) => {
+  restoreUrl(t);
+  const pending = [];
+  const requests = mockFetch(t, () => new Promise((resolve) => pending.push(resolve)));
+  const { render, stage, $, errors } = app(t);
+  const root = await render('<div data-boost><a href="/slow">Slow</a><a href="/fast">Fast</a></div>');
+  decisions(stage, 'click');
+  const push = t.mock.method(history, 'pushState');
+  root.firstChild.click();
+  root.lastChild.click();
+  const page = (id) => new native.Response(JSON.stringify({ id }), { headers: { 'content-type': 'application/json' } });
+  pending[1](page(2));
+  await tick();
+  pending[0](page(1));
+  await tick();
+  assert.deepEqual([$.id, location.pathname, push.mock.callCount()], [2, '/fast', 1]);
+  assert.ok(requests[0].signal.aborted);
+  assert.deepEqual(errors, []);
+});
+
+test('failed requests and invalid boosted forms do not commit history', async (t) => {
+  restoreUrl(t);
+  const calls = mockFetch(t, () => new native.Response('failed', { status: 503 }));
+  const { render, stage } = app(t);
+  const root = await render(
+    '<div data-boost><form action="/invalid"><input required></form><a href="/offline">Go</a></div>',
+  );
+  decisions(stage, 'click');
+  decisions(stage, 'submit');
+  const push = t.mock.method(history, 'pushState');
+  root.firstChild.dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true }));
+  await tick();
+  root.lastChild.click();
+  await tick();
+  assert.equal(calls.length, 1);
+  assert.equal(push.mock.callCount(), 0);
+});
