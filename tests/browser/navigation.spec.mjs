@@ -435,3 +435,51 @@ test('an explicit form selector uses only the selected form’s fields, validati
   });
   expect(result).toEqual({ sent: [new URLSearchParams({ name: 'اليوم' }).toString()], invalid: 1, errors: [] });
 });
+
+test('form field names do not break directive discovery, updates or disposal', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const result = await page.evaluate(async () => {
+    const { createSigmx } = await import('/dist/kernel/index.js');
+    const { all } = await import('/dist/presets/all.js');
+    const failures = [];
+    for (const name of [
+      'closest',
+      'getAttributeNames',
+      'getAttribute',
+      'querySelectorAll',
+      'contains',
+      'addEventListener',
+      'removeEventListener',
+    ]) {
+      const form = document.createElement('form');
+      form.innerHTML = `<input name="${name}" data-bind:draft value="東京"><output data-text="$draft"></output>`;
+      form.setAttribute('data-on:submit', '$count++');
+      document.body.append(form);
+      const app = createSigmx({ autoStart: false, plugins: all, onError: (e) => failures.push([name, e.message]) });
+      app.$.count = 0;
+      const submit = () => form.dispatchEvent(new SubmitEvent('submit', { cancelable: true }));
+      const output = form.lastChild;
+      try {
+        app.apply(form);
+        submit();
+        form.setAttribute('data-on:submit', '$count += 2');
+        output.remove();
+        await Promise.resolve();
+        submit();
+        app.$.draft = 'changed';
+        app.destroy();
+        submit();
+        if (app.$.count !== 3 || output.textContent !== '東京') failures.push([name, app.$.count, output.textContent]);
+      } catch (e) {
+        failures.push([name, e.message]);
+      } finally {
+        app.destroy();
+        form.remove();
+      }
+    }
+    return failures;
+  });
+  expect(result).toEqual([]);
+  expect(errors).toEqual([]);
+});

@@ -653,3 +653,21 @@ for (const transition of ['stay open', 'open', 'close']) {
     if (browserName === 'chromium') expectAnnouncement(await accessibleNodes(page), 'status', 'polite', message);
   });
 }
+
+for (const transfer of [false, true]) {
+  test(`a pointer-opened dialog ${transfer ? 'respects an explicit focus transfer' : 'restores its opener'} on close`, async ({
+    page,
+  }) => {
+    const opener = page.getByRole('button', { name: 'Details' });
+    await opener.click();
+    await expect(page.locator('dialog')).toBeVisible();
+    await page.evaluate(async (transfer) => {
+      const dialog = document.querySelector('dialog');
+      const closed = new Promise((resolve) => dialog.addEventListener('close', () => resolve(), { once: true }));
+      dialog.close();
+      if (transfer) document.querySelector('[aria-controls="panel"]').focus();
+      await closed;
+    }, transfer);
+    await expect(transfer ? page.getByRole('button', { name: 'Menu' }) : opener).toBeFocused();
+  });
+}

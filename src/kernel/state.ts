@@ -296,7 +296,7 @@ export const createStore = (): Store => {
         {},
         {
           // JSON.stringify($) walks ownKeys and get below, so a namespace needs no toJSON of its own.
-          get: (_, k) => (str(k) ? get(join(p, k)) : undefined),
+          get: (_, k) => (str(k) ? get(join(p, k)) : k === Symbol.toPrimitive ? Object.prototype.toString : undefined),
           set: (_, k, v) => {
             if (str(k)) set(join(p, k), v);
             return true;

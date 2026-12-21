@@ -695,3 +695,17 @@ test('growing a sparse list preserves membership for previously saved rows', () 
   row.n++;
   assert.equal(scans, 0);
 });
+
+test('string conversion of a namespace does not reserve or invoke signal keys', () => {
+  const store = createStore();
+  store.$.record = { title: '東京' };
+  const record = store.$.record;
+  assert.equal(String(record), '[object Object]');
+  assert.equal(record.toString, undefined);
+  record.toString = 'data';
+  record.valueOf = 'more';
+  assert.equal(`value=${record}`, 'value=[object Object]');
+  assert.equal(record.toString, 'data');
+  assert.equal(record.valueOf, 'more');
+  assert.deepEqual(JSON.parse(JSON.stringify(record)), { title: '東京', toString: 'data', valueOf: 'more' });
+});

@@ -3,421 +3,421 @@
   "bundles": [
     {
       "name": "core only",
-      "raw": 11958,
-      "gzip": 5556,
-      "brotli": 5165
+      "raw": 12167,
+      "gzip": 5636,
+      "brotli": 5238
     },
     {
       "name": "core, precompiled expressions (no runtime compiler)",
-      "raw": 10492,
-      "gzip": 4791,
-      "brotli": 4404
+      "raw": 10701,
+      "gzip": 4880,
+      "brotli": 4486
     },
     {
       "name": "core + text",
-      "raw": 12500,
-      "gzip": 5815,
-      "brotli": 5408
+      "raw": 12709,
+      "gzip": 5898,
+      "brotli": 5457
     },
     {
       "name": "minimal preset (signals, text, show, on)",
-      "raw": 13878,
-      "gzip": 6434,
-      "brotli": 5944
+      "raw": 14088,
+      "gzip": 6503,
+      "brotli": 6026
     },
     {
       "name": "essentials preset (state, rendering, forms, requests, morph)",
-      "raw": 26814,
-      "gzip": 11776,
-      "brotli": 10869
+      "raw": 27026,
+      "gzip": 11857,
+      "brotli": 10895
     },
     {
       "name": "minimal + CSP compiler",
-      "raw": 14245,
-      "gzip": 6594,
-      "brotli": 6116
+      "raw": 14455,
+      "gzip": 6665,
+      "brotli": 6150
     },
     {
       "name": "minimal + fetch + server handlers (morph)",
-      "raw": 23329,
-      "gzip": 10411,
-      "brotli": 9573
+      "raw": 23537,
+      "gzip": 10497,
+      "brotli": 9625
     },
     {
       "name": "everything (compact standalone, 40 plugins)",
-      "raw": 33759,
-      "gzip": 14424,
-      "brotli": 13263
+      "raw": 33972,
+      "gzip": 14504,
+      "brotli": 13364
     },
     {
       "name": "everything (standalone build)",
-      "raw": 35456,
-      "gzip": 15125,
-      "brotli": 13880
+      "raw": 35669,
+      "gzip": 15214,
+      "brotli": 13942
     },
     {
       "name": "compact standalone, shipped (40 plugins) (esbuild + terser)",
-      "raw": 33214,
-      "gzip": 13616,
-      "brotli": 12503
+      "raw": 33418,
+      "gzip": 13697,
+      "brotli": 12566
     },
     {
       "name": "full standalone, shipped (50 plugins) (esbuild + terser)",
-      "raw": 34859,
-      "gzip": 14297,
-      "brotli": 13086
+      "raw": 35067,
+      "gzip": 14369,
+      "brotli": 13155
     }
   ],
   "perPlugin": [
     {
       "export": "signals",
       "name": "signals",
-      "raw": 310,
-      "gzip": 155,
-      "brotli": 109
+      "raw": 311,
+      "gzip": 160,
+      "brotli": 152
     },
     {
       "export": "computed",
       "name": "computed",
       "raw": 308,
-      "gzip": 152,
-      "brotli": 142
+      "gzip": 156,
+      "brotli": 122
     },
     {
       "export": "effect",
       "name": "effect",
       "raw": 225,
-      "gzip": 113,
-      "brotli": 111
+      "gzip": 118,
+      "brotli": 101
     },
     {
       "export": "ref",
       "name": "ref",
       "raw": 327,
-      "gzip": 160,
-      "brotli": 142
+      "gzip": 169,
+      "brotli": 143
     },
     {
       "export": "text",
       "name": "text",
       "raw": 542,
-      "gzip": 259,
-      "brotli": 243
+      "gzip": 262,
+      "brotli": 219
     },
     {
       "export": "show",
       "name": "show",
       "raw": 629,
-      "gzip": 289,
-      "brotli": 255
+      "gzip": 293,
+      "brotli": 261
     },
     {
       "export": "className",
       "name": "class",
       "raw": 800,
       "gzip": 371,
-      "brotli": 331
+      "brotli": 339
     },
     {
       "export": "style",
       "name": "style",
       "raw": 885,
-      "gzip": 394,
-      "brotli": 353
+      "gzip": 399,
+      "brotli": 316
     },
     {
       "export": "attr",
       "name": "attr",
       "raw": 875,
-      "gzip": 376,
-      "brotli": 334
+      "gzip": 385,
+      "brotli": 333
     },
     {
       "export": "bind",
       "name": "bind",
-      "raw": 2656,
+      "raw": 2655,
       "gzip": 1167,
-      "brotli": 1071
+      "brotli": 1054
     },
     {
       "export": "init",
       "name": "init",
       "raw": 886,
-      "gzip": 402,
-      "brotli": 379
+      "gzip": 409,
+      "brotli": 348
     },
     {
       "export": "on",
       "name": "on",
       "raw": 1240,
-      "gzip": 582,
-      "brotli": 507
+      "gzip": 580,
+      "brotli": 500
     },
     {
       "export": "onInterval",
       "name": "on-interval",
       "raw": 474,
-      "gzip": 245,
-      "brotli": 207
+      "gzip": 246,
+      "brotli": 205
     },
     {
       "export": "onIntersect",
       "name": "on-intersect",
       "raw": 1145,
-      "gzip": 519,
-      "brotli": 438
+      "gzip": 523,
+      "brotli": 456
     },
     {
       "export": "onSignalPatch",
       "name": "on-signal-patch",
       "raw": 1147,
-      "gzip": 508,
-      "brotli": 435
+      "gzip": 514,
+      "brotli": 466
     },
     {
       "export": "jsonSignals",
       "name": "json-signals",
       "raw": 327,
-      "gzip": 163,
-      "brotli": 159
+      "gzip": 171,
+      "brotli": 153
     },
     {
       "export": "indicator",
       "name": "indicator",
       "raw": 480,
-      "gzip": 226,
-      "brotli": 168
+      "gzip": 232,
+      "brotli": 195
     },
     {
       "export": "onResize",
       "name": "on-resize",
       "raw": 969,
-      "gzip": 431,
-      "brotli": 405
+      "gzip": 438,
+      "brotli": 395
     },
     {
       "export": "onRaf",
       "name": "on-raf",
       "raw": 1021,
-      "gzip": 454,
-      "brotli": 430
+      "gzip": 468,
+      "brotli": 416
     },
     {
       "export": "matchMedia",
       "name": "match-media",
       "raw": 465,
-      "gzip": 229,
-      "brotli": 210
+      "gzip": 235,
+      "brotli": 209
     },
     {
       "export": "scrollIntoView",
       "name": "scroll-into-view",
       "raw": 532,
-      "gzip": 290,
-      "brotli": 261
+      "gzip": 289,
+      "brotli": 260
     },
     {
       "export": "customValidity",
       "name": "custom-validity",
       "raw": 366,
-      "gzip": 173,
-      "brotli": 130
+      "gzip": 175,
+      "brotli": 147
     },
     {
       "export": "persist",
       "name": "persist",
       "raw": 421,
-      "gzip": 202,
-      "brotli": 193
+      "gzip": 209,
+      "brotli": 169
     },
     {
       "export": "queryString",
       "name": "query-string",
-      "raw": 791,
-      "gzip": 384,
-      "brotli": 352
+      "raw": 792,
+      "gzip": 392,
+      "brotli": 323
     },
     {
       "export": "replaceUrl",
       "name": "replace-url",
       "raw": 305,
-      "gzip": 151,
-      "brotli": 134
+      "gzip": 158,
+      "brotli": 133
     },
     {
       "export": "animate",
       "name": "animate",
-      "raw": 1375,
-      "gzip": 693,
-      "brotli": 593
+      "raw": 1376,
+      "gzip": 690,
+      "brotli": 628
     },
     {
       "export": "peek",
       "name": "@peek",
       "raw": 106,
-      "gzip": 53,
-      "brotli": 52
+      "gzip": 57,
+      "brotli": 40
     },
     {
       "export": "setAll",
       "name": "@setAll",
       "raw": 178,
-      "gzip": 85,
-      "brotli": 83
+      "gzip": 90,
+      "brotli": 74
     },
     {
       "export": "toggleAll",
       "name": "@toggleAll",
       "raw": 187,
-      "gzip": 89,
-      "brotli": 77
+      "gzip": 94,
+      "brotli": 69
     },
     {
       "export": "fit",
       "name": "@fit",
       "raw": 122,
-      "gzip": 71,
-      "brotli": 70
+      "gzip": 79,
+      "brotli": 64
     },
     {
       "export": "clipboard",
       "name": "@clipboard",
       "raw": 123,
-      "gzip": 63,
-      "brotli": 41
+      "gzip": 68,
+      "brotli": 50
     },
     {
       "export": "intl",
       "name": "@intl",
       "raw": 231,
-      "gzip": 125,
-      "brotli": 114
+      "gzip": 133,
+      "brotli": 116
     },
     {
       "export": "httpGet",
       "name": "@get",
-      "raw": 3917,
-      "gzip": 1803,
-      "brotli": 1645
+      "raw": 3919,
+      "gzip": 1801,
+      "brotli": 1625
     },
     {
       "export": "httpPost",
       "name": "@post",
-      "raw": 3922,
-      "gzip": 1803,
-      "brotli": 1636
+      "raw": 3924,
+      "gzip": 1801,
+      "brotli": 1624
     },
     {
       "export": "httpPut",
       "name": "@put",
-      "raw": 3921,
-      "gzip": 1803,
-      "brotli": 1648
+      "raw": 3923,
+      "gzip": 1801,
+      "brotli": 1647
     },
     {
       "export": "httpPatch",
       "name": "@patch",
-      "raw": 3923,
-      "gzip": 1802,
-      "brotli": 1633
+      "raw": 3925,
+      "gzip": 1800,
+      "brotli": 1622
     },
     {
       "export": "httpDelete",
       "name": "@delete",
-      "raw": 3924,
-      "gzip": 1803,
-      "brotli": 1640
+      "raw": 3926,
+      "gzip": 1800,
+      "brotli": 1628
     },
     {
       "export": "applyElements",
       "name": "patch-elements (morph)",
-      "raw": 5145,
-      "gzip": 2117,
-      "brotli": 1939
+      "raw": 5146,
+      "gzip": 2130,
+      "brotli": 1909
     },
     {
       "export": "applyState",
       "name": "patch-signals",
       "raw": 180,
-      "gzip": 88,
-      "brotli": 72
+      "gzip": 94,
+      "brotli": 76
     },
     {
       "export": "boost",
       "name": "boost",
-      "raw": 1205,
-      "gzip": 622,
-      "brotli": 544
+      "raw": 1206,
+      "gzip": 632,
+      "brotli": 528
     },
     {
       "export": "cloak",
       "name": "cloak",
       "raw": 232,
-      "gzip": 117,
-      "brotli": 115
+      "gzip": 122,
+      "brotli": 74
     },
     {
       "export": "collapse",
       "name": "collapse",
       "raw": 1529,
-      "gzip": 727,
-      "brotli": 631
+      "gzip": 731,
+      "brotli": 676
     },
     {
       "export": "html",
       "name": "html",
       "raw": 540,
-      "gzip": 263,
-      "brotli": 228
+      "gzip": 264,
+      "brotli": 217
     },
     {
       "export": "mask",
       "name": "mask",
       "raw": 772,
-      "gzip": 367,
-      "brotli": 329
+      "gzip": 377,
+      "brotli": 328
     },
     {
       "export": "removeMe",
       "name": "remove-me",
       "raw": 467,
-      "gzip": 240,
-      "brotli": 216
+      "gzip": 241,
+      "brotli": 189
     },
     {
       "export": "teleport",
       "name": "teleport",
       "raw": 361,
-      "gzip": 176,
-      "brotli": 167
+      "gzip": 180,
+      "brotli": 147
     },
     {
       "export": "transition",
       "name": "transition",
       "raw": 1426,
-      "gzip": 682,
-      "brotli": 614
+      "gzip": 687,
+      "brotli": 612
     },
     {
       "export": "confirm",
       "name": "@confirm",
       "raw": 106,
-      "gzip": 52,
-      "brotli": 35
+      "gzip": 57,
+      "brotli": 5
     },
     {
       "export": "dispatch",
       "name": "@dispatch",
       "raw": 166,
-      "gzip": 70,
-      "brotli": 46
+      "gzip": 73,
+      "brotli": 50
     },
     {
       "export": "websocket",
       "name": "@ws",
       "raw": 1048,
-      "gzip": 471,
-      "brotli": 433
+      "gzip": 474,
+      "brotli": 439
     }
   ]
 }

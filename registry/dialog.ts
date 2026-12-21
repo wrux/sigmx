@@ -29,9 +29,16 @@ export const dialog = attribute({
       [...el.querySelectorAll<HTMLElement>('[data-dialog-body]')].find((b) => b.closest('dialog') === el);
     const initial = body()?.innerHTML;
     let off: (() => void) | undefined;
+    let returnTo: HTMLElement | undefined;
     const forget = () => {
       off?.();
       off = undefined;
+      returnTo = undefined;
+    };
+    // WebKit can still report focus inside the closed dialog until its next layout.
+    const restore = (opener?: HTMLElement) => {
+      if (document.activeElement === document.body || el.contains(document.activeElement))
+        opener?.focus({ preventScroll: true });
     };
     const reset = () => {
       const b = body();
@@ -48,13 +55,14 @@ export const dialog = attribute({
       forget(); // Also cover environments without beforetoggle.
       el.showModal();
       if (!el.open) return;
+      returnTo = opener;
       // Register after showModal settles. If a synchronous event destroyed the app,
       // cleanup runs immediately, once the browser has actually opened the dialog.
       off = ctx.cleanup(() => {
         el.close();
         if (el.open) return; // Returning focus may have opened a new modal.
         reset();
-        if (document.activeElement === document.body) opener.focus({ preventScroll: true });
+        restore(opener);
       });
     });
     ctx.listen(el, 'beforetoggle', (e: ToggleEvent) => {
@@ -73,8 +81,10 @@ export const dialog = attribute({
     });
     ctx.listen(el, 'close', () => {
       if (el.open) return;
+      const opener = returnTo;
       forget();
       reset();
+      restore(opener);
     });
   },
 });

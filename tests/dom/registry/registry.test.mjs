@@ -981,3 +981,18 @@ test('announcements follow focus into a shadow modal and back to the page', (t) 
   assert.equal(dialog.lastElementChild.textContent, '');
   assert.equal(stage.firstElementChild.textContent, 'Closed');
 });
+
+test('dialog restores focus when close fires before blur and respects an outside focus transfer', async (t) => {
+  const { stage } = withRegistry(t);
+  stage.innerHTML =
+    '<button data-dialog-open="draft">Edit</button><dialog id="draft" data-dialog><input></dialog><button>Next</button>';
+  await tick();
+  const [opener, dialog, next] = stage.children;
+  for (const target of [dialog.firstChild, next]) {
+    click(opener);
+    target.focus();
+    dialog.removeAttribute('open');
+    dialog.dispatchEvent(new Event('close'));
+    assert.ok(document.activeElement === (target === next ? next : opener));
+  }
+});
