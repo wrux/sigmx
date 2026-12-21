@@ -1,4 +1,5 @@
 import type { Ctx } from '../../kernel/contracts.js';
+import { batch } from '../../kernel/reactive.js';
 import { dir } from '../def.js';
 
 /** Typed as an input (plus a select's options); the other kinds of element are told apart below. */
@@ -6,12 +7,49 @@ type Field = Ctx & { el: HTMLInputElement & Pick<HTMLSelectElement, 'options' | 
 
 const str = (v: unknown) => String(v ?? '');
 
+// Reset precedes the browser's default action. Snapshot membership (and the
+// target, cleared after dispatch in shadow DOM), then read the whole group in a
+// batch so writing one checkbox cannot overwrite a sibling before we read it.
+type Fields = Map<() => void, HTMLInputElement>;
+const resets = new WeakMap<Node, Fields>();
+const onReset = (e: Event) => {
+  const form = e.target;
+  const fields = resets.get(e.currentTarget as Node) as Fields;
+  const pending = [...fields].filter(([, el]) => el.form === form);
+  setTimeout(() => {
+    if (!e.defaultPrevented)
+      batch(() => {
+        for (const [reset, el] of pending) if (fields.has(reset) && el.form === form) reset();
+      });
+  });
+};
+
+const trackReset = ({ el, cleanup, report }: Field, sync: () => void) => {
+  const root = el.getRootNode();
+  const fields: Fields = resets.get(root) ?? new Map();
+  const reset = () => {
+    try {
+      sync();
+    } catch (e) {
+      report(e);
+    }
+  };
+  if (!fields.size) root.addEventListener('reset', onReset, true);
+  fields.set(reset, el);
+  resets.set(root, fields);
+  cleanup(() => {
+    fields.delete(reset);
+    if (!fields.size) root.removeEventListener('reset', onReset, true);
+  });
+};
+
 /**
  * Two-way binding: `bind:name` or `bind="name"`. Creates the signal from the element when missing.
  * Checkbox groups bind to arrays, radios to the checked value, `select multiple` to arrays.
  * `__event.change` picks the events to listen for.
  */
-export const bind = dir('bind', 0, ({ el, attr, key, value, cased, mods, store, listen, effect, cleanup }: Field) => {
+export const bind = dir('bind', 0, (ctx: Field) => {
+  const { el, attr, key, value, cased, mods, store, listen, effect, cleanup } = ctx;
   const path = key ? cased() : value.trim();
   const current = () => store.get(path);
   const asNumber = (s: string) => (typeof current() === 'number' ? +s : s);
@@ -54,11 +92,18 @@ export const bind = dir('bind', 0, ({ el, attr, key, value, cased, mods, store, 
     if (initial !== '') store.set(path, initial);
   }
   const events = input ? ['input'] : select || !('value' in (el as Element)) ? ['change'] : ['input', 'change'];
-  const sync = () => {
+  const sync = (event?: Event) => {
     // Mutation observers dispose removed bindings only after a synchronous patch.
-    if (el.getAttribute(attr) === value && type() !== 'file') store.set(path, read());
+    if (el.getAttribute(attr) !== value) return;
+    const t = type();
+    // A completed reset calls sync directly, including when no radio is selected.
+    if (t === 'file') {
+      if (!event && !el.files?.length && current() !== undefined) store.set(path, []);
+    } else if (!event && t === 'radio' && el.matches(':indeterminate')) store.set(path, '');
+    else store.set(path, read());
   };
   for (const t of [...(mods.get('event') ?? events), 'sigmx-prop-change']) listen(el, t, sync);
+  if ('form' in el) trackReset(ctx, sync);
   let version = 0;
   if (input)
     listen(el, 'change', () => {

@@ -186,3 +186,80 @@ for (const action of ['replace', 'clear', 'remove', 'destroy', 'rebind', 'change
     assert.equal($.next, undefined);
   });
 }
+
+test('form reset updates one form after default handling and leaves siblings alone', async (t) => {
+  const { $, render } = app(t);
+  const root = await render(
+    '<main><form><input data-bind:city value="東京"><input type="radio" value="s" data-bind:size></form><form><input data-bind:other></form></main>',
+  );
+  $.city = 'دبي';
+  $.size = 's';
+  $.other = 'unchanged';
+  // happy-dom does not implement :indeterminate for radio groups.
+  const radio = root.querySelector('input[type=radio]');
+  t.mock.method(radio, 'matches', (selector) => selector === ':indeterminate' && !radio.checked);
+  root.firstElementChild.reset();
+  await tick();
+  assert.equal($.city, '東京');
+  assert.equal($.size, '');
+  assert.equal($.other, 'unchanged');
+});
+
+for (const action of ['cancel', 'destroy', 'remove', 'rebind']) {
+  test(`queued reset ignores ${action} before the default action settles`, async (t) => {
+    const { $, sigmx, render } = app(t);
+    const form = await render('<form><input data-bind="name" value="start"></form>');
+    $.name = 'edited';
+    if (action === 'cancel') form.addEventListener('reset', (e) => e.preventDefault());
+    form.reset();
+    if (action === 'destroy') sigmx.destroy();
+    if (action === 'remove') form.remove();
+    if (action === 'rebind') form.firstElementChild.setAttribute('data-bind', 'next');
+    await tick();
+    assert.equal($.name, 'edited');
+  });
+}
+
+test('a reset clears completed file reads without creating unused file signals', async (t) => {
+  const { $, render } = app(t);
+  const form = await render('<form><input type="file" data-bind:done><input type="file" data-bind:unused></form>');
+  $.done = [{ name: 'draft.txt' }];
+  form.reset();
+  await tick();
+  assert.deepEqual([...$.done], []);
+  assert.equal($.unused, undefined);
+});
+
+test('a rejected reset write reports the field and lets other fields reset', async (t) => {
+  const { $, render, errors, store } = app(t);
+  const form = await render('<form><input data-bind:city value="東京"><input data-bind:note value="initial"></form>');
+  $.city = 'دبي';
+  $.note = 'draft';
+  const set = store.set;
+  t.mock.method(store, 'set', (path, value) => {
+    if (path === 'city') throw new Error('read only');
+    return set(path, value);
+  });
+  form.reset();
+  await tick();
+  assert.equal(errors[0]?.message, 'read only');
+  assert.equal($.note, 'initial');
+});
+
+test('bindings share a reset listener and release it when the last field is removed', async (t) => {
+  const { render } = app(t);
+  const add = t.mock.method(document, 'addEventListener');
+  const remove = t.mock.method(document, 'removeEventListener');
+  const calls = (method) => method.mock.calls.filter(({ arguments: args }) => args[0] === 'reset');
+  const form = await render('<form><input data-bind:x><input data-bind:y></form>');
+  assert.equal(calls(add).length, 1);
+  form.firstElementChild.remove();
+  await tick();
+  assert.equal(calls(remove).length, 0);
+  form.remove();
+  await tick();
+  assert.deepEqual(
+    calls(remove).map((c) => c.arguments),
+    calls(add).map((c) => c.arguments),
+  );
+});

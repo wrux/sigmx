@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A reset button or `form.reset()` now resynchronizes bound signals with the form, including checkbox groups, external controls and cleared files. Cancelled resets leave signals alone.
+
 - A server patch that clamps a slider or switches a field between text and number now updates its bound signal even when the default value stays the same.
 
 - Masks consume emoji literals correctly and avoid recursive input events when the browser strips a separator or whitespace.
