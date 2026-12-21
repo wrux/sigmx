@@ -94,11 +94,13 @@ Reading the built HTML also catches expressions put together at render time, whi
 export const table = {
   "$count": function($, __a, el, evt) { "use strict";return($.count) },
   "$count++; @get('/api/count')": function($, __a, el, evt) { "use strict";$.count++;return( __a.get('/api/count')) },
-  "console.log(patch)": function($, __a, el, evt, patch) { "use strict";return(console.log(patch)) },
+  " patch:console.log(patch)": function($, __a, el, evt, patch) { "use strict";return(console.log(patch)) },
 }
 ```
 
-Keys are the trimmed source text, so the same text used by two directives compiles once, and parameter names are not part of the key, so a plugin that gains an argument (arguments are only ever appended) keeps tables built before the upgrade valid. Every function takes the root store proxy as `$`, the actions object as `__a`, then `el`, `evt` and the directive's own arguments (`patch` for `on-signal-patch`, for example).
+Ordinary expressions use the trimmed source text as their key. Directives with extra arguments include those names in order. For example, `data-text` and `data-on-signal-patch` can both evaluate `typeof patch`. Only the second receives the patch object. To compute its key, use `expressionKey('typeof patch', ['el', 'evt', 'patch'])`.
+
+The runtime looks for an exact match first. To read older tables after a plugin appends arguments, it then tries shorter argument lists down to the original source-only key. Rebuild your tables and deploy them with the updated runtime to distinguish expressions that previously shared one entry.
 
 `extractExpressions` keeps an attribute when its name starts with a configured prefix, names a directive the scanner knows, and has a non-empty value in double or single quotes; HTML entities in the value are decoded. Directives whose value is a literal (`mask`, `match-media`, `teleport`, `remove-me`) are skipped unless the attribute carries `__dynamic`. Values built by a template language (`data-text={expr}`, `data-text="<?= $expr ?>"`) are not literals the browser will see and are left to the fallback.
 

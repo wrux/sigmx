@@ -36,6 +36,8 @@ test('precompiled attribute text agrees with the HTML parser for every named ref
 // reference bundle free of private-property renaming as well as minification.
 const markup = `<main data-signals="{ right: false, a: 1, b: 2, rows: [{ n: 3 }] }">
   <i DATA-COMPUTED:chosen = "$right ? $b : $a"></i>
+  <b data-text="el.title = typeof patch"></b>
+  <em data-on-signal-patch:right="el.title = typeof patch"></em>
   <div>
     <output data-text =
       "$chosen +\r\n $rows[0].n"></output>
@@ -140,7 +142,8 @@ for (const [name, entry] of Object.entries(variants)) {
       button.click();
       $.a = 100;
       read();
-      return { snapshots, changes, right: $.right };
+      const titles = [...document.querySelectorAll('b, em')].map((el) => el.title);
+      return { snapshots, changes, right: $.right, titles };
     });
     expect(errors).toEqual([]);
     expect(trace).toEqual({
@@ -156,6 +159,7 @@ for (const [name, entry] of Object.entries(variants)) {
       ],
       changes: [['groups'], ['groups'], ['alias', 'rows']],
       right: false,
+      titles: ['undefined', 'object'],
     });
   });
 }

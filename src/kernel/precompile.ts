@@ -1,5 +1,5 @@
 // Build-time expression compiler. Not for the browser: import it from a Vite/Astro plugin.
-// It emits the very same strict-mode bodies the runtime compiles, keyed by source text.
+// It emits the very same strict-mode bodies the runtime compiles, keyed by source and directive arguments.
 import { characterEntities } from 'character-entities';
 import { characterEntitiesLegacy } from 'character-entities-legacy';
 import { compileBody, functionCompiler } from './compile.js';
@@ -11,7 +11,7 @@ export const generateTable = (items: Extracted[]): string => {
   const seen = new Set<string>();
   const lines: string[] = [];
   for (const { src, params } of items) {
-    const key = expressionKey(src);
+    const key = expressionKey(src, params);
     if (seen.has(key)) continue;
     seen.add(key);
     let body: string;

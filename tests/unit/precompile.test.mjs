@@ -44,11 +44,7 @@ test('extractExpressions + generateTable + precompiled round trip', async () => 
   assert.equal(s.get('n'), 5);
   assert.throws(() => compile('not in table', ['el', 'evt']));
   assert.deepEqual(misses, ['not in table']);
-  assert.equal(
-    expressionKey(' $n * 2 '),
-    '$n * 2',
-    'keyed by source only: a plugin gaining an argument keeps old tables valid',
-  );
+  assert.equal(expressionKey(' $n * 2 '), '$n * 2', 'ordinary expressions keep the trimmed source as their key');
   assert.deepEqual(lintSource('<input data-bind:firstName data-bind:last-name data-text="$firstName">'), [
     'data-bind:firstName: attribute names are lowercased by HTML; write the key in kebab-case',
   ]);
@@ -106,4 +102,55 @@ test('named references obey HTML attribute rules and compile under their decoded
   assert.equal(items[0].src, `'${text}'`);
   const { table } = await import(`data:text/javascript,${encodeURIComponent(generateTable(items))}`);
   assert.equal(precompiled(table)(`'${text}'`, ['el', 'evt'])(createStore(), {}), text);
+});
+
+test('the same source sees the correct directive arguments regardless of extraction order', async () => {
+  const src = "typeof patch === 'undefined' ? 'none' : patch.label";
+  const params = ['el', 'evt'];
+  const items = [[], ['patch'], ['other', 'patch'], ['patch', 'other']].map((extra) => ({
+    src,
+    params: [...params, ...extra],
+  }));
+  const store = createStore();
+  const values = [null, undefined, { label: 'first' }, { label: 'second' }];
+  for (const order of [items, items.toReversed()]) {
+    const code = generateTable([...order, ...order]);
+    const { table } = await import(`data:text/javascript,${encodeURIComponent(code)}`);
+    const lookup = precompiled(table);
+    for (const item of items) {
+      const expected = compileBody(functionCompiler, src, item.params)[1](store.$, {}, ...values);
+      assert.equal(lookup(` ${src}`, item.params)(store, {}, ...values), expected);
+    }
+    assert.equal(Object.keys(table).length, items.length);
+    assert.equal(lookup(src, [...params, 'patch', 'added'])(store, {}, ...values), 'first');
+  }
+  assert.equal(precompiled({ [src]: () => 'old' })(src, [...params, 'patch'])(store, {}), 'old');
+  assert.throws(() => precompiled({})(src), /Error: 6$/);
+  const fallback = precompiled({}, (source, names) => () => [source, names]);
+  assert.deepEqual(fallback(src, items[1].params)(), [src, items[1].params]);
+});
+
+test('page splitting retains server-only argument variants of expressions already on a page', async (t) => {
+  const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { splitExpressionTables } = await import('../../dist/vite.js');
+  const root = mkdtempSync(join(tmpdir(), 'sigmx-args-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const src = 'typeof patch';
+  writeFileSync(join(root, 'index.html'), `<i data-on-signal-patch="${src}"></i>`);
+  const pages = [
+    { file: 'a', html: `<i data-text="${src}"></i>` },
+    { file: 'b', html: '' },
+  ];
+  const split = splitExpressionTables(pages, { root });
+  assert.equal(split.shared, 1);
+  for (const { file } of pages) {
+    const code = split.modules.get(split.pages.get(file));
+    const { table } = await import(`data:text/javascript,${encodeURIComponent(code)}`);
+    const lookup = precompiled(table);
+    assert.equal(lookup(src, ['el', 'evt', 'patch'])(createStore(), {}, null, undefined, {}), 'object');
+    if (file === 'a') assert.equal(lookup(src, ['el', 'evt'])(createStore(), {}, null, undefined), 'undefined');
+    else assert.throws(() => lookup(src, ['el', 'evt']), /Error: 6$/);
+  }
 });

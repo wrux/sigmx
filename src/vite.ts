@@ -240,14 +240,14 @@ export const splitExpressionTables = (
   const own = ownPlugins(root, o);
   const meta = [...builtinPlugins(), ...own.meta].filter((p): p is PluginMeta => p.type === 'attribute');
   const onPages = pages.map((p) => extractExpressions(p.html, meta, prefixes));
-  const seen = new Set(onPages.flat().map((e) => expressionKey(e.src)));
+  const seen = new Set(onPages.flat().map((e) => expressionKey(e.src, e.params)));
   const unseen = files(o)
     .filter((f) => !own.files.has(f))
     .flatMap((f) => extractExpressions(readFileSync(f, 'utf8'), meta, prefixes))
-    .filter((e) => !seen.has(expressionKey(e.src)));
+    .filter((e) => !seen.has(expressionKey(e.src, e.params)));
   // Sorted by key, so two pages with the same expressions produce the same module.
   const byKey = (list: Extracted[]) => {
-    const items = new Map(list.map((e) => [expressionKey(e.src), e]));
+    const items = new Map(list.map((e) => [expressionKey(e.src, e.params), e]));
     return [...items.keys()].sort().map((key) => items.get(key) as Extracted);
   };
   const modules = new Map<string, string>();
@@ -258,5 +258,5 @@ export const splitExpressionTables = (
     modules.set(name, code);
     map.set(p.file, name);
   });
-  return { modules, pages: map, shared: new Set(unseen.map((e) => expressionKey(e.src))).size };
+  return { modules, pages: map, shared: new Set(unseen.map((e) => expressionKey(e.src, e.params))).size };
 };
