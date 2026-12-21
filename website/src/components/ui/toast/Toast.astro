@@ -19,9 +19,6 @@ interface Props {
 }
 const { id, duration = 6000, buttons = [] } = Astro.props;
 
-// A string as a single-quoted JavaScript literal.
-const js = (s: string) => `'${s.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
-
 // Clones the template, fills it from the event's detail and appends it to the list.
 const show = [
   'const d = evt.detail ?? {}',
@@ -38,7 +35,7 @@ const show = [
       {buttons.map((b) => (
         <button
           type="button"
-          data-on:click={`@dispatch('${id}', { title: ${js(b.title)}, message: ${js(b.message ?? '')}, tone: ${js(b.tone ?? 'info')} })`}
+          data-on:click={`@dispatch(${JSON.stringify(id)}, ${JSON.stringify({ title: b.title, message: b.message ?? '', tone: b.tone ?? 'info' })})`}
           class="rounded-lg border border-line-strong bg-raised px-4 py-2 text-sm font-medium text-soft transition-colors hover:border-faint hover:text-bright"
         >
           {b.label}

@@ -31,7 +31,8 @@ const said = `${list}_said`;
     <ul
       role="list"
       aria-label={label}
-      data-html={`${list}.map((t, i) => { const e = String(t).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';'); return '<li class="inline-flex max-w-full items-center gap-1 rounded-md border border-line bg-raised py-0.5 pr-0.5 pl-2.5 text-sm text-ink"><span class="truncate">' + e + '</span><button type="button" data-remove="' + i + '" aria-label="Remove ' + e + '" class="grid size-6 shrink-0 cursor-pointer place-items-center rounded text-muted transition-colors hover:bg-bad/15 hover:text-bad focus-visible:outline-offset-0 motion-reduce:transition-none"><svg class="pointer-events-none size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button><input type="hidden" name="${name}" value="' + e + '"></li>' }).join('')`}
+      data-name={name}
+      data-html={`${list}.map((t, i) => { const escape = x => String(x).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';'); const e = escape(t); return '<li class="inline-flex max-w-full items-center gap-1 rounded-md border border-line bg-raised py-0.5 pr-0.5 pl-2.5 text-sm text-ink"><span class="truncate">' + e + '</span><button type="button" data-remove="' + i + '" aria-label="Remove ' + e + '" class="grid size-6 shrink-0 cursor-pointer place-items-center rounded text-muted transition-colors hover:bg-bad/15 hover:text-bad focus-visible:outline-offset-0 motion-reduce:transition-none"><svg class="pointer-events-none size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button><input type="hidden" name="' + escape(el.dataset.name) + '" value="' + e + '"></li>' }).join('')`}
       class="contents"
     >
       {

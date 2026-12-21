@@ -49,13 +49,19 @@ if ($fixtures = getenv('SIGMX_UI_FIXTURES')) {
         $name = basename($template, '.html.twig');
         $fixture = json_decode(file_get_contents("$fixtures/$name.json"), true, flags: JSON_THROW_ON_ERROR);
         $page = file_get_contents(__DIR__ . "/../../website/dist/client/ui/$name/index.html");
-        $preview = $twig->render("$name/$name.html.twig", $fixture['props']);
-        $page = str_replace($fixture['rendered'], $preview, $page, $count);
-        if ($count !== 1 || trim($preview) === '') {
-            throw new RuntimeException("Expected one nonempty preview for $name, found $count matches");
+        $previews = [$name => $twig->render("$name/$name.html.twig", $fixture['props'])];
+        if (isset($fixture['textProps'])) {
+            $previews["$name.astro"] = $fixture['text'];
+            $previews["$name.twig"] = $twig->render("$name/$name.html.twig", $fixture['textProps']);
         }
-        if (file_put_contents("$fixtures/$name.html", $page) === false) {
-            throw new RuntimeException("Could not write $name preview");
+        foreach ($previews as $key => $preview) {
+            $output = str_replace($fixture['rendered'], $preview, $page, $count);
+            if ($count !== 1 || trim($preview) === '') {
+                throw new RuntimeException("Expected one nonempty preview for $key, found $count matches");
+            }
+            if (file_put_contents("$fixtures/$key.html", $output) === false) {
+                throw new RuntimeException("Could not write $key preview");
+            }
         }
     }
 }

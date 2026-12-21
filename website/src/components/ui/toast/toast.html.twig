@@ -10,15 +10,13 @@
 #}
 {% set duration = duration|default(6000) %}
 {% set buttons = buttons|default([]) %}
-{# Escapes a string for a single-quoted JavaScript literal. #}
-{% set esc = { '\\': '\\\\', "'": "\\'" } %}
 {% set show = "const d = evt.detail ?? {}; const t = el.querySelector('template').content.firstElementChild.cloneNode(true); t.dataset.tone = d.tone ?? 'info'; t.querySelector('[data-toast-title]').textContent = d.title ?? ''; t.querySelector('[data-toast-message]').textContent = d.message ?? ''; el.querySelector('ol').append(t)" %}
 {% if buttons is not empty %}
   <div class="flex flex-wrap justify-center gap-2">
     {% for b in buttons %}
       <button
         type="button"
-        data-on:click="@dispatch('{{ id }}', { title: '{{ b.title|replace(esc) }}', message: '{{ b.message|default('')|replace(esc) }}', tone: '{{ b.tone|default('info') }}' })"
+        data-on:click="@dispatch({{ id|json_encode }}, {{ {title: b.title, message: b.message ?? '', tone: b.tone ?? 'info'}|json_encode }})"
         class="rounded-lg border border-line-strong bg-raised px-4 py-2 text-sm font-medium text-soft transition-colors hover:border-faint hover:text-bright"
       >
         {{ b.label }}

@@ -3,23 +3,51 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { accessibleNodes, expectAnnouncement } from '../accessibility.mjs';
+import samples from './text.json' with { type: 'json' };
 
-async function visit(page, component) {
+async function visit(page, component, variant = false) {
   await page.route('**/*', (route) =>
     new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort(),
   );
   const path = `/ui/${component}/index.html`;
   const twig = test.info().project.metadata.twig;
-  if (twig) {
+  const preview = variant ? `${component}.${twig ? 'twig' : 'astro'}` : twig && component;
+  if (preview) {
     await page.route(path, (route) =>
       route.fulfill({
-        path: join(process.env.SIGMX_UI_FIXTURES, `${component}.html`),
-        headers: { 'x-preview': 'twig' },
+        path: join(process.env.SIGMX_UI_FIXTURES, `${preview}.html`),
+        headers: { 'x-preview': preview },
       }),
     );
   }
   const response = await page.goto(path);
-  if (twig) expect(response.headers()['x-preview']).toBe('twig');
+  if (preview) expect(response.headers()['x-preview']).toBe(preview);
+}
+
+if (process.env.SIGMX_UI_FIXTURES) {
+  test('multilingual toast preserves quotes, backslashes and line endings', async ({ page }) => {
+    await visit(page, 'toast', true);
+    const { label, title, message } = samples.toast.buttons[0];
+    await page.getByRole('button', { name: label, exact: true }).click();
+    await expect(page.locator('#toasts [data-toast-title]')).toHaveJSProperty('textContent', title);
+    await expect(page.locator('#toasts [data-toast-message]')).toHaveJSProperty('textContent', message);
+  });
+
+  test('multilingual chips retain the submitted field name after edits', async ({ page }) => {
+    await visit(page, 'chips', true);
+    const input = page.locator('#post-tags-input');
+    const added = "Ada's & مرحبا";
+    await input.fill(added);
+    await input.press('Enter');
+    const { name, chips } = samples.chips;
+    await expect(page.locator('#post-tags input[type=hidden]')).toHaveCount(chips.length + 1);
+    const entries = await page.locator('#post-tags').evaluate((node) => {
+      const form = document.createElement('form');
+      form.append(node.cloneNode(true));
+      return [...new FormData(form)];
+    });
+    expect(entries).toEqual([...chips, added].map((value) => [name, value]));
+  });
 }
 
 for (const [start, key, end] of [
