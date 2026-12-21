@@ -30,10 +30,11 @@ test('keeps elements by id across reorders, updates text, inserts and removes', 
 });
 
 test('a preserved dialog stays open until the first patch that closes it', (t) => {
-  const dialog = mount(t, '<dialog>Draft</dialog>');
+  const dialog = mount(t, '<dialog class="draft">Draft</dialog>');
   dialog.showModal();
   const close = t.mock.method(dialog, 'close');
   morph(dialog, el('<dialog data-preserve-attr="open">Saved</dialog>'));
+  assert.equal(dialog.hasAttribute('class'), false);
   assert.equal(dialog.open, true);
   assert.equal(dialog.textContent, 'Saved');
   const closed = el('<dialog data-preserve-attr="">Done</dialog>');

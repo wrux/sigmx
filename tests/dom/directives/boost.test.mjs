@@ -38,6 +38,9 @@ test('boost turns same-origin link clicks into GET requests with a history entry
   assert.equal(click('hash'), false, 'same-page anchors are left alone');
   assert.equal(click('blank'), false, 'targets are left alone');
   assert.equal(click('in', { metaKey: true }), false, 'modified clicks open normally');
+  assert.equal(click('in', { button: 1 }), false, 'middle clicks open normally');
+  el.querySelector('#in').setAttribute('download', '');
+  assert.equal(click('in'), false, 'downloads stay native');
   await tick();
   assert.equal(calls.length, 1);
 });
@@ -46,14 +49,21 @@ test('boost submits forms as requests and re-fetches on popstate', async (t) => 
   restoreUrl(t);
   const calls = mockFetch(t, () => new native.Response(null, { status: 204 }));
   const { render, stage } = app(t);
-  await render('<div data-boost><form id="f" method="post" action="/save"><input name="q" value="v"></form></div>');
+  await render(
+    '<div data-boost><form id="f" method="post" action="/save?draft=1"><input name="q" value="v"></form></div>',
+  );
   const prevented = decisions(stage, 'submit');
   document.getElementById('f').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
   assert.equal(prevented(), true);
   await until(() => calls.length === 1);
   assert.equal(calls[0].method, 'POST');
+  assert.equal(new URL(calls[0].url).search, '?draft=1');
   assert.equal(await calls[0].text(), 'q=v');
-  assert.equal(location.pathname, '/save');
+  assert.equal(location.pathname + location.search, '/save?draft=1');
+  history.replaceState(null, '', '#details');
+  window.dispatchEvent(new PopStateEvent('popstate'));
+  await tick();
+  assert.equal(calls.length, 1, 'hash-only traversal leaves the page in place');
   history.replaceState(null, '', '/back'); // Back: the address changed, so the page is fetched again
   window.dispatchEvent(new PopStateEvent('popstate'));
   await until(() => calls.length === 2);
@@ -63,7 +73,7 @@ test('boost submits forms as requests and re-fetches on popstate', async (t) => 
 test('boost respects changing document defaults and leaves malformed actions alone', async (t) => {
   restoreUrl(t);
   const calls = mockFetch(t, () => new native.Response(null, { status: 204 }));
-  const { render, stage } = app(t);
+  const { render, stage, errors } = app(t);
   const form = await render('<form data-boost method="post" action="save"></form>');
   const prevented = decisions(stage, 'submit');
   const submit = () => {
@@ -81,7 +91,11 @@ test('boost respects changing document defaults and leaves malformed actions alo
   assert.equal(submit(), false);
   form.setAttribute('action', 'http://[');
   assert.equal(submit(), false);
+  assert.equal(errors.length, 0, errors[0]?.message);
   form.setAttribute('action', 'save');
+  form.setAttribute('method', 'dialog');
+  assert.equal(submit(), false);
+  form.setAttribute('method', 'post');
   assert.equal(submit(), true);
   await until(() => location.pathname === '/catalog/save');
   assert.equal(calls.length, 1);
@@ -111,7 +125,7 @@ test('boost follows GET form query strings and honors the submitter target', asy
   assert.equal(prevented(), true);
   await until(() => new URL(location.href).searchParams.get('q') === 'ไทย');
   assert.equal(location.pathname, '/search');
-  assert.deepEqual(new URL(location.href).searchParams.getAll('q'), ['ไทย']);
+  assert.deepEqual([...new URL(location.href).searchParams], [['q', 'ไทย']]);
   assert.equal(calls.length, 1);
 });
 
@@ -149,12 +163,12 @@ test('only the newest boosted navigation can update the page and history', async
   await tick();
   assert.deepEqual([$.id, location.pathname, push.mock.callCount()], [2, '/fast', 1]);
   assert.ok(requests[0].signal.aborted);
-  assert.deepEqual(errors, []);
+  assert.equal(errors.length, 0, errors[0]?.message);
 });
 
 test('failed requests and invalid boosted forms do not commit history', async (t) => {
   restoreUrl(t);
-  const calls = mockFetch(t, () => new native.Response('failed', { status: 503 }));
+  const calls = mockFetch(t, (_, n) => new native.Response('failed', { status: n === 1 ? 400 : 503 }));
   const { render, stage } = app(t);
   const root = await render(
     '<div data-boost><form action="/invalid"><input required></form><a href="/offline">Go</a></div>',
@@ -164,8 +178,11 @@ test('failed requests and invalid boosted forms do not commit history', async (t
   const push = t.mock.method(history, 'pushState');
   root.firstChild.dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true }));
   await tick();
-  root.lastChild.click();
-  await tick();
-  assert.equal(calls.length, 1);
+  assert.equal(calls.length, 0);
+  for (let n = 1; n <= 2; n++) {
+    root.lastChild.click();
+    await tick();
+    assert.equal(calls.length, n);
+  }
   assert.equal(push.mock.callCount(), 0);
 });
