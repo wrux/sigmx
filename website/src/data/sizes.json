@@ -9,9 +9,9 @@
     },
     {
       "name": "core, precompiled expressions (no runtime compiler)",
-      "raw": 10401,
-      "gzip": 4748,
-      "brotli": 4372
+      "raw": 10492,
+      "gzip": 4790,
+      "brotli": 4403
     },
     {
       "name": "core + text",

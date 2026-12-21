@@ -23,6 +23,13 @@ export const precompiled =
         return ((store, actions, ...rest) => fn(store.$, actions, ...rest)) as Evaluator;
       }
       if (names.length <= 2) break;
+      // A shorter entry cannot supply a referenced argument. Escaped identifiers
+      // may spell the name without containing it literally.
+      if (
+        Object.hasOwn(table, Symbol.for('sigmx.args')) &&
+        (src.includes(names[names.length - 1]) || src.includes('\\u'))
+      )
+        break;
     }
     onMiss?.(src);
     if (!fallback) throw new Error('6'); // expression not precompiled

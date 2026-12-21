@@ -163,3 +163,34 @@ for (const [name, entry] of Object.entries(variants)) {
     });
   });
 }
+
+test('a late patch listener recompiles a previously seen expression with the patch argument', async ({ page }) => {
+  const src = "el.title = typeof patch === 'undefined' ? 'idle' : patch.message";
+  const code = generateTable([{ src, params: ['el', 'evt'] }]);
+  await page.route('**/late-table.js', (route) => route.fulfill({ contentType: 'text/javascript', body: code }));
+  await page.route('**/late.html', (route) =>
+    route.fulfill({ contentType: 'text/html', body: `<output data-text="${src}"></output>` }),
+  );
+  await page.goto('/late.html');
+  const result = await page.evaluate(async () => {
+    const { createRuntime, precompiled, functionCompiler, runtimeExpressions } = await import('/dist/kernel/index.js');
+    const { onSignalPatch, text } = await import('/dist/plugins/index.js');
+    const { table } = await import('/late-table.js');
+    const misses = [];
+    const app = createRuntime({
+      plugins: [text, onSignalPatch],
+      expressions: precompiled(table, runtimeExpressions(functionCompiler), (s) => misses.push(s)),
+    });
+    const output = document.querySelector('output');
+    const listener = document.createElement('i');
+    listener.setAttribute('data-on-signal-patch:message', output.getAttribute('data-text'));
+    document.body.append(listener);
+    await Promise.resolve();
+    app.$.message = 'تم الحفظ';
+    const first = listener.title;
+    app.$.message = '保存済み';
+    app.destroy();
+    return [output.title, first, listener.title, misses];
+  });
+  expect(result).toEqual(['idle', 'تم الحفظ', '保存済み', [src]]);
+});

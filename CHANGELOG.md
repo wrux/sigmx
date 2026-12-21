@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Dynamically inserted directives now trigger the configured fallback or report error 6 when a newly generated expression table lacks a required argument binding.
+
 - Precompiled expressions keep directive arguments distinct when several directives use the same source text. Rebuild expression tables to pick up the fix. The new runtime still reads older tables.
 
 - Precompiled expressions now match browser decoding of HTML named character references, including case-sensitive names, multi-code-point values and legacy forms without a semicolon.

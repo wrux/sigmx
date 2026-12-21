@@ -154,3 +154,23 @@ test('page splitting retains server-only argument variants of expressions alread
     else assert.throws(() => lookup(src, ['el', 'evt']), /Error: 6$/);
   }
 });
+
+test('a missing argument binding cannot silently use a shorter expression', async () => {
+  for (const src of ['typeof patch', String.raw`typeof p\u0061tch`]) {
+    for (const params of [
+      ['el', 'evt'],
+      ['el', 'evt', 'first'],
+    ]) {
+      const code = generateTable([{ src, params }]);
+      const { table } = await import(`data:text/javascript,${encodeURIComponent(code)}`);
+      const misses = [];
+      // The Astro integration installs a page table after creating the lookup.
+      const target = Object.create(null);
+      const lookup = precompiled(target, undefined, (s) => misses.push(s));
+      Object.assign(target, table);
+      assert.throws(() => lookup(src, [...params, 'patch']), /Error: 6$/);
+      assert.deepEqual(misses, [src]);
+      assert.equal(lookup(src, params)(createStore(), {}), 'undefined');
+    }
+  }
+});

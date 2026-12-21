@@ -8,9 +8,9 @@ By default sigmx compiles each attribute expression in the browser with `new Fun
 
 What you gain:
 
-- the expression compiler (tokenizer, rewriter, cache) is not bundled: the core drops from 4.9 KB to 4.2 KB brotli (5,045 to 4,318 bytes, measured 2026-12-21), and the `examples/astro` build with thirteen plugins ships a 9.6 KB Brotli entry plus a 0.3 KB expression table;
-- the browser never calls `new Function`, so a strict Content-Security-Policy needs neither `'unsafe-eval'` nor the [nonce compiler](/docs/tooling/csp/);
-- expressions are compiled once at build time and shared: the same text used by two directives is one function.
+- Omitting the runtime expression compiler reduces the Brotli-compressed core from 5,045 to 4,403 bytes (measured 2026-12-21).
+- The browser never calls `new Function`, so a strict Content-Security-Policy needs neither `'unsafe-eval'` nor the [nonce compiler](/docs/tooling/csp/).
+- Directives with the same expression and argument names share a single compiled function.
 
 ## With Vite (any framework)
 
@@ -92,6 +92,7 @@ Reading the built HTML also catches expressions put together at render time, whi
 
 ```js
 export const table = {
+  [Symbol.for("sigmx.args")]: true,
   "$count": function($, __a, el, evt) { "use strict";return($.count) },
   "$count++; @get('/api/count')": function($, __a, el, evt) { "use strict";$.count++;return( __a.get('/api/count')) },
   " patch:console.log(patch)": function($, __a, el, evt, patch) { "use strict";return(console.log(patch)) },
@@ -100,7 +101,9 @@ export const table = {
 
 Ordinary expressions use the trimmed source text as their key. Directives with extra arguments include those names in order. For example, `data-text` and `data-on-signal-patch` can both evaluate `typeof patch`. Only the second receives the patch object. To compute its key, use `expressionKey('typeof patch', ['el', 'evt', 'patch'])`.
 
-The runtime looks for an exact match first. To read older tables after a plugin appends arguments, it then tries shorter argument lists down to the original source-only key. Rebuild your tables and deploy them with the updated runtime to distinguish expressions that previously shared one entry.
+The runtime looks for an exact match first. If a plugin appends arguments, it can reuse a shorter entry when the expression does not mention the new names. With a newly generated table, a missing argument whose name appears in the source triggers `onMiss` and the configured fallback, or error 6 without a fallback. This check is conservative. Even a name inside a string or a Unicode escape can prevent reuse.
+
+Older tables without the symbol marker retain their original source-only lookup. Rebuild tables and deploy them with the updated runtime to distinguish argument lists. When copying a table, use `Object.assign` or object spread to keep the marker.
 
 `extractExpressions` keeps an attribute when its name starts with a configured prefix, names a directive the scanner knows, and has a non-empty value in double or single quotes; HTML entities in the value are decoded. Directives whose value is a literal (`mask`, `match-media`, `teleport`, `remove-me`) are skipped unless the attribute carries `__dynamic`. Values built by a template language (`data-text={expr}`, `data-text="<?= $expr ?>"`) are not literals the browser will see and are left to the fallback.
 

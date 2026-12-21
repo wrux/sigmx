@@ -22,7 +22,8 @@ export const generateTable = (items: Extracted[]): string => {
     }
     lines.push(`  [${JSON.stringify(key)}]: function($, __a, ${params.join(', ')}) { ${body} },`);
   }
-  return `export const table = {\n${lines.join('\n')}\n}\n`;
+  // This marker survives Astro's Object.assign without becoming an expression key.
+  return `export const table = {\n  [Symbol.for("sigmx.args")]: true,\n${lines.join('\n')}\n}\n`;
 };
 
 const legacy = new Set(characterEntitiesLegacy);
