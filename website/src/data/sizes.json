@@ -45,27 +45,27 @@
     },
     {
       "name": "everything (compact standalone, 40 plugins)",
-      "raw": 34261,
-      "gzip": 14615,
-      "brotli": 13418
+      "raw": 34406,
+      "gzip": 14666,
+      "brotli": 13493
     },
     {
       "name": "everything (standalone build)",
-      "raw": 35956,
-      "gzip": 15341,
-      "brotli": 14073
+      "raw": 36101,
+      "gzip": 15380,
+      "brotli": 14136
     },
     {
       "name": "compact standalone, shipped (40 plugins) (esbuild + terser)",
-      "raw": 33707,
-      "gzip": 13804,
-      "brotli": 12658
+      "raw": 33845,
+      "gzip": 13847,
+      "brotli": 12694
     },
     {
       "name": "full standalone, shipped (50 plugins) (esbuild + terser)",
-      "raw": 35355,
-      "gzip": 14491,
-      "brotli": 13245
+      "raw": 35493,
+      "gzip": 14503,
+      "brotli": 13316
     }
   ],
   "perPlugin": [
@@ -332,8 +332,8 @@
       "export": "applyElements",
       "name": "patch-elements (morph)",
       "raw": 5341,
-      "gzip": 2205,
-      "brotli": 2035
+      "gzip": 2206,
+      "brotli": 2002
     },
     {
       "export": "applyState",
@@ -345,9 +345,9 @@
     {
       "export": "boost",
       "name": "boost",
-      "raw": 1265,
-      "gzip": 648,
-      "brotli": 594
+      "raw": 1410,
+      "gzip": 697,
+      "brotli": 646
     },
     {
       "export": "cloak",

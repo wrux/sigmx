@@ -1,16 +1,19 @@
 import { expect, test } from './fixture.mjs';
 
 // htmx hx-boost, hx-replace-url, redirects, titles, fragments and independent partial updates.
-for (const [name, attrs, button] of [
+for (const [name, attrs, button, base = ''] of [
   ['dialog', 'method="dialog"', ''],
   ['dialog override', 'method="post"', 'formmethod="dialog"'],
   ['target', 'target="_blank"', ''],
   ['target override', '', 'formtarget="_blank"'],
   ['external action', 'action="https://example.invalid/"', ''],
+  ['malformed action', 'action="http://["', ''],
   ['external override', '', 'formaction="https://example.invalid/"'],
+  ['external base', 'action="save"', '', '<base href="https://example.invalid/">'],
+  ['base target', 'action="/save"', '', '<base target="report">'],
 ]) {
   test(`boost skips a form with ${name}`, async ({ page, mount }) => {
-    await mount(`<section data-boost><form ${attrs}><button ${button}>Submit</button></form></section>`);
+    await mount(`${base}<section data-boost><form ${attrs}><button ${button}>Submit</button></form></section>`);
     expect(
       await page.evaluate(() => {
         let canceled;

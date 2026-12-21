@@ -90,6 +90,28 @@ for (const [name, html, expected] of [
   });
 }
 
+test('an external submitter uses the replacement form even inside another form', async ({ page, mount }) => {
+  await mount(`<main data-boost>
+    <form id="editor" action="/old" method="post"><input name="q" value="old"></form>
+    <form action="/other"><input name="q" value="other" required>
+      <button form="editor" name="q" value="publish"><span>Go</span></button>
+    </form>
+  </main>`);
+  await page.evaluate(() => {
+    window.app.runtime.handle('patch-elements', {
+      selector: '#editor',
+      mode: 'replace',
+      elements: '<form id="editor" action="/new" method="post"><input name="q" value="new"></form>',
+    });
+  });
+  await page.route('**/*', (route) => route.fulfill({ status: 204 }));
+  const pending = page.waitForRequest((request) => request.resourceType() === 'fetch');
+  await page.locator('span').click();
+  const sent = await pending;
+  expect([new URL(sent.url()).pathname, sent.method(), sent.postData()]).toEqual(['/new', 'POST', 'q=new&q=publish']);
+  await expect(page).toHaveURL('/new');
+});
+
 for (const [options, expected] of [
   ["payload:{id:7, note:'a+b'}", { id: 7, note: 'a+b' }],
   ['payload:[1,2]', [1, 2]],
@@ -117,18 +139,19 @@ for (const [options, expected] of [
   });
 }
 
-for (const [name, href, attrs, init] of [
+for (const [name, href, attrs, init, base = ''] of [
   ['focus fragment', '#details', '', {}],
   ['another origin', 'https://example.invalid/', '', {}],
   ['download', '/file', 'download', {}],
   ['explicit target', '/open', 'target="_blank"', {}],
+  ['base target', '/open', '', {}, '<base target="_blank">'],
   ['meta click', '/open', '', { metaKey: true }],
   ['ctrl click', '/open', '', { ctrlKey: true }],
   ['shift click', '/open', '', { shiftKey: true }],
   ['middle click', '/open', '', { button: 1 }],
 ]) {
   test(`boost leaves ${name} to the browser`, async ({ page, mount }) => {
-    await mount(`<main data-boost><a href="${href}" ${attrs}><span>Go</span></a></main>`);
+    await mount(`${base}<main data-boost><a href="${href}" ${attrs}><span>Go</span></a></main>`);
     expect(
       await page.evaluate((init) => {
         let prevented;
@@ -160,9 +183,12 @@ for (const [name, attrs, button, method, path] of [
   ['post with query', 'action="/items?mode=edit" method="post"', '', 'POST', '/items?mode=edit'],
   ['empty action', 'action=""', '', 'GET', '/compat.html'],
   ['absent action', '', '', 'GET', '/compat.html'],
+  ['relative action', 'action="find"', '', 'GET', '/catalog/find'],
+  ['relative override', 'action="/other" method="post"', 'formaction="save"', 'POST', '/catalog/save'],
 ]) {
   test(`boosted form with ${name} uses the final request URL`, async ({ page, mount }) => {
     await mount(`<form data-boost ${attrs}><input name="q" value="a b"><button ${button}>Go</button></form>`);
+    await page.evaluate(() => document.head.insertAdjacentHTML('beforeend', '<base href="/catalog/">'));
     await page.route('**/*', (route) =>
       route.request().resourceType() === 'fetch' ? route.fulfill({ status: 204 }) : route.fallback(),
     );

@@ -60,8 +60,36 @@ test('boost submits forms as requests and re-fetches on popstate', async (t) => 
   assert.equal(calls[1].method, 'GET');
 });
 
+test('boost respects changing document defaults and leaves malformed actions alone', async (t) => {
+  restoreUrl(t);
+  const calls = mockFetch(t, () => new native.Response(null, { status: 204 }));
+  const { render, stage } = app(t);
+  const form = await render('<form data-boost method="post" action="save"></form>');
+  const prevented = decisions(stage, 'submit');
+  const submit = () => {
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    return prevented();
+  };
+  const base = document.createElement('base');
+  base.href = 'http://localhost/catalog/';
+  base.target = 'report';
+  document.head.append(base);
+  t.after(() => base.remove());
+  assert.equal(submit(), false);
+  base.removeAttribute('target');
+  form.setAttribute('action', 'https://example.invalid/save');
+  assert.equal(submit(), false);
+  form.setAttribute('action', 'http://[');
+  assert.equal(submit(), false);
+  form.setAttribute('action', 'save');
+  assert.equal(submit(), true);
+  await until(() => location.pathname === '/catalog/save');
+  assert.equal(calls.length, 1);
+});
+
 test('boost follows GET form query strings and honors the submitter target', async (t) => {
   restoreUrl(t);
+  history.replaceState(null, '', '/search?q=old');
   const calls = mockFetch(t, (req) => {
     const response = new native.Response(null, { status: 204 });
     Object.defineProperty(response, 'url', { value: req.url });
@@ -82,6 +110,8 @@ test('boost follows GET form query strings and honors the submitter target', asy
   submit();
   assert.equal(prevented(), true);
   await until(() => new URL(location.href).searchParams.get('q') === 'ไทย');
+  assert.equal(location.pathname, '/search');
+  assert.deepEqual(new URL(location.href).searchParams.getAll('q'), ['ไทย']);
   assert.equal(calls.length, 1);
 });
 

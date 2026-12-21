@@ -483,7 +483,7 @@ for (const method of ['get', 'post']) {
     await page.route('**/encode*', (route) => route.fulfill({ status: 204 }));
     await page.evaluate((method) => {
       document.body.innerHTML = `<iframe name="sink"></iframe>
-        <form id="entry" accept-charset="UTF-8" action="/encode" target="sink" method="${method}" data-boost>
+        <form id="entry" accept-charset="UTF-8" action="/encode?tag=stale" target="sink" method="${method}" data-boost>
           <textarea name="note"></textarea><input name="tag" value="a+b"><input type="file" name="attachment" multiple>
           <input type="file" name="empty"><input name="tag" value="a b">
         </form><button form="entry" name="action" value="draft">Save</button>`;
@@ -499,9 +499,11 @@ for (const method of ['get', 'post']) {
       await page.getByRole('button', { name: 'Save' }).click();
       const sent = await request;
       expect(sent.method()).toBe(method.toUpperCase());
+      if (method === 'post') expect(new URL(sent.url()).search).toBe('?tag=stale');
       return method === 'get' ? new URL(sent.url()).search.slice(1) : sent.postData();
     };
     const native = await send('document');
+    expect(new URLSearchParams(native).getAll('tag')).toEqual(['a+b', 'a b']);
     expect(new URLSearchParams(native).getAll('attachment')).toEqual(['one & two.txt', '三.txt']);
     await page.evaluate(async () => {
       const { createSigmx } = await import('/dist/kernel/index.js');

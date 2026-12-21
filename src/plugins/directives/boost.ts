@@ -15,6 +15,7 @@ const current = new WeakMap<object, string>();
 export const boost = dir('boost', 10, (ctx) => {
   const { el, runtime, listen, report } = ctx;
   const loc = location;
+  const targeted = (target: string | null) => target ?? document.querySelector<HTMLBaseElement>('base[target]')?.target;
   const path = (l: Place = loc) => l.pathname + l.search;
   current.set(runtime, path());
   // Without `evt` (a history traversal) the page is fetched but no entry is pushed.
@@ -50,7 +51,7 @@ export const boost = dir('boost', 10, (ctx) => {
         e.metaKey ||
         e.ctrlKey ||
         e.shiftKey ||
-        a.target ||
+        targeted(a.getAttribute('target')) ||
         a.hasAttribute('download')
       ) &&
       a.origin === loc.origin &&
@@ -63,9 +64,18 @@ export const boost = dir('boost', 10, (ctx) => {
     // Attributes, not properties: an <input name="action"> shadows form.action; the submitter may override.
     const attr = (name: string) => e.submitter?.getAttribute(`form${name}`) ?? dom(form, 'getAttribute', name);
     const method = `${attr('method')}`.toLowerCase(); // 'null' when absent: a GET
-    const url = new URL(attr('action') || loc.href, loc.href);
-    if (!e.defaultPrevented && !attr('target') && method !== 'dialog' && url.origin === loc.origin)
-      go(url, e, form, method === 'post' ? 'post' : 'get');
+    if (e.defaultPrevented || targeted(attr('target')) || method === 'dialog') return;
+    // An empty action submits to this page even when relative URLs use a different base.
+    let url: URL;
+    try {
+      url = new URL(attr('action') || loc.href, document.baseURI);
+    } catch {
+      return;
+    }
+    if (url.origin !== loc.origin) return;
+    // Native GET submissions replace the action query, including a previous search on this page.
+    if (method !== 'post') url.search = '';
+    go(url, e, form, method === 'post' ? 'post' : 'get');
   });
   // The same path is a hash change: nothing to fetch.
   listen(window, 'popstate', () => path() !== current.get(runtime) && go(loc));
