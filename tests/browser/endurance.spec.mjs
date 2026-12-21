@@ -45,9 +45,40 @@ test('repeated mount, replacement and teardown release handlers and detached nod
       };
       return ids;
     });
+    // Keep a second runtime mounted across all batches. Destroying it on every pass
+    // would hide references retained by a long-lived page between server updates.
+    const persistent = createSigmx({
+      plugins: all,
+      autoStart: false,
+      onError: (e) => {
+        throw e;
+      },
+    });
+    const panel = document.createElement('aside');
+    document.body.append(panel);
+    persistent.apply(panel);
+    const state = persistent.$;
+    let patches = 0;
+    persistent.store.onPatch(() => patches++);
     window.cycle = async (n) => {
       const start = performance.now();
       for (let i = 0; i < n; i++) {
+        const previous = state.rows;
+        const value = $.count;
+        state.rows = [{ value }];
+        panel.innerHTML = '<output data-text="$rows[0].value"></output>';
+        await Promise.resolve();
+        const output = panel.firstChild;
+        const baseline = patches;
+        if (previous) previous[0].value++;
+        state.rows[0].value++;
+        if (patches !== baseline + 1 || output.textContent !== String(value + 1))
+          throw new Error('stale array published a patch or live row failed to render');
+        panel.replaceChildren();
+        await Promise.resolve();
+        state.rows[0].value++;
+        if (output.textContent !== String(value + 1)) throw new Error('retired row kept rendering');
+
         const app = createSigmx({
           store,
           plugins: all,

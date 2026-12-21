@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Mutating a removed array or row no longer emits obsolete signal patches. Editing a row retained across a list replacement now publishes the current list once, including after a spread copy.
+
 - WebSockets stop applying patches as soon as they start closing, including during event dispatch. Closed sockets release their message handler and unmount callback.
 
 - Decimal delays now work alongside modifier flags. For example, `__debounce.1.5s.leading` waits 1,500 ms after the last call.

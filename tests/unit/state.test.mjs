@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { computed, effect } from '../../dist/kernel/reactive.js';
+import { computed, effect, signal } from '../../dist/kernel/reactive.js';
 import { createStore } from '../../dist/kernel/state.js';
 
 test('set/get/merge with nested paths and JSON merge-patch semantics', () => {
@@ -89,4 +89,131 @@ test('merge skips computed leaves instead of failing the whole patch', () => {
   s.merge({ double: 99, a: 5 });
   assert.equal(s.get('a'), 5);
   assert.equal(s.get('double'), 10);
+});
+
+test('retired arrays and their nested objects cannot publish stale patches or wake readers', () => {
+  for (const replace of [
+    (s) => s.set('items', ['new']),
+    (s) => s.set('items', 'empty'),
+    (s) => s.remove('items'),
+    (s) => s.set('items', { count: 1 }),
+  ]) {
+    const s = createStore();
+    s.set('items', [{ n: 1 }]);
+    const old = s.$.items;
+    const row = old[0];
+    replace(s);
+    const patches = [];
+    s.onPatch((p) => patches.push(p));
+    let runs = 0;
+    const stop = effect(() => {
+      s.get('items');
+      runs++;
+    });
+    old.push(2);
+    row.n++;
+    delete old[0];
+    assert.deepEqual(patches, []);
+    assert.equal(runs, 1);
+    stop();
+  }
+});
+
+test('an update through a reused row publishes only the current array', () => {
+  const s = createStore();
+  const row = { n: 1 };
+  s.set('items', [row, { n: 2 }]);
+  const selected = s.$.items[0];
+  s.set('items', [row]);
+  const patches = [];
+  s.onPatch((p) => patches.push(JSON.stringify(p)));
+  selected.n++;
+  s.$.items[0].n++;
+  assert.deepEqual(patches, ['{"items":[{"n":2}]}', '{"items":[{"n":3}]}']);
+});
+
+test('copying array entries through spread does not double-subscribe nested writes', () => {
+  const s = createStore();
+  s.set('items', [{ n: 1 }]);
+  s.$.items = [...s.$.items, { n: 2 }];
+  const patches = [];
+  s.onPatch((p) => patches.push(JSON.stringify(p)));
+  s.$.items[0].n++;
+  assert.deepEqual(patches, ['{"items":[{"n":2},{"n":2}]}']);
+});
+
+test('removed rows stay quiet even after reading their nested fields again', () => {
+  const s = createStore();
+  const live = { n: 1 };
+  const cycle = { live };
+  cycle.self = cycle;
+  Object.defineProperty(cycle, 'lazy', { enumerable: true, get: assert.fail });
+  s.set('items', [{ deep: { n: 1 } }, cycle]);
+  const old = s.$.items.shift();
+  const patches = [];
+  s.onPatch((p) => patches.push(p));
+  old.deep.n++;
+  assert.equal(patches.length, 0);
+  const selected = s.$.items[0].live;
+  s.$.items.length = 0;
+  selected.n++;
+  assert.equal(patches.length, 1);
+  s.$.items.push(cycle);
+  selected.n++;
+  assert.equal(patches.length, 3);
+  assert.equal(s.$.items[0].live.n, 3);
+});
+
+test('direct signal replacement also retires previously read rows', () => {
+  const s = createStore();
+  const items = signal([{ n: 1 }]);
+  s.define('items', items);
+  const row = s.$.items[0];
+  const patches = [];
+  s.onPatch((p) => patches.push(p));
+  items.value = [];
+  row.n++;
+  assert.deepEqual(patches, []);
+});
+
+test('editing 1000 saved rows after reordering needs at most one membership scan', () => {
+  const s = createStore();
+  let scans = 0;
+  const rows = new Proxy(
+    Array.from({ length: 1000 }, () => ({ n: 0 })),
+    {
+      ownKeys(target) {
+        scans++;
+        return Reflect.ownKeys(target);
+      },
+    },
+  );
+  s.set('items', rows);
+  const edits = [...s.$.items];
+  for (const row of edits) row.n++;
+  assert.equal(scans, 0);
+  s.$.items.reverse();
+  let patches = 0;
+  s.onPatch(() => patches++);
+  for (const row of edits) row.n++;
+  assert.equal(patches, 1000);
+  assert.ok(scans <= 1);
+});
+
+test('pushing into a saved nested array does not repeatedly scan sibling rows', () => {
+  const s = createStore();
+  let scans = 0;
+  const sibling = new Proxy(
+    {},
+    {
+      ownKeys() {
+        scans++;
+        return [];
+      },
+    },
+  );
+  s.set('items', [sibling, []]);
+  const saved = s.$.items[1];
+  for (let i = 0; i < 100; i++) saved.push(i);
+  assert.equal(scans, 0);
 });

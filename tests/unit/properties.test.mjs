@@ -167,3 +167,56 @@ test('redefining a leaf releases the old source and refreshes readers', () => {
   stop();
   assert.deepEqual(seen, [1, 2]);
 });
+
+test('saved row edits publish exactly the current list across replacements and removals', () =>
+  check(
+    fc.property(
+      fc.array(fc.tuple(fc.constantFrom('replace', 'edit', 'remove', 'append', 'reverse'), fc.nat()), {
+        minLength: 1,
+        maxLength: 30,
+      }),
+      (steps) => {
+        const store = createStore();
+        const $ = store.$;
+        $.rows = [{ value: 0 }];
+        const saved = [$.rows[0]];
+        const values = [0];
+        let order = [0];
+        let emitted = [];
+        store.onPatch((patch) => emitted.push(patch.rows.map((row) => row.value)));
+        for (const [op, n] of steps) {
+          emitted = [];
+          const id = n % saved.length;
+          let notify = true;
+          if (op === 'edit') {
+            saved[id].value++;
+            values[id]++;
+            notify = order.includes(id);
+          } else if (op === 'append') {
+            order.push(saved.length);
+            values.push(n);
+            $.rows.push({ value: n });
+            saved.push($.rows.at(-1));
+          } else if (op === 'replace') {
+            order = [id, ...order];
+            $.rows = [saved[id], ...$.rows];
+          } else if (op === 'remove') {
+            if (!order.length) continue;
+            const index = n % order.length;
+            order.splice(index, 1);
+            $.rows.splice(index, 1);
+          } else {
+            if (order.length < 2) continue;
+            order.reverse();
+            $.rows.reverse();
+          }
+          const expected = order.map((i) => values[i]);
+          assert.deepEqual(emitted, notify ? [expected] : []);
+          assert.deepEqual(
+            $.rows.map((row) => row.value),
+            expected,
+          );
+        }
+      },
+    ),
+  ));

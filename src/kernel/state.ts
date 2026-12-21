@@ -29,6 +29,7 @@ const rawOf = new WeakMap<object, object>();
 const proxies = new WeakMap<Signal<any>, WeakMap<object, any>>();
 
 export const createStore = (): Store => {
+  const attached = new WeakMap<any[], WeakSet<object>>();
   const leaves = new Map<string, Signal<any>>();
   const kids = new Map<string, Set<string>>([['', new Set()]]);
   const shape = new Signal(0); // bumped on any structural change; enumerations subscribe to it
@@ -169,8 +170,24 @@ export const createStore = (): Store => {
    */
   const wrapArray = (raw: any[], s: Signal<any>, p: string): any => {
     const cache = (proxies.get(s) ?? proxies.set(s, new WeakMap()).get(s)) as WeakMap<object, any>;
-    const touch = () => {
-      note(p, raw);
+    // Reads establish membership cheaply. Only a saved reference used after a structural
+    // change needs a search. Never run unrelated getters or loop on cyclic rows.
+    const touch = (target: object, structural: boolean) => {
+      const current = s.peek();
+      if (leaves.get(p) !== s || !Array.isArray(current)) return true;
+      if (target !== current && !attached.get(current)?.has(target)) {
+        const seen = new Set<object>([current]);
+        for (const obj of seen) {
+          for (const key of Object.keys(obj)) {
+            const v = Object.getOwnPropertyDescriptor(obj, key)?.value;
+            if (Array.isArray(v) || isPlain(v)) seen.add(rawOf.get(v) ?? v);
+          }
+        }
+        if (!seen.has(target)) return true;
+        attached.set(current, new WeakSet(seen));
+      }
+      if (structural) attached.delete(current);
+      note(p, current);
       s.bump();
       return true;
     };
@@ -183,15 +200,24 @@ export const createStore = (): Store => {
             if (typeof v === 'function' && Array.isArray(t)) return (...a: any[]) => batch(() => v.apply(r, a));
             if (!v || typeof v !== 'object' || !(Array.isArray(v) || isPlain(v))) return v;
             const d = Object.getOwnPropertyDescriptor(t, k);
-            return d && !d.configurable && !d.writable ? v : wrap(v); // frozen data: the proxy invariant forbids wrapping
+            if (d && !d.configurable && !d.writable) return v; // frozen data
+            const child = rawOf.get(v) ?? v;
+            const current = s.peek();
+            const live = attached.get(current);
+            if (t === current || live?.has(t)) {
+              if (live) live.add(child);
+              else attached.set(current, new WeakSet([child]));
+            }
+            return wrap(child);
           },
           set: (t, k, v) => {
+            const old = Object.getOwnPropertyDescriptor(t, k)?.value;
             (t as any)[k] = rawOf.get(v) ?? v;
-            return touch();
+            return touch(t, typeof old === 'object' || (k === 'length' && Array.isArray(t) && old > t.length));
           },
           deleteProperty: (t, k) => {
             delete (t as any)[k];
-            return touch();
+            return touch(t, true);
           },
         });
         cache.set(target, px);
