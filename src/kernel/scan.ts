@@ -11,7 +11,7 @@ export type PluginMeta = {
   args?: string[];
 };
 
-const NETWORK = ['httpGet', 'httpPost', 'httpPut', 'httpPatch', 'httpDelete', 'websocket', 'boost'];
+const NETWORK = ['httpGet', 'httpPost', 'httpPut', 'httpPatch', 'httpDelete', 'websocket'];
 
 export const implied: Record<string, string[]> = {
   ...Object.fromEntries(NETWORK.map((n) => [n, ['applyElements', 'applyState']])),
@@ -39,8 +39,7 @@ export const builtinPlugins = (): PluginMeta[] =>
  */
 export const customPluginMeta = (exportName: string, source: string, from: string): PluginMeta | undefined => {
   const re = new RegExp(
-    `export\\s+const\\s+${exportName}\\s*(?::[^=]+)?=\\s*(attribute|action|handler)\\s*\\(\\s*\\{([\\s\\S]*?)\\}\\s*\\)`,
-    'm',
+    `export\\s+const\\s+${esc(exportName)}\\s*(?::[^=]+)?=\\s*(attribute|action|handler)\\s*\\(\\s*\\{([\\s\\S]*?)\\}\\s*\\)`,
   );
   const m = re.exec(source);
   if (!m) return;
@@ -99,11 +98,11 @@ export const selectPlugins = (
 ): Selection => {
   const known = [...builtinPlugins(), ...custom];
   const byExport = new Map(known.map((p) => [p.export, p]));
-  const reasons: Record<string, string> = {};
+  const reasons: Record<string, string> = Object.create(null);
   const add = (exp: string, why: string) => {
     if (!byExport.has(exp) || reasons[exp]) return;
     reasons[exp] = why;
-    for (const dep of implied[exp] ?? []) add(dep, exp);
+    if (Object.hasOwn(implied, exp)) for (const dep of implied[exp]) add(dep, exp);
   };
   for (const exp of always) add(exp, 'always');
   const text = sources.join('\n');
@@ -111,14 +110,25 @@ export const selectPlugins = (
     if (!reasons[p.export] && (p.type !== 'handler' || custom.includes(p)) && mentions(text, p, prefixes))
       add(p.export, 'used');
   const plugins = known.filter((p) => reasons[p.export]);
-  return { plugins, reasons, unused: known.filter((p) => !reasons[p.export]).map((p) => p.export) };
+  return { plugins, reasons: { ...reasons }, unused: known.filter((p) => !reasons[p.export]).map((p) => p.export) };
 };
 
 export const generatePluginsModule = (sel: Selection): string => {
   const groups = new Map<string, string[]>();
-  for (const p of sel.plugins) groups.set(p.from, [...(groups.get(p.from) ?? []), p.export]);
+  // Keep imported bindings distinct from the generated plugins and report exports.
+  const alias = sel.plugins.some((p) => p.export === 'plugins' || p.export === 'report');
+  const locals = sel.plugins.map((p, i) => {
+    const local = alias ? `p${i}` : p.export;
+    groups.set(p.from, [...(groups.get(p.from) ?? []), alias ? `${p.export} as ${local}` : local]);
+    return local;
+  });
   const imports = [...groups]
     .map(([from, names]) => `import { ${names.join(', ')} } from ${JSON.stringify(from)}`)
     .join('\n');
-  return `${imports}\nexport const plugins = [${sel.plugins.map((p) => p.export).join(', ')}]\nexport const report = ${JSON.stringify({ reasons: sel.reasons, unused: sel.unused }, null, 2)}\n`;
+  // An object literal needs a computed key to preserve an own "__proto__" entry.
+  const report = JSON.stringify({ reasons: sel.reasons, unused: sel.unused }, null, 2).replace(
+    '"__proto__":',
+    '["__proto__"]:',
+  );
+  return `${imports}\nexport const plugins = [${locals.join(', ')}]\nexport const report = ${report}\n`;
 };
