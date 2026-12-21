@@ -878,3 +878,37 @@ test('a cancelled dialog opening or external reopen gives cleanup no claim on th
   dialog.close();
   assert.deepEqual(errors, []);
 });
+
+test('dialog cleanup does not reset a replacement opening during close', async (t) => {
+  const { render, stage, sigmx } = withRegistry(t);
+  const opener = await render(
+    '<button data-dialog-open="sheet">Show</button><dialog data-dialog id="sheet"><p data-dialog-body>Loading</p></dialog>',
+  );
+  const dialog = stage.querySelector('dialog');
+  click(opener);
+  const close = dialog.close.bind(dialog);
+  t.mock.method(dialog, 'close', () => {
+    close();
+    dialog.showModal();
+    dialog.firstChild.textContent = 'New owner';
+  });
+  sigmx.destroy();
+  assert.equal(dialog.open, true);
+  assert.equal(dialog.textContent, 'New owner');
+  close();
+});
+
+test('repeated silent dismissals keep only one pending dialog cleanup', async (t) => {
+  const { render, stage, sigmx } = withRegistry(t);
+  const opener = await render('<button data-dialog-open="sheet">Show</button><dialog data-dialog id="sheet"></dialog>');
+  const dialog = stage.querySelector('dialog');
+  const close = t.mock.method(dialog, 'close');
+  for (let i = 0; i < 100; i++) {
+    click(opener);
+    dialog.removeAttribute('open');
+  }
+  click(opener);
+  sigmx.destroy();
+  assert.equal(close.mock.callCount(), 1);
+  assert.equal(dialog.open, false);
+});

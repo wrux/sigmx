@@ -28,10 +28,12 @@ export const dialog = attribute({
     const body = () =>
       [...el.querySelectorAll<HTMLElement>('[data-dialog-body]')].find((b) => b.closest('dialog') === el);
     const initial = body()?.innerHTML;
-    let trigger: HTMLElement | undefined;
-    let opening = false;
+    let off: (() => void) | undefined;
+    const forget = () => {
+      off?.();
+      off = undefined;
+    };
     const reset = () => {
-      trigger = undefined;
       const b = body();
       if (b && initial !== undefined) b.innerHTML = initial;
       el.scrollTop = 0;
@@ -43,18 +45,21 @@ export const dialog = attribute({
       if (opener instanceof HTMLAnchorElement && modified(e)) return;
       e.preventDefault();
       if (el.open) return;
-      trigger = opener;
-      opening = true;
-      try {
-        el.showModal();
-      } finally {
-        opening = false;
-        if (!el.open) trigger = undefined;
-      }
+      forget(); // Also cover environments without beforetoggle.
+      el.showModal();
+      if (!el.open) return;
+      // Register after showModal settles. If a synchronous event destroyed the app,
+      // cleanup runs immediately, once the browser has actually opened the dialog.
+      off = ctx.cleanup(() => {
+        el.close();
+        if (el.open) return; // Returning focus may have opened a new modal.
+        reset();
+        if (document.activeElement === document.body) opener.focus({ preventScroll: true });
+      });
     });
     ctx.listen(el, 'beforetoggle', (e: ToggleEvent) => {
       // An external showModal() can reopen this element before its queued close event.
-      if (!opening && e.newState === 'open') trigger = undefined;
+      if (e.newState === 'open') forget();
     });
     ctx.listen(el, 'click', (e: MouseEvent) => {
       const target = e.target as Element;
@@ -67,15 +72,9 @@ export const dialog = attribute({
       if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) el.close();
     });
     ctx.listen(el, 'close', () => {
-      if (!el.open) reset(); // Native close events can arrive after a new showModal().
-    });
-    return () => {
-      // Detaching a modal drops it from the top layer but leaves its open attribute behind.
-      if (!trigger) return;
-      const opener = trigger;
-      el.close();
+      if (el.open) return;
+      forget();
       reset();
-      if (document.activeElement === document.body) opener.focus({ preventScroll: true });
-    };
+    });
   },
 });

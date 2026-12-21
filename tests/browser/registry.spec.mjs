@@ -417,3 +417,44 @@ test('dialog cleanup leaves a new external opening alone before the queued close
   });
   await expect(page.locator('dialog:modal')).toContainText('External result', { timeout: 1000 });
 });
+
+for (const event of ['beforetoggle', 'focusin']) {
+  test(`dialog teardown during ${event} cannot leave an orphaned modal`, async ({ page }) => {
+    const state = await page.evaluate((event) => {
+      const dialog = document.querySelector('dialog');
+      const opener = document.querySelector('[data-dialog-open]');
+      opener.focus();
+      let called = false;
+      dialog.addEventListener(
+        event,
+        () => {
+          called = true;
+          window.app.destroy();
+        },
+        { once: true },
+      );
+      opener.click();
+      return [called, dialog.open, document.activeElement === opener, document.documentElement.style.overflow];
+    }, event);
+    expect(state).toEqual([true, false, true, '']);
+  });
+}
+
+test('dialog teardown preserves a new modal opened by the returning focus handler', async ({ page }) => {
+  await page.getByRole('button', { name: 'Details' }).press('Enter');
+  const result = await page.evaluate(() => {
+    const dialog = document.querySelector('dialog');
+    const body = dialog.querySelector('[data-dialog-body]');
+    document.querySelector('[data-dialog-open]').addEventListener(
+      'focus',
+      () => {
+        dialog.showModal();
+        body.textContent = 'New owner';
+      },
+      { once: true },
+    );
+    window.app.destroy();
+    return [dialog.matches(':modal'), body.textContent];
+  });
+  expect(result).toEqual([true, 'New owner']);
+});
