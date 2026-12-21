@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Auto mode selects custom plugins independently when their JavaScript export names match built-ins. Both can now ship together without duplicate imports.
+
 - Auto mode discovers custom exports containing `$`, skips unused exports with names like `toString` and generates valid modules for plugins exported as `plugins` or `report`.
 
 - Announcements skip CSS-hidden live regions. Inside a native modal on an inert page, announcements reuse the dialog’s live regions and disclosure keyboard navigation skips only inactive items.

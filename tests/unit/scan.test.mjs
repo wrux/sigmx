@@ -11,6 +11,57 @@ import {
 
 const moduleUrl = (source) => `data:text/javascript,${encodeURIComponent(source)}`;
 
+test('a shared export name selects each directive independently and loads both together', async () => {
+  const source = "const attribute = p => p; export const text = attribute({name:'caption'})";
+  const custom = discoverPluginMeta(source, moduleUrl(source));
+  for (const [markup, expected] of [
+    ['', []],
+    ['<p data-text>', ['text']],
+    ['<p data-caption>', ['caption']],
+    ['<p data-caption data-text>', ['text', 'caption']],
+  ]) {
+    const sel = selectPlugins([markup], { custom });
+    assert.deepEqual(
+      sel.plugins.map((p) => p.name),
+      expected,
+    );
+    const code = generatePluginsModule(sel).replace(
+      '"sigmx/plugins"',
+      JSON.stringify(new URL('../../dist/plugins/index.js', import.meta.url).href),
+    );
+    const { plugins, report } = await import(moduleUrl(code));
+    assert.deepEqual(
+      plugins.map((p) => p.name),
+      expected,
+    );
+    for (const [key, name] of [
+      ['text', 'text'],
+      ['custom:text', 'caption'],
+    ]) {
+      assert.equal(report.reasons[key], expected.includes(name) ? 'used' : undefined);
+      assert.equal(report.unused.includes(key), !expected.includes(name));
+    }
+  }
+});
+
+test('only built-in network exports imply built-in patch handlers', () => {
+  const custom = discoverPluginMeta(
+    `export const httpGet = action({name:'fetchLocal'})
+    export const applyState = handler({name:'localState'})`,
+    '/local.js',
+  );
+  const scan = (source, always = []) => selectPlugins([source], { custom, always }).reasons;
+  assert.deepEqual(scan('@fetchLocal()'), { 'custom:httpGet': 'used' });
+  assert.deepEqual(scan('@get()'), { httpGet: 'used', applyElements: 'httpGet', applyState: 'httpGet' });
+  assert.deepEqual(scan('', ['custom:httpGet']), { 'custom:httpGet': 'always' });
+  assert.deepEqual(scan('', ['httpGet']), {
+    httpGet: 'always',
+    'custom:httpGet': 'always',
+    applyElements: 'httpGet',
+    applyState: 'httpGet',
+  });
+});
+
 test('automatic and explicit discovery match dollar signs literally in plugin exports', () => {
   const source = "export const $save = action({name:'save'}); export const log$ = handler({name:'log'})";
   const found = discoverPluginMeta(source, '/custom.js');

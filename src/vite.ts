@@ -182,7 +182,7 @@ export const sigmxAuto = (o: AutoOptions = {}) => ({
     const sel = scanProject(o);
     for (const f of sel.files) this.addWatchFile?.(f);
     if (o.log ?? true) {
-      const names = sel.plugins.map((p) => p.export);
+      const names = Object.keys(sel.reasons);
       console.info(`[sigmx] auto: ${names.length} plugins (${names.join(', ')}); ${sel.unused.length} unused`);
     }
     return generatePluginsModule(sel);

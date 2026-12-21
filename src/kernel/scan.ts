@@ -96,27 +96,36 @@ export const selectPlugins = (
     custom = [],
   }: { prefixes?: string[]; always?: string[]; custom?: PluginMeta[] } = {},
 ): Selection => {
-  const known = [...builtinPlugins(), ...custom];
-  const byExport = new Map(known.map((p) => [p.export, p]));
+  const known = new Map(builtinPlugins().map((p) => [p.export, p]));
+  // Keep the bare key for built-in dependencies when a custom export shares its name.
+  for (const p of custom) known.set(known.has(p.export) ? `custom:${p.export}` : p.export, p);
   const reasons: Record<string, string> = Object.create(null);
   const add = (exp: string, why: string) => {
-    if (!byExport.has(exp) || reasons[exp]) return;
+    if (!known.has(exp) || reasons[exp]) return;
     reasons[exp] = why;
     if (Object.hasOwn(implied, exp)) for (const dep of implied[exp]) add(dep, exp);
   };
-  for (const exp of always) add(exp, 'always');
+  for (const exp of always) {
+    add(exp, 'always');
+    add(`custom:${exp}`, 'always');
+  }
   const text = sources.join('\n');
-  for (const p of known)
-    if (!reasons[p.export] && (p.type !== 'handler' || custom.includes(p)) && mentions(text, p, prefixes))
-      add(p.export, 'used');
-  const plugins = known.filter((p) => reasons[p.export]);
-  return { plugins, reasons: { ...reasons }, unused: known.filter((p) => !reasons[p.export]).map((p) => p.export) };
+  const plugins: PluginMeta[] = [];
+  for (const [key, p] of known)
+    if (!reasons[key] && (p.type !== 'handler' || custom.includes(p)) && mentions(text, p, prefixes)) add(key, 'used');
+  const unused: string[] = [];
+  for (const [key, p] of known) {
+    if (reasons[key]) plugins.push(p);
+    else unused.push(key);
+  }
+  return { plugins, reasons: { ...reasons }, unused };
 };
 
 export const generatePluginsModule = (sel: Selection): string => {
   const groups = new Map<string, string[]>();
   // Keep imported bindings distinct from the generated plugins and report exports.
-  const alias = sel.plugins.some((p) => p.export === 'plugins' || p.export === 'report');
+  const names = ['plugins', 'report', ...sel.plugins.map((p) => p.export)];
+  const alias = new Set(names).size !== names.length;
   const locals = sel.plugins.map((p, i) => {
     const local = alias ? `p${i}` : p.export;
     groups.set(p.from, [...(groups.get(p.from) ?? []), alias ? `${p.export} as ${local}` : local]);

@@ -58,6 +58,8 @@ The build prints what was selected:
 
 `report.reasons` maps each selected export to `'used'`, `'always'` or the export that implied it (`applyElements: 'httpGet'`); `report.unused` lists what was left out. The scanned files are registered as watch files, so adding a directive in dev triggers a rescan. Every option is on the [Vite plugin](/docs/tooling/vite/) page, with a plain-HTML and a framework configuration.
 
+If a custom plugin shares a JavaScript export name with a built-in, auto mode checks each plugin's registered name independently. For example, a custom `text` export registered as `caption` ships for `data-caption`. The built-in ships for `data-text`. The report distinguishes them as `custom:text` and `text`. In this case, `always: ['text']` includes both and `always: ['custom:text']` forces only the custom plugin.
+
 ## Without a bundler plugin
 
 The CLI writes the same module to a file you check in or generate in CI, whatever builds the rest of your project:
