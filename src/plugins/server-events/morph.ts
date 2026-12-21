@@ -53,13 +53,27 @@ const hasKeptChild = (n: Node, ctx: Ctx) => isEl(n) && idsIn(n).some((e) => ctx.
 const unchanged = (a: Node, b: Node) =>
   a === b || (a.isEqualNode(b) && !(isEl(a) && (a.localName === 'template' || a.querySelector('template'))));
 
+const notify = (el: Element) => el.dispatchEvent(new Event('sigmx-prop-change', { bubbles: true }));
+
+// An option or group can be patched directly. Compare the owning field once per patch.
+export const watchSelect = (target: Element) => {
+  // A named form control can shadow target.closest.
+  const el = Element.prototype.closest.call(target, 'select') as HTMLSelectElement | null;
+  if (!el) return;
+  const read = () => JSON.stringify([el.multiple, Array.from(el.selectedOptions, (o) => o.value)]);
+  const before = read();
+  return () => {
+    if (before !== read()) notify(el);
+  };
+};
+
 const morphNode = (a: Node, b: Node, ctx: Ctx): void => {
   if (a !== ctx._root && unchanged(a, b)) return;
   if (a.nodeName !== b.nodeName || (b as Element).localName === 'script')
     fresh(b, (n) => (a as ChildNode).replaceWith(n));
   else if (!isEl(a)) a.nodeValue = b.nodeValue;
   else if (!(a.hasAttribute(ctx._ignore) && (b as Element).hasAttribute(ctx._ignore))) {
-    const el = a as HTMLInputElement & Pick<HTMLSelectElement, 'selectedOptions'> & Pick<HTMLOptionElement, 'selected'>;
+    const el = a as HTMLInputElement & Pick<HTMLOptionElement, 'selected'>;
     const next = b as typeof el;
     const tag = a.localName;
     const keep = (next.getAttribute(ctx._preserve) ?? a.getAttribute(ctx._preserve) ?? '').split(/\s+/);
@@ -68,8 +82,7 @@ const morphNode = (a: Node, b: Node, ctx: Ctx): void => {
     const value = input && next.type !== 'file' && differs('value');
     const checked = input && differs('checked');
     const text = tag === 'textarea' && !keep.includes('value') && el.defaultValue !== next.defaultValue;
-    const selection = () => tag === 'select' && JSON.stringify([...el.selectedOptions].map((o) => o.value));
-    const selected = selection();
+    const check = tag === 'select' && a !== ctx._root ? watchSelect(a) : undefined;
     const option = tag === 'option' && differs('selected');
     syncAttributes(a, next, keep);
     // The new type and constraints must be in force before assigning live values.
@@ -83,8 +96,8 @@ const morphNode = (a: Node, b: Node, ctx: Ctx): void => {
       if (tag === 'template') a.innerHTML = next.innerHTML;
       else morphChildren(a, b, ctx);
     }
-    if (value || checked || text || selected !== selection())
-      a.dispatchEvent(new Event('sigmx-prop-change', { bubbles: true }));
+    if (value || checked || text) notify(a);
+    check?.();
   }
 };
 
@@ -195,7 +208,9 @@ const entry =
       _ignore: ignore,
       _preserve: o.preserveAttr ?? 'data-preserve-attr',
     };
+    const check = watchSelect(target);
     step(target, next, ctx);
+    check?.();
     ctx._scroll?.forEach(([x, y], el) => {
       el.scrollLeft = x;
       el.scrollTop = y;

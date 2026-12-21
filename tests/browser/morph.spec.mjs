@@ -306,6 +306,54 @@ test.describe('server patch lifecycle', () => {
     expect(result).toEqual(['C', 'C']);
   });
 
+  test('switching multiple on and off changes the signal shape even with the same option selected', async ({
+    page,
+  }) => {
+    const result = await page.evaluate(async () => {
+      const values = [];
+      for (const attr of ['', 'multiple', '']) {
+        await window.update(`<select id="lang" data-bind:lang ${attr}><option selected>ไทย</option></select>`);
+        values.push(JSON.parse(JSON.stringify(window.signals.lang)));
+      }
+      return values;
+    });
+    expect(result).toEqual(['ไทย', ['ไทย'], 'ไทย']);
+  });
+
+  test('an inner option patch updates the bound selection exactly once', async ({ page }) => {
+    const result = await page.evaluate(async () => {
+      await window.update('<select id="lang" multiple data-bind:lang><option selected>ไทย</option></select>');
+      const select = document.querySelector('#lang');
+      let updates = 0;
+      select.addEventListener('sigmx-prop-change', () => updates++);
+      for (const label of ['First', 'Renamed'])
+        await window.update(
+          `<option value="日本語" selected>${label}</option><option selected>العربية</option>`,
+          '#lang',
+        );
+      return { values: [...window.signals.lang], updates };
+    });
+    expect(result).toEqual({ values: ['日本語', 'العربية'], updates: 1 });
+  });
+
+  test('direct option patches keep the owning select in sync without duplicate notifications', async ({ page }) => {
+    const result = await page.evaluate(async () => {
+      await window.update(
+        '<select id="lang" multiple data-bind:lang><optgroup label="A"><option id="a" selected>A</option></optgroup></select>',
+      );
+      const updates = [];
+      document
+        .querySelector('#lang')
+        .addEventListener('sigmx-prop-change', () => updates.push([...window.signals.lang]));
+      await window.update('<option id="a" selected>B</option>', '#a', 'outer');
+      await window.update('<option id="b" selected>C</option>', 'optgroup', 'append');
+      await window.update('<option>D</option>', '#b', 'after');
+      await window.update('', '#a', 'remove');
+      return updates;
+    });
+    expect(result).toEqual([['B'], ['B', 'C'], ['C']]);
+  });
+
   test('switching a bound text field to a number updates the signal type on edit', async ({ page }) => {
     const result = await page.evaluate(async () => {
       await window.update('<input id="field" type="text" data-bind:qty>');

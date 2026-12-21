@@ -27,9 +27,9 @@
     },
     {
       "name": "essentials preset (state, rendering, forms, requests, morph)",
-      "raw": 25007,
-      "gzip": 10982,
-      "brotli": 10137
+      "raw": 25230,
+      "gzip": 11067,
+      "brotli": 10214
     },
     {
       "name": "minimal + CSP compiler",
@@ -39,33 +39,33 @@
     },
     {
       "name": "minimal + fetch + server handlers (morph)",
-      "raw": 22367,
-      "gzip": 9945,
-      "brotli": 9161
+      "raw": 22547,
+      "gzip": 10012,
+      "brotli": 9216
     },
     {
       "name": "everything (compact standalone, 40 plugins)",
-      "raw": 31822,
-      "gzip": 13602,
-      "brotli": 12504
+      "raw": 32045,
+      "gzip": 13699,
+      "brotli": 12564
     },
     {
       "name": "everything (standalone build)",
-      "raw": 33519,
-      "gzip": 14298,
-      "brotli": 13160
+      "raw": 33742,
+      "gzip": 14387,
+      "brotli": 13220
     },
     {
       "name": "compact standalone, shipped (40 plugins) (esbuild + terser)",
-      "raw": 31285,
-      "gzip": 12828,
-      "brotli": 11759
+      "raw": 31508,
+      "gzip": 12922,
+      "brotli": 11847
     },
     {
       "name": "full standalone, shipped (50 plugins) (esbuild + terser)",
-      "raw": 32922,
-      "gzip": 13476,
-      "brotli": 12378
+      "raw": 33145,
+      "gzip": 13586,
+      "brotli": 12447
     }
   ],
   "perPlugin": [
@@ -135,9 +135,9 @@
     {
       "export": "bind",
       "name": "bind",
-      "raw": 1812,
-      "gzip": 804,
-      "brotli": 737
+      "raw": 1855,
+      "gzip": 824,
+      "brotli": 741
     },
     {
       "export": "init",
@@ -331,9 +331,9 @@
     {
       "export": "applyElements",
       "name": "patch-elements (morph)",
-      "raw": 4596,
-      "gzip": 1859,
-      "brotli": 1698
+      "raw": 4776,
+      "gzip": 1935,
+      "brotli": 1778
     },
     {
       "export": "applyState",

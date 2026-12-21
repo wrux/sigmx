@@ -39,7 +39,11 @@ export const bind = dir('bind', 0, ({ el, attr, key, value, cased, mods, store, 
       el.checked = Array.isArray(v) ? v.includes(el.value) : el.value === 'on' ? !!v : v === el.value;
     else if (t === 'radio') el.checked = String(v) === el.value;
     else if (select && el.multiple) {
-      for (const o of el.options) o.selected = Array.isArray(v) && v.map(String).includes(o.value);
+      const selected = new Set(Array.isArray(v) ? v.map(String) : []);
+      for (const o of el.options) {
+        const on = selected.has(o.value);
+        if (o.selected !== on) o.selected = on;
+      }
     } else if (!('value' in (el as Element))) el.setAttribute('value', str(v));
     // Keep an incomplete number such as '-' or '1e' while the user is typing.
     else if (t !== 'file' && str(v) !== el.value && !el.validity?.badInput) el.value = str(v);

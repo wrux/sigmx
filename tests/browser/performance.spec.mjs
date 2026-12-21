@@ -352,3 +352,49 @@ test('writing DOM from onSettled cannot trigger another flush through the observ
   });
   expect(counts).toEqual({ mounted: 0, updated: 1, rows: 500 });
 });
+
+test('multi-select converts each selected value once and only writes changed options', async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const { createSigmx } = await import('/dist/kernel/index.js');
+    const { all } = await import('/dist/presets/all.js');
+    const app = createSigmx({ autoStart: false, plugins: all });
+    const main = document.querySelector('main');
+    main.innerHTML = '<select multiple data-bind:chosen></select>';
+    const field = main.firstElementChild;
+    for (let i = 0; i < 500; i++) field.add(new Option(String(i), String(i)));
+    app.$.chosen = Array.from({ length: 250 }, (_, i) => i);
+    app.apply(main);
+    let conversions = 0;
+    const writes = [];
+    const selected = Object.getOwnPropertyDescriptor(HTMLOptionElement.prototype, 'selected');
+    for (const option of field.options) {
+      Object.defineProperty(option, 'selected', {
+        get: selected.get,
+        set(value) {
+          writes.push([this.value, value]);
+          selected.set.call(this, value);
+        },
+      });
+    }
+    const next = Array.from({ length: 250 }, (_, i) => ({
+      toString() {
+        conversions++;
+        return String(i + 1);
+      },
+    }));
+    app.$.chosen = next;
+    const values = [...field.selectedOptions].map((o) => o.value);
+    const changed = writes.splice(0);
+    field.dispatchEvent(new Event('change'));
+    const replay = writes.length;
+    app.destroy();
+    return { conversions, changed, values, replay };
+  });
+  expect(result.values).toEqual(Array.from({ length: 250 }, (_, i) => String(i + 1)));
+  expect(result.conversions).toBe(250);
+  expect(result.changed).toEqual([
+    ['0', false],
+    ['250', true],
+  ]);
+  expect(result.replay).toBe(0);
+});

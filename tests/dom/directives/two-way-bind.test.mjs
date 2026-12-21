@@ -91,6 +91,23 @@ test('select single and multiple', async (t) => {
   assert.equal(multi.options[0].selected, false);
 });
 
+test('multi-select matches exact string values across groups, duplicates and in-place edits', async (t) => {
+  const { $, render } = app(t);
+  $.items = [1, '東京', 1];
+  const el = await render(`<select multiple data-bind:items>
+    <optgroup label="A"><option>1</option><option>01</option></optgroup>
+    <optgroup label="B"><option>東京</option><option>1</option><option>🚀</option></optgroup>
+  </select>`);
+  const selected = () => [...el.options].filter((o) => o.selected).map((o) => o.value);
+  assert.deepEqual(selected(), ['1', '東京', '1']);
+  $.items.splice(0, 3, '01', '🚀');
+  assert.deepEqual(selected(), ['01', '🚀']);
+  $.items = '01';
+  assert.deepEqual(selected(), []);
+  $.items = ['東京'];
+  assert.deepEqual(selected(), ['東京']);
+});
+
 test('textarea and __event adapters', async (t) => {
   const { $, render } = app(t);
   $.note = 'n';

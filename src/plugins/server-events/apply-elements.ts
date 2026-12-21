@@ -1,5 +1,5 @@
 import { srv } from '../def.js';
-import { activateScripts, fresh, isEl, morph, morphInner, syncAttributes } from './morph.js';
+import { activateScripts, fresh, isEl, morph, morphInner, syncAttributes, watchSelect } from './morph.js';
 
 /** Server event `patch-elements`: `elements <html>`, `selector`, `mode`. */
 export const applyElements = srv('patch-elements', (runtime, { elements = '', selector = '', mode = 'outer' }) => {
@@ -34,7 +34,9 @@ export const applyElements = srv('patch-elements', (runtime, { elements = '', se
     if (mode === 'outer' && isEl(nodes[0]) && !nodes[1]) morph(t, nodes[0] as Element, o);
     else if (mode === 'inner') morphInner(t, content as DocumentFragment, o);
     else {
+      const check = watchSelect(t);
       (t as any)[swap ? 'replaceWith' : mode](...nodes);
+      check?.();
       for (const n of nodes) activateScripts(n);
     }
   };

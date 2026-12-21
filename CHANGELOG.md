@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Select bindings follow server changes to `multiple` and direct patches to options and groups. Multi-select updates convert each selected value once and write only the options that change.
+
 - Pending file reads no longer overwrite newer selections or publish after a reset, rebind or unmount.
 
 - Escape closes an open disclosure inside a modal without dismissing the dialog. Disclosures leave keyboard input alone during text composition and when a child control has handled the key.

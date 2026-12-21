@@ -158,3 +158,17 @@ test('replaying an identical server patch mounts a click directive only once', a
   assert.equal($.count, 1);
   assert.deepEqual(errors, []);
 });
+
+test('selection notifications track the field shape and value across whole and partial patches', async (t) => {
+  const { sigmx, $, render } = app(t);
+  const el = await render('<select id="lang" data-bind:lang><option selected>A</option></select>');
+  const seen = [];
+  el.addEventListener('sigmx-prop-change', () => seen.push(Array.isArray($.lang) ? [...$.lang] : $.lang));
+  const patch = (mode, elements, selector = '#lang') => handle(sigmx, 'patch-elements', { selector, mode, elements });
+  patch('outer', '<select id="lang" multiple data-bind:lang><option selected>A</option></select>');
+  patch('inner', '<option id="a" selected>B</option>');
+  patch('append', '<option selected>C</option>');
+  patch('append', '<option>D</option>');
+  patch('remove', '', '#a');
+  assert.deepEqual(seen, [['A'], ['B'], ['B', 'C'], ['C']]);
+});
