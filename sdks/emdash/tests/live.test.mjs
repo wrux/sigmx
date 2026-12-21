@@ -259,33 +259,36 @@ test('liveContent sends keep-alive comments and survives a render that throws', 
   }
 });
 
-test('every open stream gets the change, and one stream never runs two renders at once', async () => {
-  const log = [];
-  const open = (name, ms) =>
-    reader(
-      liveContent({
-        request: new Request('http://site/live'),
-        debounce: 5,
-        render: async ({ changes }) => {
-          log.push(`${name} start ${changes.length}`);
-          await wait(ms);
-          log.push(`${name} end`);
-        },
-      }),
-    );
-  const a = open('a', 40);
-  const b = open('b', 0);
-  await a.until(/: open/);
-  await b.until(/: open/);
-  emitContentChange({ kind: 'save', collection: 'posts', id: '1' });
-  await wait(20); // a is still rendering the first change
-  emitContentChange({ kind: 'publish', collection: 'posts', id: '1' });
-  await wait(120);
-  const forA = log.filter((l) => l.startsWith('a'));
-  assert.deepEqual(forA, ['a start 1', 'a end', 'a start 1', 'a end'], 'the second render waits for the first');
-  assert.equal(log.filter((l) => l === 'b start 1').length, 2);
-  await a.cancel();
-  await b.cancel();
+test('every open stream gets the change, and one stream never runs two renders at once', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const gate = Promise.withResolvers();
+  const open = (slow) => {
+    const log = [];
+    const response = liveContent({
+      request: new Request('http://site/live'),
+      debounce: 5,
+      render: async ({ changes: [{ kind }] }) => {
+        log.push(`start ${kind}`);
+        if (slow && kind === 'save') await gate.promise;
+        log.push(`end ${kind}`);
+      },
+    });
+    t.after(() => response.body.cancel());
+    return log;
+  };
+  const slow = open(true);
+  const fast = open(false);
+  for (const kind of ['save', 'publish']) {
+    emitContentChange({ kind, collection: 'posts', id: '1' });
+    t.mock.timers.tick(5);
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+  const expected = ['start save', 'end save', 'start publish', 'end publish'];
+  assert.deepEqual(slow, ['start save']);
+  assert.deepEqual(fast, expected);
+  gate.resolve();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(slow, expected);
 });
 
 test('a function filter sees every change', async () => {
