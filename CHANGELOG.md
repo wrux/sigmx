@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- DOM patches respect focus moved to another control by a handler and restore keyboard focus inside open shadow roots after a fallback move.
+
 - Scoped and dotted patches respect computed parents and preserve existing leaves under `ifMissing`, including for server updates.
 
 - Array writes skip unchanged entries, preventing feedback loops when effects sort an ordered list. A failed truncation still reports removed rows. Frozen function entries retain their identity.

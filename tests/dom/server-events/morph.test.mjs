@@ -448,3 +448,23 @@ for (const [index, from] of articleVariants.entries()) {
     }
   });
 }
+
+test('respects focus assigned by a property change handler', (t) => {
+  const root = mount(t, '<div><button>Review</button><input value="old"></div>');
+  const field = root.lastElementChild;
+  field.focus();
+  field.addEventListener('sigmx-prop-change', () => root.firstElementChild.focus());
+  morph(root, el('<div><button>Review</button><input value="new"></div>'));
+  assert.ok(document.activeElement === root.firstElementChild);
+});
+
+test('restores the innermost focused control when moving a keyed shadow host', (t) => {
+  const root = mount(t, '<main><section><div id="host"></div></section></main>');
+  const host = root.querySelector('#host');
+  const nested = host.attachShadow({ mode: 'open' }).appendChild(document.createElement('div'));
+  const field = nested.attachShadow({ mode: 'open' }).appendChild(document.createElement('input'));
+  field.focus();
+  morph(root, el('<main><article><div id="host"></div></article></main>'));
+  assert.ok(root.querySelector('article > #host') === host);
+  assert.ok(nested.shadowRoot.activeElement === field);
+});

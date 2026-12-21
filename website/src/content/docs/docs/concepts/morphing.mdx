@@ -12,7 +12,9 @@ When HTML arrives with mode `outer` (the default) or `inner`, sigmx does not rep
 
 ## Identity by id
 
-An element whose `id` appears in both the old and the new tree is kept, wherever it ends up. It may be reordered or even moved out of a removed ancestor, and it keeps everything the browser attached to it: focus, selection, typed input values, scroll position, playing media, third-party widgets.
+When an element keeps its `id` and tag name, sigmx can reuse it even if its old parent disappears. This lets typed values, selection, scroll position and third-party widgets survive a reorder.
+
+If moving a node drops keyboard focus back to the page body, sigmx restores focus to the original control, including controls inside open shadow roots. If your patch handler focuses another element, such as a validation summary, focus stays there.
 
 Elements without an id are matched positionally by tag name.
 

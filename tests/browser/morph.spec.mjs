@@ -490,3 +490,44 @@ test('preserving a checkbox protects both the live state and the default used by
   });
   expect(state).toEqual([false, true, true]);
 });
+
+test('a validation handler can move focus to the error summary during a patch', async ({ page }) => {
+  const result = await page.evaluate(() => {
+    document.body.innerHTML = '<h2 id="errors" tabindex="-1">Errors</h2><input id="field" value="old">';
+    const field = document.querySelector('input');
+    field.focus();
+    const order = [];
+    document.addEventListener('focusin', (e) => order.push(e.target.id));
+    field.addEventListener('sigmx-prop-change', () => document.querySelector('#errors').focus());
+    window.patch('<h2 id="errors" tabindex="-1">Required</h2><input id="field" value="" aria-invalid="true">');
+    return [document.activeElement.id, order];
+  });
+  expect(result).toEqual(['errors', ['errors']]);
+});
+
+for (const shadow of [false, true]) {
+  test(`a moved ${shadow ? 'shadow' : 'light'} DOM editor keeps keyboard focus without moveBefore`, async ({
+    page,
+  }) => {
+    const result = await page.evaluate((shadow) => {
+      Object.defineProperty(Element.prototype, 'moveBefore', { value: undefined });
+      const editor = shadow ? '<div id="edit"></div>' : '<textarea id="edit"></textarea>';
+      document.body.innerHTML = `<section>${editor}</section>`;
+      const host = document.querySelector('#edit');
+      const field = shadow ? host.attachShadow({ mode: 'open' }).appendChild(document.createElement('textarea')) : host;
+      field.value = 'unfinished';
+      field.focus();
+      field.setSelectionRange(2, 6, 'backward');
+      window.patch(`<article>${editor}</article>`);
+      return [
+        field.getRootNode().activeElement === field,
+        field.selectionStart,
+        field.selectionEnd,
+        field.selectionDirection,
+      ];
+    }, shadow);
+    expect(result).toEqual([true, 2, 6, 'backward']);
+    await page.keyboard.type('X');
+    expect(await page.locator('textarea').inputValue()).toBe('unXshed');
+  });
+}

@@ -182,7 +182,9 @@ const entry =
     const islands = target.querySelector(marker) && next.querySelector(marker);
     const visible = (n: ParentNode) => idsIn(n).filter((e) => !islands || !e.parentElement?.closest(marker));
     const wanted = new Map(visible(next).map((e) => [id(e), e.tagName]));
-    const active = document.activeElement as HTMLElement | null;
+    const active = document.activeElement;
+    let focused = active;
+    while (focused?.shadowRoot?.activeElement) focused = focused.shadowRoot.activeElement;
     const ctx: Ctx = {
       _root: target,
       _keep: new Map(
@@ -198,7 +200,9 @@ const entry =
       el.scrollLeft = x;
       el.scrollTop = y;
     });
-    if (active && active !== document.activeElement && target.contains(active)) active.focus({ preventScroll: true });
+    // A fallback move can drop focus. Respect any new focus chosen by a patch handler.
+    if (active && active !== document.body && document.activeElement === document.body && target.contains(active))
+      (focused as HTMLElement).focus({ preventScroll: true });
   };
 
 export const morph = entry<Element>(morphNode);
