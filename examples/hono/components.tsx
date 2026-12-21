@@ -120,11 +120,11 @@ export const Home: FC = () => (
 
     <section class="card" data-signals="{ name: '' }">
       <CardHead title="HTML from a POST" tag="POST /api/greet" />
-      <form class="grid gap-4" data-on:submit__prevent="@post('/api/greet')" data-indicator:loading="">
+      <form class="grid gap-4" data-on:submit__prevent="if (!$loading) @post('/api/greet')" data-indicator:loading="">
         <label for="name">Your name</label>
         <input id="name" class="field" data-bind:name="" placeholder="Your name" />
         <div class="row">
-          <button type="submit" class="btn" data-attr:disabled="$loading">
+          <button type="submit" class="btn" data-attr:aria-disabled="String($loading)">
             Ask the server
           </button>
           <span class="busy" data-cloak="" data-show="$loading">
@@ -165,11 +165,11 @@ export const Home: FC = () => (
       <label for="email">Email address</label>
       <form
         class="row"
-        data-on:submit__prevent="@post('/api/subscribe', { contentType: 'form' })"
+        data-on:submit__prevent="if (!$sending) @post('/api/subscribe', { contentType: 'form' })"
         data-indicator:sending=""
       >
         <input id="email" class="field" type="email" name="email" placeholder="you@example.com" required />
-        <button type="submit" class="btn" data-attr:disabled="$sending">
+        <button type="submit" class="btn" data-attr:aria-disabled="String($sending)">
           Subscribe
         </button>
       </form>
@@ -185,7 +185,7 @@ export const Home: FC = () => (
       <div class="row">
         <button
           type="button"
-          class="btn aria-disabled:pointer-events-none aria-disabled:opacity-60"
+          class="btn"
           data-indicator="_running"
           data-on:click="if (!$_running) { $progress = 0; @get('/api/progress'); $_started = true }"
           data-attr:aria-disabled="String($_running)"

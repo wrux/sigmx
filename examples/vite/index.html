@@ -37,12 +37,12 @@
 
     <section class="card" data-signals="{ name: '' }">
       <div class="card-head"><h2>Binding and a custom plugin</h2><span class="tag">GET /api/greet</span></div>
-      <form class="grid gap-4" data-on:submit__prevent="@get('/api/greet')" data-indicator:loading>
+      <form class="grid gap-4" data-on:submit__prevent="if (!$loading) @get('/api/greet')" data-indicator:loading>
         <label for="name">Your name</label>
         <input id="name" class="field" data-bind:name placeholder="Your name">
         <p class="hint" data-cloak>Shouted by <code>data-upper</code>: <b class="tracking-wide text-bright" data-upper="$name || 'nobody'"></b></p>
         <div class="row">
-          <button type="submit" class="btn" data-attr:disabled="$loading">Ask the server</button>
+          <button type="submit" class="btn" data-attr:aria-disabled="String($loading)">Ask the server</button>
           <span class="busy" data-cloak data-show="$loading">asking…</span>
         </div>
       </form>

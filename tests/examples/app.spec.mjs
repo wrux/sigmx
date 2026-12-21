@@ -87,11 +87,68 @@ test(
     if (app === 'vite') return audit(page);
     const email = page.getByRole('textbox', { name: 'Email address' });
     await expect(page.getByLabel('Email address')).toHaveAttribute('name', 'email');
+    await email.fill('missing-domain');
+    const subscribe = page.getByRole('button', { name: 'Subscribe' });
+    await subscribe.press('Space');
+    await expect(email).toBeFocused();
+    await expect(page.locator('input:invalid')).toHaveId('email');
+    await expect(subscribe).toBeEnabled();
     await email.fill('a+b@example.org');
     await email.press('Enter');
     await expect(page.getByRole('status').filter({ hasText: 'a+b@example.org' })).toContainText('on the list');
     await expect(email).toBeFocused();
     await audit(page);
+  },
+);
+
+test(
+  'pending forms retain keyboard focus and reject duplicate submissions independently',
+  {
+    tag: '@greeting',
+  },
+  async ({ page }, { project }) => {
+    const forms = [
+      ['greet', 'Your name', 'Ask the server', 'Sofia'],
+      ['subscribe', 'Email address', 'Subscribe', 'mina@example.org'],
+    ];
+    if (project.metadata.app === 'vite') forms.pop();
+    const pending = [];
+    await page.route(/\/api\/(greet|subscribe)\b/, (route) => {
+      pending.push(route);
+    });
+    await page.evaluate(() => {
+      window.started = [];
+      document.addEventListener('sigmx-fetch', ({ detail }) => {
+        if (detail.type === 'started') window.started.push(detail.url);
+      });
+    });
+    for (const [index, [, label, action, value]] of forms.entries()) {
+      const field = page.getByLabel(label);
+      const submit = page.getByRole('button', { name: action });
+      await field.fill(value);
+      await submit.press('Space');
+      await expect.poll(() => pending.length).toBe(index + 1);
+      await expect(submit).toBeDisabled();
+      await expect(submit).toBeFocused();
+      await page.keyboard.press('Enter');
+      await field.press('Enter');
+      await field.evaluate((input) => input.form.requestSubmit());
+      await expect(field).toBeFocused();
+    }
+    await audit(page);
+    expect(await page.evaluate(() => window.started)).toEqual(forms.map(([path]) => `/api/${path}`));
+    // Finish in reverse order while a new draft is being typed.
+    const name = page.getByLabel('Your name');
+    await name.fill('Draft');
+    while (pending.length) {
+      const [, , action, value] = forms[pending.length - 1];
+      await pending.pop().continue();
+      await expect(page.getByRole('status').filter({ hasText: value })).toBeVisible();
+      await expect(page.getByRole('button', { name: action })).toBeEnabled();
+      if (pending.length) await expect(page.getByRole('button', { name: 'Ask the server' })).toBeDisabled();
+      await expect(name).toBeFocused();
+      await expect(name).toHaveValue('Draft');
+    }
   },
 );
 

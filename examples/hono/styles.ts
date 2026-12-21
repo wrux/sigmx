@@ -69,7 +69,7 @@ export const styles = `
     @apply flex flex-wrap items-center gap-[min(0.75rem,3vw)];
   }
   .btn {
-    @apply inline-flex max-w-full shrink-0 cursor-pointer items-center justify-center rounded-lg bg-accent px-4 py-2 font-bold text-on-accent transition hover:enabled:-translate-y-px hover:enabled:shadow-[0_6px_16px_-8px_var(--color-accent)] disabled:cursor-not-allowed disabled:opacity-45;
+    @apply inline-flex max-w-full shrink-0 cursor-pointer items-center justify-center rounded-lg bg-accent px-4 py-2 font-bold text-on-accent transition hover:enabled:-translate-y-px hover:enabled:shadow-[0_6px_16px_-8px_var(--color-accent)] aria-disabled:pointer-events-none aria-disabled:opacity-60;
   }
   .btn-round {
     @apply inline-flex size-[max(40px,1.5em)] shrink-0 cursor-pointer items-center justify-center rounded-full border border-line text-lg text-bright transition hover:border-line-strong hover:bg-raised;
