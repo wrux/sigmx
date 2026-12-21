@@ -5,7 +5,9 @@ import { fileURLToPath } from 'node:url';
 
 // Run in each package's own directory so the reporter checks exactly its dist/.
 const reporter = fileURLToPath(new URL('./coverage.mjs', import.meta.url));
-for (const cwd of process.argv.slice(2)) {
+const packages = process.argv.slice(2);
+if (!packages.length) throw new Error('No packages specified for coverage');
+for (const cwd of packages) {
   const dirs = cwd === '.' ? ['unit', 'dom', 'audit'] : ['.'];
   const tests = dirs.flatMap((dir) => {
     const base = join(cwd, 'tests', dir);

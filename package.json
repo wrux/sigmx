@@ -113,7 +113,7 @@
     "test:examples": "playwright test -c tests/examples/playwright.config.mjs",
     "test:express": "playwright test -c tests/express/playwright.config.mjs",
     "test:package": "node scripts/test-package.mjs",
-    "test:coverage": "npm run build && node scripts/test-coverage.mjs .",
+    "test:coverage": "npm run build && node tests/package/coverage.mjs && node scripts/test-coverage.mjs .",
     "test:coverage:sdks": "node scripts/test-coverage.mjs sdks/astro sdks/hono sdks/emdash",
     "test:generated": "node --test tests/unit/properties.test.mjs tests/dom/properties.test.mjs",
     "test:mutation": "npx --yes @stryker-mutator/core@9.6.1 run",

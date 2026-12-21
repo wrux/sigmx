@@ -2,23 +2,28 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { tap } from 'node:test/reporters';
+import { fileURLToPath } from 'node:url';
 
 function verify(summary) {
   const measured = new Set(summary.files.map((f) => resolve(f.path)));
   // The two bundled copies are exercised separately in all three browsers.
-  const bundles = new Set(['sigmx.standalone.js', 'sigmx.standalone.all.js']);
+  const bundles = new Set(
+    ['sigmx.standalone.js', 'sigmx.standalone.all.js'].map((name) =>
+      fileURLToPath(new URL(`../dist/${name}`, import.meta.url)),
+    ),
+  );
+  let executable = false;
   for (const path of readdirSync('dist', { recursive: true })) {
-    if (!path.endsWith('.js') || bundles.has(path)) continue;
+    if (!/\.[cm]?js$/.test(path)) continue;
     const file = resolve('dist', path);
-    if (measured.has(file)) continue;
+    if (bundles.has(file)) continue;
     // Type-only modules emit a source map comment and no executable code.
-    if (
-      readFileSync(file, 'utf8')
-        .replace(/^\/\/# sourceMappingURL=.*$/gm, '')
-        .trim()
-    )
-      throw new Error(`Missing coverage for ${path}`);
+    const code = readFileSync(file, 'utf8').replace(/^\/\/# sourceMappingURL=.*$/gm, '');
+    if (!code.trim()) continue;
+    executable = true;
+    if (!measured.has(file)) throw new Error(`Missing coverage for ${path}`);
   }
+  if (!executable) throw new Error('No executable modules in dist');
 }
 
 export default async function* coverage(source) {
@@ -31,11 +36,12 @@ export default async function* coverage(source) {
   }
   yield* tap(events());
   if (!summary) throw new Error('No coverage report received');
-  // Node's table lists uncovered lines only. A missed branch on a covered
-  // line otherwise fails CI without identifying the condition to inspect.
+  // A line can be covered even when a branch or function on it was never reached.
   for (const file of summary.files) {
-    const missed = file.branches.filter((b) => b.count === 0).map((b) => b.line);
-    if (missed.length) yield `# Uncovered branches in ${file.path} at lines ${missed.join(', ')}\n`;
+    for (const kind of ['branches', 'functions']) {
+      const missed = file[kind].filter((entry) => entry.count === 0).map((entry) => entry.line);
+      if (missed.length) yield `# Uncovered ${kind} in ${file.path} at lines ${missed.join(', ')}\n`;
+    }
   }
   verify(summary);
 }
