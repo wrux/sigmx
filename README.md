@@ -161,7 +161,7 @@ Brotli, measured from the real source by `npm run size` and `npm run compare`:
 | --- | ---: |
 | **sigmx** core | **4.9 KB** |
 | **sigmx** core, precompiled expressions | **4.2 KB** |
-| **sigmx** essentials (state, rendering, forms, requests, morph) | **9.7 KB** |
+| **sigmx** essentials (state, rendering, forms, requests, morph) | **9.8 KB** |
 | **sigmx** compact standalone, 40 plugins | **11.4 KB** |
 | **sigmx** everything, 50 plugins | **12.0 KB** |
 | Datastar 1.0.3 | 11.8 KB |

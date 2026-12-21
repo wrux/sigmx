@@ -164,14 +164,21 @@ export const createStore = (): Store => {
   const merge = (patch: Patch, { at = '', ifMissing = false } = {}): void =>
     batch(() => {
       if (!safeKey(at) || !isPlain(patch)) return;
-      const keys = Object.keys(patch).filter(safeKey);
-      if (keys.length) ensureNs(at);
-      for (const k of keys) {
+      // A scoped or dotted write must not convert a protected leaf to a namespace.
+      const blocked = (path: string) => {
+        while (path && !kids.has(path)) {
+          const leaf = leaves.get(path);
+          if (leaf) return ifMissing || leaf instanceof Computed;
+          path = path.substring(0, path.lastIndexOf('.'));
+        }
+        return false;
+      };
+      for (const k of Object.keys(patch).filter(safeKey)) {
         const p = join(at, k);
+        if (blocked(p)) continue;
+        // A dotted key has the same parent as the equivalent nested patch, even for null.
+        ensureNs(p.substring(0, p.lastIndexOf('.')));
         const v = patch[k];
-        const leaf = leaves.get(p);
-        // Existing values win under ifMissing, and computed leaves are never overwritten by a patch.
-        if (leaf && (ifMissing || leaf instanceof Computed)) continue;
         if (v === null) {
           if (!ifMissing) remove(p);
         } else if (isPlain(v)) merge(v, { at: p, ifMissing });

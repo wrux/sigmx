@@ -32,3 +32,15 @@ test('a legacy event prefix is accepted when configured', (t) => {
   const strict = app(t);
   assert.equal(strict.sigmx.runtime.handle('datastar-patch-signals', { signals: '{"x": 1}' }), false);
 });
+
+test('dotted server updates preserve computed bindings and respect onlyIfMissing on parent paths', async (t) => {
+  const { sigmx, $, render, errors } = app(t);
+  $.name = 'Ada';
+  const view = await render('<output data-computed:label="$name.toUpperCase()" data-text="$label"></output>');
+  handle(sigmx, 'patch-signals', { signals: '{"label.nested":"ignored","name":"Grace"}' });
+  assert.equal(view.textContent, 'GRACE');
+  handle(sigmx, 'patch-signals', { signals: '{"name.text":"ignored","age":36}', onlyIfMissing: 'true' });
+  assert.equal($.name, 'Grace');
+  assert.equal($.age, 36);
+  assert.deepEqual(errors, []);
+});

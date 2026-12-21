@@ -22,4 +22,6 @@ const store = createStore()
 | `onPatch(fn)` | called after each settled batch with the nested patch; returns an unsubscribe |
 | `$` | root namespace proxy |
 
+When you merge at a path or use a dotted key, the store checks the parent paths too. For example, if `user.label` is computed, merging `{ 'user.label.text': 'new', 'user.age': 30 }` updates only the age. With `ifMissing: true`, an existing leaf also keeps its value when a patch supplies a child path.
+
 Filters are `{ include?: RegExp; exclude?: RegExp }` or a predicate over paths.

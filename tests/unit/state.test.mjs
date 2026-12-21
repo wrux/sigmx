@@ -510,3 +510,187 @@ test('an effect that sorts its own array settles when the order stops changing',
   assert.equal(runs, 2);
   stop();
 });
+
+test('scoped and dotted merges respect computed and ifMissing ancestors without blocking other keys', () => {
+  const store = createStore();
+  store.set('user.name', 'Ada');
+  store.define(
+    'user.label',
+    computed(() => store.$.user.name.toUpperCase()),
+  );
+  assert.equal(store.$.user.label, 'ADA');
+  const patches = [];
+  store.onPatch((p) => patches.push(p));
+  store.merge({ text: 'replacement' }, { at: 'user.label' });
+  store.merge({ text: 'replacement' }, { at: 'user.name.deep', ifMissing: true });
+  store.merge({ 'user.label.nested': 0, 'user.name.nested': 1, 'user.age': 42 }, { ifMissing: true });
+  assert.deepEqual(store.snapshot(), { user: { name: 'Ada', label: 'ADA', age: 42 } });
+  assert.deepEqual(patches, [{ user: { age: 42 } }]);
+  store.merge({ 'user.label.deeper.text': 'ignored', 'user.name': 'Grace' });
+  assert.equal(store.$.user.label, 'GRACE');
+  assert.deepEqual(patches.at(-1), { user: { name: 'Grace' } });
+});
+
+test('namespace replacement retires missing keys and keeps unchanged signals and proxy identities', () => {
+  const store = createStore();
+  const $ = store.$;
+  $.user = { name: 'Ada', address: { town: '東京' }, old: true };
+  const user = $.user;
+  const address = user.address;
+  assert.equal(user, $.user);
+  assert.equal(user.address, address);
+  assert.ok(store.has('user'));
+  assert.ok(store.has('user.name'));
+  const seen = [];
+  const stop = effect(() => seen.push(user.name));
+  const patches = [];
+  const off = store.onPatch((patch) => patches.push(patch));
+  $.user = { name: 'Ada', age: 42 };
+  assert.deepEqual(Object.keys(user).sort(), ['age', 'name']);
+  assert.deepEqual(patches, [{ user: { address: { town: null }, old: null, age: 42 } }]);
+  assert.deepEqual(seen, ['Ada']);
+  assert.equal('town' in address, false);
+  assert.deepEqual(Object.getOwnPropertyDescriptor(user, 'age'), {
+    value: 42,
+    writable: true,
+    enumerable: true,
+    configurable: true,
+  });
+  off();
+  $.user.name = 'Grace';
+  assert.deepEqual(seen, ['Ada', 'Grace']);
+  assert.equal(patches.length, 1);
+  stop();
+  $.user = 3;
+  assert.deepEqual(store.paths(), ['user']);
+  assert.deepEqual(Reflect.ownKeys(user), []);
+  store.remove('');
+  assert.deepEqual(Object.keys($), []);
+  $.after = 1;
+  assert.deepEqual(Object.keys($), ['after']);
+});
+
+test('conditional cleanup wakes readers only when the installed owner is removed', () => {
+  const store = createStore();
+  const first = signal(1);
+  const next = signal(2);
+  store.define('count', first);
+  const values = [];
+  const stop = effect(() => values.push(store.$.count));
+  store.define('count', next);
+  store.remove('count', first);
+  assert.equal(store.has('count'), true);
+  store.remove('count', next);
+  stop();
+  assert.deepEqual(values, [1, 2, undefined]);
+  assert.equal(store.has('count'), false);
+});
+
+test('merge distinguishes namespaces, missing fields and null from an absent patch', () => {
+  const store = createStore();
+  store.merge({ data: { n: 1 }, extra: { x: 1 }, old: 2 });
+  store.merge({ data: 3, extra: null, fresh: 4 }, { ifMissing: true });
+  assert.deepEqual(store.snapshot(), { data: { n: 1 }, extra: { x: 1 }, old: 2, fresh: 4 });
+  store.merge({ data: null });
+  assert.equal(store.has('data'), false);
+  store.merge({ child: null }, { at: 'old' });
+  assert.deepEqual(store.$.old && Object.keys(store.$.old), []);
+  store.merge(null);
+  store.merge(['unexpected']);
+  assert.deepEqual(store.paths().sort(), ['extra.x', 'fresh']);
+  store.define(
+    'total',
+    computed(() => 5),
+  );
+  assert.equal(store.get('total'), 5);
+  assert.ok(store.paths().includes('total'));
+  assert.throws(() => store.set('total', 5), { message: '1' });
+  store.set('fresh', null);
+  assert.equal(store.has('fresh'), false);
+});
+
+test('cached row proxies preserve data methods, dates and writable nested values', () => {
+  const store = createStore();
+  const date = new Date(0);
+  const fn = () => 'value';
+  const row = { date, fn };
+  Object.defineProperty(row, 'child', { value: { n: 0 }, writable: true, enumerable: true });
+  Object.defineProperty(row, 'readonly', { value: { n: 0 }, configurable: true, enumerable: true });
+  store.$.items = [row];
+  const items = store.$.items;
+  assert.equal(items, store.$.items);
+  assert.equal(items[0], items[0]);
+  assert.equal(items[0].date, date);
+  assert.equal(items[0].fn, fn);
+  const patches = [];
+  store.onPatch((p) => patches.push(p.items[0].child.n + p.items[0].readonly.n));
+  items[0].child.n++;
+  items[0].readonly.n++;
+  assert.deepEqual(patches, [1, 2]);
+});
+
+test('nested, scoped and dotted patches agree on values, namespaces and emitted changes', () => {
+  const apply = (style, path, base, value, ifMissing) => {
+    const store = createStore();
+    if (base === 'computed')
+      store.define(
+        'root',
+        computed(() => 9),
+      );
+    else if (base !== undefined) store.set('root', base);
+    const patches = [];
+    store.onPatch((patch) => patches.push(patch));
+    const at = path.join('.');
+    if (style === 'nested')
+      store.merge(
+        path.reduceRight((child, key) => ({ [key]: child }), { value }),
+        { ifMissing },
+      );
+    if (style === 'scoped') store.merge({ value }, { at, ifMissing });
+    if (style === 'dotted') store.merge({ [`${at}.value`]: value }, { ifMissing });
+    return [store.has(at), store.snapshot(), patches];
+  };
+  for (const path of [['root'], ['root', 'ชื่อ', 'اسم']]) {
+    for (const base of [undefined, 5, { x: true }, 'computed']) {
+      for (const value of [null, false, [1], { n: 2 }]) {
+        for (const ifMissing of [true, false]) {
+          const expected = apply('nested', path, base, value, ifMissing);
+          for (const style of ['scoped', 'dotted']) {
+            assert.deepEqual(
+              apply(style, path, base, value, ifMissing),
+              expected,
+              JSON.stringify({ style, path, base, value, ifMissing }),
+            );
+          }
+        }
+      }
+    }
+  }
+});
+
+test('array reads leave inherited data alone and handle numeric fields on plain rows', () => {
+  const store = createStore();
+  store.$.items = [{ length: 1 }];
+  const items = store.$.items;
+  assert.equal(items[Symbol.unscopables].keys, true);
+  assert.equal(items[0].toString, Object.prototype.toString);
+  const patches = [];
+  store.onPatch((p) => patches.push(p.items[0].length));
+  items[0].length = 2;
+  assert.deepEqual(patches, [2]);
+});
+
+test('growing a sparse list preserves membership for previously saved rows', () => {
+  const store = createStore();
+  let scans = 0;
+  store.$.items = new Proxy([{ n: 0 }], {
+    ownKeys(target) {
+      scans++;
+      return Reflect.ownKeys(target);
+    },
+  });
+  const row = store.$.items[0];
+  store.$.items.length = 100;
+  row.n++;
+  assert.equal(scans, 0);
+});

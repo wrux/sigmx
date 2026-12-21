@@ -168,6 +168,10 @@ test('reserved segments cannot create hidden leaves through dotted paths', () =>
     assert.equal(store.has(path), false);
   }
   assert.deepEqual(store.paths(), []);
+  store.set('profile.constructor', { name: 'ignored' });
+  store.merge({ 'settings.prototype.value': 1 });
+  assert.equal(store.has('profile'), false);
+  assert.equal(store.has('settings'), false);
   store.set('user', { toString: 'original' });
   store.set('user', { constructorId: 1 });
   assert.deepEqual(store.snapshot(), { user: { constructorId: 1 } });

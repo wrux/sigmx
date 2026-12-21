@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Scoped and dotted patches respect computed parents and preserve existing leaves under `ifMissing`, including for server updates.
+
 - Array writes skip unchanged entries, preventing feedback loops when effects sort an ordered list. A failed truncation still reports removed rows. Frozen function entries retain their identity.
 
 - Reordering nested arrays no longer rescans the entire list for each move. Restoring a directly assigned array signal discards stale row membership after detached edits.
