@@ -4,7 +4,7 @@
     "command": "node --test tests/unit/text.test.mjs tests/unit/lib.test.mjs tests/unit/properties.test.mjs"
   },
   "ignorePatterns": ["**", "!dist/**/*.js", "!tests/unit/*.mjs", "!tests/*.mjs", "!tests/wire.json", "!package.json"],
-  "mutate": ["dist/lib/sse.js:1:0-15:0"],
+  "mutate": ["dist/lib/sse.js:1:0-15:0", "dist/lib/schedule.js"],
   "coverageAnalysis": "off",
   "reporters": ["clear-text", "json"],
   "jsonReporter": { "fileName": "test-results/mutation.json" },

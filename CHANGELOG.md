@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Decimal delays now work alongside modifier flags. For example, `__debounce.1.5s.leading` waits 1,500 ms after the last call.
+
 - Repeated mutations now mount a directive once with its final expression. Initial rendering observes replacement content and skips discarded markup.
 - Fixed cleanup during mount and after asynchronous work. One failing disposer no longer prevents other disposers from running. Reentrant throttles, debounces and frame callbacks now respect cancellation. Queued intersections respect unmount and `__once`.
 

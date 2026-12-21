@@ -40,7 +40,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: matrix.node == 22 && github.event_name == 'pull_request'
         with:
-          name: sse-mutations
+          name: sse-and-scheduling-mutations
           path: test-results/mutation.json
 
   sdks:
