@@ -107,7 +107,15 @@ import { attribute } from 'sigmx'
 export const upper = attribute({ name: 'upper', value: 'required', mount({ el, evaluate, effect }) { … } })
 ```
 
-A custom directive is included when `data-upper` appears somewhere; a custom function when `@shout(` does; a custom handler when its name appears as a string, typically in the server code that emits it. The generated module imports it by a root-relative path (`import { upper } from "/src/plugins/upper.ts"`), which Vite resolves from the project root. When the scanner cannot find a definition in the file it warns `could not read plugin metadata for "upper"` and leaves the plugin out; put it in `always` if it must ship.
+A custom directive is included when `data-upper` appears somewhere; a custom function when `@shout(` does; a custom handler when its name appears as a string, typically in the server code that emits it. The generated module imports it by a root-relative path (`import { upper } from "/src/plugins/upper.ts"`), which Vite resolves from the project root.
+
+If the file re-exports a plugin or builds one through a factory, the scanner may warn that it cannot read the metadata. Specify both the export and its file in `custom` and the export name in `always` to import it anyway.
+
+```js
+sigmxAuto({ custom: { upper: 'src/plugins/upper.ts' }, always: ['upper'] })
+```
+
+This imports the named export without running the plugin during the scan. The bundler checks that the export exists. For expression precompilation, use a direct declaration with a literal plugin name so the scanner can read its metadata.
 
 Plugins in the plugin directory need no `custom` entry at all. Every `export const x = attribute({...})`, `action({...})` or `handler({...})` in a `.ts`, `.js` or `.mjs` file under `src/sigmx` is read the same way, several per file if you like, and ships by the same rules. It is where [`sigmx add`](/registry/) puts registry plugins; change it with `dir`, or set `dir: false` to list everything in `custom` yourself.
 

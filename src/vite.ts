@@ -8,6 +8,8 @@ import {
   customPluginMeta,
   discoverPluginMeta,
   generatePluginsModule,
+  type PluginImport,
+  type PluginMeta,
   type Selection,
   selectPlugins,
 } from './kernel/scan.js';
@@ -93,15 +95,16 @@ const files = (o: ScanOptions) => {
 
 const rootPath = (root: string, abs: string) => `/${relative(root, abs).replace(/\\/g, '/')}`;
 
-const customMeta = (root: string, custom: Record<string, string> = {}) =>
-  Object.entries(custom).flatMap(([exp, path]) => {
+const customMeta = (root: string, custom: Record<string, string> = {}): { meta: PluginImport; file: string }[] =>
+  Object.entries(custom).map(([exp, path]) => {
     const abs = isAbsolute(path) ? path : join(root, path);
-    const meta = customPluginMeta(exp, readFileSync(abs, 'utf8'), rootPath(root, abs));
+    const from = rootPath(root, abs);
+    const meta = customPluginMeta(exp, readFileSync(abs, 'utf8'), from);
     if (!meta)
       console.warn(
-        `[sigmx] could not read plugin metadata for "${exp}" in ${path}; include it via "always" if it must ship`,
+        `[sigmx] could not read plugin metadata for "${exp}" in ${path}. Only "always" can select it. Its expressions cannot be precompiled.`,
       );
-    return meta ? [{ meta, file: abs }] : [];
+    return { meta: meta ?? { export: exp, from }, file: abs };
   });
 
 /**
@@ -130,7 +133,7 @@ const ownPlugins = (root: string, o: { custom?: Record<string, string>; dir?: st
 };
 
 /** Scan once and pick plugins: what the Vite plugin and the CLI both do. */
-export const scanProject = (o: AutoOptions = {}): Selection & { files: string[] } => {
+export const scanProject = (o: AutoOptions = {}): Selection<PluginImport> & { files: string[] } => {
   const root = o.root ?? process.cwd();
   const own = ownPlugins(root, o);
   const list = files(o).filter((f) => !own.files.has(f));
@@ -198,7 +201,7 @@ export const sigmxPrecompile = (o: PrecompileOptions = {}) => ({
     if (id !== `\0${EXPRESSIONS_ID}`) return;
     const root = o.root ?? process.cwd();
     const own = ownPlugins(root, o);
-    const meta = [...builtinPlugins(), ...own.meta].filter((p) => p.type === 'attribute');
+    const meta = [...builtinPlugins(), ...own.meta].filter((p): p is PluginMeta => p.type === 'attribute');
     for (const f of own.files) this.addWatchFile?.(f);
     const items = [];
     // A plugin's own file is skipped: the examples in its comments are not expressions to compile.
@@ -235,7 +238,7 @@ export const splitExpressionTables = (
   const root = o.root ?? process.cwd();
   const prefixes = o.prefixes ?? ['data-'];
   const own = ownPlugins(root, o);
-  const meta = [...builtinPlugins(), ...own.meta].filter((p) => p.type === 'attribute');
+  const meta = [...builtinPlugins(), ...own.meta].filter((p): p is PluginMeta => p.type === 'attribute');
   const onPages = pages.map((p) => extractExpressions(p.html, meta, prefixes));
   const seen = new Set(onPages.flat().map((e) => expressionKey(e.src)));
   const unseen = files(o)

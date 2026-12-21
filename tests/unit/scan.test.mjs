@@ -11,6 +11,29 @@ import {
 
 const moduleUrl = (source) => `data:text/javascript,${encodeURIComponent(source)}`;
 
+const loadSelection = (sel) => {
+  const code = generatePluginsModule(sel).replace(
+    '"sigmx/plugins"',
+    JSON.stringify(new URL('../../dist/plugins/index.js', import.meta.url).href),
+  );
+  return import(moduleUrl(code));
+};
+
+test('opaque exports require an explicit selection and keep their exact module names', async () => {
+  const from = moduleUrl(`const plugin = {name:'caption'}; export { plugin as "my-caption" }; export default plugin`);
+  const custom = ['my-caption', 'default'].map((name) => ({ export: name, from }));
+  assert.deepEqual(selectPlugins(['"undefined" @default() data-my-caption'], { custom }).plugins, []);
+  for (const name of ['my-caption', 'default']) {
+    const sel = selectPlugins(['<p data-text>'], { custom, always: [name] });
+    const { plugins, report } = await loadSelection(sel);
+    assert.deepEqual(
+      plugins.map((p) => p.name),
+      ['text', 'caption'],
+    );
+    assert.deepEqual(report.reasons, { [name]: 'always', text: 'used' });
+  }
+});
+
 test('a shared export name selects each directive independently and loads both together', async () => {
   const source = "const attribute = p => p; export const text = attribute({name:'caption'})";
   const custom = discoverPluginMeta(source, moduleUrl(source));
@@ -25,11 +48,7 @@ test('a shared export name selects each directive independently and loads both t
       sel.plugins.map((p) => p.name),
       expected,
     );
-    const code = generatePluginsModule(sel).replace(
-      '"sigmx/plugins"',
-      JSON.stringify(new URL('../../dist/plugins/index.js', import.meta.url).href),
-    );
-    const { plugins, report } = await import(moduleUrl(code));
+    const { plugins, report } = await loadSelection(sel);
     assert.deepEqual(
       plugins.map((p) => p.name),
       expected,

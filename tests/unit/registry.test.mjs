@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { discoverPluginMeta } from '../../dist/kernel/scan.js';
 import { scanProject, sigmxAuto, sigmxPrecompile } from '../../dist/vite.js';
 
@@ -197,6 +197,50 @@ test('scan CLI reads prefix, custom and always flags and writes an importable pl
   assert.match(invalid.out, /usage/);
 });
 
+test('always imports explicitly mapped plugins even when their metadata is unavailable', async (t) => {
+  const root = project(t);
+  const warnings = [];
+  t.mock.method(console, 'warn', (msg) => warnings.push(msg));
+  mkdirSync(join(root, 'src'));
+  const file = join(root, 'src/custom.mjs');
+  writeFileSync(
+    file,
+    `// data-text and @get() are examples, not template uses
+    const make = name => ({ name });
+    export const upper = make('upper');
+    export { upper as text };
+    export const unused = make('unused');`,
+  );
+  writeFileSync(join(root, 'index.html'), '<p data-upper></p>');
+  const custom = { upper: 'src/custom.mjs', text: 'src/custom.mjs', unused: 'src/custom.mjs' };
+  const options = { root, custom, log: false };
+  const skipped = scanProject(options);
+  assert.deepEqual(skipped.plugins, []);
+  assert.ok(skipped.files.includes(file));
+  assert.ok(warnings.some((w) => w.includes('upper') && w.includes('always')));
+  const always = ['upper', 'custom:text'];
+  const vite = sigmxAuto({ ...options, always });
+  const code = vite.load(vite.resolveId('virtual:sigmx-plugins'));
+  const cli = run(
+    root,
+    'scan',
+    '--custom',
+    'upper=src/custom.mjs,text=src/custom.mjs,unused=src/custom.mjs',
+    '--always',
+    always.join(','),
+  );
+  assert.equal(cli.code, 0, cli.err);
+  assert.equal(cli.out, code);
+  const linked = code.replace('"/src/custom.mjs"', JSON.stringify(pathToFileURL(file).href));
+  const { plugins, report } = await import(`data:text/javascript,${encodeURIComponent(linked)}`);
+  assert.deepEqual(
+    plugins.map((p) => p.name),
+    ['upper', 'upper'],
+  );
+  assert.deepEqual(report.reasons, { upper: 'always', 'custom:text': 'always' });
+  assert.ok(report.unused.includes('unused'));
+});
+
 test('Vite virtual modules watch templates and plugin definitions without compiling plugin sources', async (t) => {
   const root = project(t);
   const warnings = [];
@@ -224,7 +268,7 @@ test('Vite virtual modules watch templates and plugin definitions without compil
     assert.equal(vite.load('other'), undefined);
     const watched = [];
     const code = vite.load.call({ addWatchFile: (f) => watched.push(f) }, id);
-    assert.deepEqual(watched.sort(), [plugin, template].sort());
+    assert.deepEqual(watched.sort(), [plugin, template, join(root, 'bad.ts')].sort());
     if (name === 'plugins') assert.match(code, /upper/);
     else {
       const { table } = await import(`data:text/javascript,${encodeURIComponent(code)}`);

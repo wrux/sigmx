@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The CLI and Vite now honor `always` for explicitly mapped custom plugins whose metadata cannot be read, including re-exports and factory-created plugins.
+
 - Auto mode selects custom plugins independently when their JavaScript export names match built-ins. Both can now ship together without duplicate imports.
 
 - Auto mode discovers custom exports containing `$`, skips unused exports with names like `toString` and generates valid modules for plugins exported as `plugins` or `report`.

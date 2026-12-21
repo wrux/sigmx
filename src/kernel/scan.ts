@@ -78,8 +78,11 @@ export const mentions = (source: string, p: PluginMeta, prefixes: string[]): boo
   return new RegExp(`['"\`](?:[\\w-]+-)?${n}['"\`]`).test(source);
 };
 
-export type Selection = {
-  plugins: PluginMeta[];
+/** An explicit import can be forced even when its plugin metadata is unavailable. */
+export type PluginImport = PluginMeta | { export: string; from: string; type?: never; name?: never };
+
+export type Selection<T extends PluginImport = PluginMeta> = {
+  plugins: T[];
   reasons: Record<string, string>;
   unused: string[];
 };
@@ -88,15 +91,12 @@ export type Selection = {
  * Decide which plugins to ship. `sources` are file contents; `custom` are extra plugins (from
  * `customPluginMeta`); `always` are export names that ship regardless.
  */
-export const selectPlugins = (
+export const selectPlugins = <T extends PluginImport = PluginMeta>(
   sources: string[],
-  {
-    prefixes = ['data-'],
-    always = [],
-    custom = [],
-  }: { prefixes?: string[]; always?: string[]; custom?: PluginMeta[] } = {},
-): Selection => {
-  const known = new Map(builtinPlugins().map((p) => [p.export, p]));
+  { prefixes = ['data-'], always = [], custom = [] }: { prefixes?: string[]; always?: string[]; custom?: T[] } = {},
+): Selection<PluginMeta | T> => {
+  const own = new Set<PluginImport>(custom);
+  const known = new Map<string, PluginMeta | T>(builtinPlugins().map((p) => [p.export, p]));
   // Keep the bare key for built-in dependencies when a custom export shares its name.
   for (const p of custom) known.set(known.has(p.export) ? `custom:${p.export}` : p.export, p);
   const reasons: Record<string, string> = Object.create(null);
@@ -110,9 +110,10 @@ export const selectPlugins = (
     add(`custom:${exp}`, 'always');
   }
   const text = sources.join('\n');
-  const plugins: PluginMeta[] = [];
+  const plugins: (PluginMeta | T)[] = [];
   for (const [key, p] of known)
-    if (!reasons[key] && (p.type !== 'handler' || custom.includes(p)) && mentions(text, p, prefixes)) add(key, 'used');
+    if (p.type && !reasons[key] && (p.type !== 'handler' || own.has(p)) && mentions(text, p, prefixes))
+      add(key, 'used');
   const unused: string[] = [];
   for (const [key, p] of known) {
     if (reasons[key]) plugins.push(p);
@@ -121,14 +122,15 @@ export const selectPlugins = (
   return { plugins, reasons: { ...reasons }, unused };
 };
 
-export const generatePluginsModule = (sel: Selection): string => {
+export const generatePluginsModule = (sel: Selection<PluginImport>): string => {
   const groups = new Map<string, string[]>();
   // Keep imported bindings distinct from the generated plugins and report exports.
   const names = ['plugins', 'report', ...sel.plugins.map((p) => p.export)];
-  const alias = new Set(names).size !== names.length;
+  const alias = new Set(names).size !== names.length || sel.plugins.some((p) => !p.type);
   const locals = sel.plugins.map((p, i) => {
     const local = alias ? `p${i}` : p.export;
-    groups.set(p.from, [...(groups.get(p.from) ?? []), alias ? `${p.export} as ${local}` : local]);
+    const exp = p.type ? p.export : JSON.stringify(p.export);
+    groups.set(p.from, [...(groups.get(p.from) ?? []), alias ? `${exp} as ${local}` : local]);
     return local;
   });
   const imports = [...groups]
