@@ -10,7 +10,7 @@ export type MorphOptions = {
   preserveAttr?: string;
 };
 
-/** `_keep`: id → the old element to reuse wherever the new tree wants that id. */
+/** @internal `_keep` maps each id to the old element to reuse in the new tree. */
 type Ctx = {
   _root: Element;
   _scroll?: Map<Element, number[]>;
@@ -56,7 +56,7 @@ const unchanged = (a: Node, b: Node) =>
 
 const notify = (el: Element) => el.dispatchEvent(new Event('sigmx-prop-change', { bubbles: true }));
 
-// An option or group can be patched directly. Compare the owning field once per patch.
+/** @internal Compare the owning field once per patch, including direct option and group patches. */
 export const watchSelect = (target: Element, ctx?: Ctx) => {
   // A named form control can shadow target.closest.
   const el = Element.prototype.closest.call(target, 'select') as HTMLSelectElement | null;

@@ -1,5 +1,6 @@
 // Members prefixed with `_` are internal and get mangled by the build.
 
+/** @internal */
 interface Tracker {
   _dead?: boolean;
   _deps: Map<Signal<any>, number>;
@@ -15,8 +16,11 @@ const queue = new Set<Effect>();
 const settled = new Set<() => void>();
 
 export class Signal<T> {
+  /** @internal */
   declare _v: T;
+  /** @internal */
   _ver = 0;
+  /** @internal */
   _subs = new Set<Tracker>();
   // Optional so a computed can call `super()`: its value is unset until the first read.
   constructor(v?: T) {
@@ -80,17 +84,22 @@ const stale = (t: Tracker): boolean => {
   return false;
 };
 
-export class Computed<T> extends Signal<T> implements Tracker {
+export class Computed<T> extends Signal<T> {
+  /** @internal */
   declare _fn: () => T;
+  /** @internal */
   _deps = new Map<Signal<any>, number>();
+  /** @internal */
   _dirty = true;
+  /** @internal */
   declare _dead?: boolean;
-  /** The last run threw: `_v` holds what it threw, and every read rethrows it until a dependency changes. */
+  /** @internal The last run threw. Every read rethrows `_v` until a dependency changes. */
   declare _bad?: boolean;
   constructor(fn: () => T) {
     super();
     this._fn = fn;
   }
+  /** @internal */
   _refresh(): void {
     if (!this._dirty) return;
     this._dirty = false;
@@ -116,9 +125,10 @@ export class Computed<T> extends Signal<T> implements Tracker {
     if (this._bad) throw v;
     return v;
   }
-  override set value(_: T) {
+  override set value(_: never) {
     throw new Error('1'); // a computed is read-only
   }
+  /** @internal */
   _invalidate(): void {
     if (!this._dirty) {
       this._dirty = true;

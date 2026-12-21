@@ -111,6 +111,7 @@
     "test:audit": "node --test tests/audit/*.test.mjs",
     "test:browser": "playwright test",
     "test:express": "playwright test -c tests/express/playwright.config.mjs",
+    "test:package": "node scripts/test-package.mjs",
     "test:coverage": "npm run build && node scripts/test-coverage.mjs .",
     "test:coverage:sdks": "node scripts/test-coverage.mjs sdks/astro sdks/hono sdks/emdash",
     "test:generated": "node --test tests/unit/properties.test.mjs tests/dom/properties.test.mjs",

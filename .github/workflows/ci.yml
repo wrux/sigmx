@@ -34,6 +34,7 @@ jobs:
         if: matrix.node == 20
       - run: npm run test:coverage
         if: matrix.node == 22
+      - run: npm run test:package
       - run: npm run size
       - run: npm run test:mutation
         if: matrix.node == 22 && github.event_name == 'pull_request'
