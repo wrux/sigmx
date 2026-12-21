@@ -68,7 +68,7 @@ Unlike the select and the multiselect, it needs no registry plugin: everything i
 | typing | opens the list and narrows it to the options whose label contains the text, ignoring case |
 | <kbd>↓</kbd> | opens the list with the current choice highlighted, or the first option; once open, highlights the next match, wrapping at the end |
 | <kbd>↑</kbd> | the same upwards: opens on the current choice or the last option, then highlights the previous match |
-| <kbd>Enter</kbd> | picks the highlighted option, or the first match if nothing is highlighted, and closes the list; with the list closed it submits the form as any text field would |
+| <kbd>Enter</kbd> | picks the highlighted option or the first match and closes the list. If nothing matches, the previous choice returns. With the list closed, Enter submits the form as usual |
 | <kbd>Escape</kbd> | closes the list and puts the chosen label back in the field; with the list closed, clears the field and the choice |
 | <kbd>Tab</kbd> | leaves the field and closes the list, putting the chosen label back |
 
@@ -80,7 +80,7 @@ The list is a `role="listbox"` of `role="option"` items that never take focus. T
 
 Each option filters itself: `data-attr:hidden` hides it when its own `data-label` does not contain the text. The filter is off (`typed` is false) until the user types, so after a pick, reopening the list shows every option rather than only the one whose label is in the field. Pressing the mouse on the list calls `preventDefault()`, so the field keeps focus and does not blur before the click picks.
 
-Leaving the field (`data-on:blur`) or pressing <kbd>Escape</kbd> settles it: the text goes back to the chosen label, or if the field was emptied, the choice is cleared. So the field never shows text that is not what the form will submit.
+Leaving the field (`data-on:blur`), closing the list with its button or pressing <kbd>Escape</kbd> while the list is open settles it: the text goes back to the chosen label, or if the field was emptied, the choice is cleared. So the field never shows text that is not what the form will submit.
 
 ## Searching on the server
 

@@ -306,3 +306,99 @@ test('native IME commits a delimited tag only when composition ends', async ({ p
   await expect(page.locator('#post-tags input[type=hidden]').last()).toHaveValue('東京');
   await expect(page.locator('#post-tags [data-remove]')).toHaveCount(4);
 });
+
+test('keyboard navigation keeps the active city visible when wrapping past the scroll boundary', async ({
+  page,
+  browserName,
+}) => {
+  const session = browserName === 'chromium' ? await page.context().newCDPSession(page) : null;
+  await visit(page, 'combobox');
+  const input = page.getByRole('combobox', { name: 'City' });
+  await input.focus();
+  for (const [key, city] of [
+    ['ArrowUp', 'Vienna'],
+    ['ArrowDown', 'Amsterdam'],
+    ['ArrowUp', 'Vienna'],
+  ]) {
+    await input.press(key);
+    const option = page.getByRole('option', { name: city, exact: true });
+    await expect(input).toHaveAttribute('aria-activedescendant', await option.getAttribute('id'));
+    await expect(option).toBeInViewport({ ratio: 0.95 });
+    if (session) {
+      const { nodes } = await session.send('Accessibility.getFullAXTree');
+      const field = nodes.find((n) => !n.ignored && n.role.value === 'combobox' && n.name.value === 'City');
+      const active = field.properties.find((p) => p.name === 'activedescendant');
+      const id = active?.value.relatedNodes[0]?.backendDOMNodeId;
+      const target = nodes.find((n) => !n.ignored && n.role.value === 'option' && n.backendDOMNodeId === id);
+      expect(target?.name.value).toBe(city);
+    }
+    await expect(input).toBeFocused();
+  }
+});
+
+test('Enter on the open city list selects its first match before any typing', async ({ page }) => {
+  await visit(page, 'combobox');
+  const input = page.getByRole('combobox', { name: 'City' });
+  await input.click();
+  await expect(input).toHaveAttribute('aria-expanded', 'true');
+  await expect(input).not.toHaveAttribute('aria-activedescendant', /.+/);
+  await input.press('Enter');
+  await expect(input).toHaveValue('Amsterdam');
+  await expect(page.locator('input[name=city]')).toHaveValue('ams');
+});
+
+test('Enter without a match restores the submitted city before the next keypress', async ({ page }) => {
+  await visit(page, 'combobox');
+  const input = page.getByRole('combobox', { name: 'City' });
+  await input.fill('ber');
+  await input.press('Enter');
+  await input.fill('zzz');
+  await input.press('Enter');
+  await expect(input).toHaveAttribute('aria-expanded', 'false');
+  await expect(input).toHaveValue('Berlin');
+  await expect(page.locator('input[name=city]')).toHaveValue('ber');
+  await input.press('ArrowDown');
+  await expect(page.getByRole('option', { name: 'Berlin' })).toBeVisible();
+});
+
+test('source file tabs support keyboard navigation independently of the preview', async ({ page }) => {
+  await visit(page, 'tabs');
+  const source = page.getByRole('region', { name: 'tabs source' });
+  const list = source.getByRole('tablist', { name: 'tabs files' });
+  await list.getByRole('tab', { name: 'HTML' }).focus();
+  for (const [key, name] of [
+    ['ArrowLeft', 'Twig'],
+    ['ArrowRight', 'HTML'],
+    ['End', 'Twig'],
+    ['Home', 'HTML'],
+    ['ArrowRight', 'Astro'],
+  ]) {
+    await page.keyboard.press(key);
+    const selected = list.getByRole('tab', { selected: true });
+    await expect(selected).toHaveAccessibleName(name);
+    await expect(selected).toBeFocused();
+    await expect(list.locator('[role=tab][tabindex="0"]')).toHaveCount(1);
+    await expect(source.getByRole('tabpanel')).toHaveAccessibleName(name);
+    await expect(page.locator('#project-tab-0')).toHaveAttribute('aria-selected', 'true');
+  }
+  await expect(source.getByRole('link', { name: /GitHub/ })).toHaveAttribute('href', /Tabs\.astro$/);
+});
+
+test('closing a filtered city list with its button discards the draft and highlight', async ({ page }) => {
+  await visit(page, 'combobox');
+  const input = page.getByRole('combobox', { name: 'City' });
+  const toggle = page.getByRole('button', { name: 'Show all city' });
+  await input.fill('par');
+  await input.press('Enter');
+  await input.fill('ber');
+  await input.press('ArrowDown');
+  await toggle.click();
+  await expect(input).toBeFocused();
+  await expect(input).toHaveAttribute('aria-expanded', 'false');
+  await expect(input).toHaveValue('Paris');
+  await expect(page.locator('input[name=city]')).toHaveValue('par');
+  await toggle.click();
+  await expect(input).toHaveAttribute('aria-expanded', 'true');
+  await expect(input).not.toHaveAttribute('aria-activedescendant', /.+/);
+  await expect(page.getByRole('option', { name: 'Vienna' })).toBeVisible();
+});

@@ -41,7 +41,7 @@ const keydown = [
   `if (!${k}.open && i < 0) i = down ? 0 : -1;`,
   `const o = opts.at(i % opts.length); ${k}.open = true; ${k}.active = o?.id ?? ''; o?.scrollIntoView({ block: 'nearest' })`,
   `} else if (evt.key === 'Enter' && ${k}.open) {`,
-  `evt.preventDefault(); const o = opts[at] ?? (${k}.typed ? opts[0] : null); if (o) { ${pick} } else ${k}.open = false`,
+  `evt.preventDefault(); const o = opts[at] ?? opts[0]; if (o) { ${pick} } else { ${settle} }`,
   `} else if (evt.key === 'Escape') {`,
   `if (${k}.open) { evt.preventDefault(); ${settle} } else if (${k}.q) { evt.preventDefault(); ${k}.q = ''; ${settle} }`,
   `}`,
@@ -80,7 +80,7 @@ const keydown = [
       aria-label={`Show all ${label.toLowerCase()}`}
       aria-controls={`${id}-list`}
       data-on:mousedown="evt.preventDefault()"
-      data-on:click={`${k}.typed = false; ${k}.open = !${k}.open; document.getElementById('${id}-input').focus()`}
+      data-on:click={`if (${k}.open) { ${settle} } else ${k}.open = true; document.getElementById('${id}-input').focus()`}
       class="absolute top-1/2 right-1.5 grid size-7 -translate-y-1/2 cursor-pointer place-items-center rounded-md text-muted transition-colors hover:bg-raised hover:text-bright"
     >
       <svg class="size-4 transition-transform duration-200 motion-reduce:transition-none" data-class={`{ 'rotate-180': ${k}.open }`} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
