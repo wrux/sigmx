@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Keyboard access now follows opening and closing panels immediately. Stale fade callbacks can no longer hide a reopened panel. Scrolling honours reduced motion.
+- Attribute maps now remove stale keys, including ARIA states. Removing a style map restores inline values. Unchanged class and style maps skip redundant DOM writes.
+
 - Fixed overlapping signal removals so removing a parent and a child always removes the whole parent.
 - Fixed Astro builds from project paths containing spaces or non-ASCII characters.
 - Made Hono live and fixed event framing consistent. Hono and EmDash now release pending timers or request listeners on disconnect and avoid echoing malformed request data.

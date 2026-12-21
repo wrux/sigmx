@@ -9,7 +9,7 @@ import Cost from '../../../../components/Cost.astro'
 
 Animate an element open and closed by height (Alpine's x-collapse). The height transitions from zero to the content's natural height and back; once open, the inline height is cleared so the content can grow freely.
 
-A closed panel is inert, so keyboard users skip its controls. An existing `inert` attribute stays in place when the panel opens. Use `data-attr:aria-expanded="$open"` on the button and point its `aria-controls` at the panel’s ID.
+Keyboard users can tab into a panel as soon as it starts opening. The panel becomes inert as soon as it starts closing. An existing `inert` attribute stays in place when the panel opens. Use `data-attr:aria-expanded="$open"` on the button and point its `aria-controls` at the panel’s ID.
 
 ## Syntax
 

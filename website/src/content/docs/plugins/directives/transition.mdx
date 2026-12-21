@@ -9,6 +9,8 @@ import Cost from '../../../../components/Cost.astro'
 
 Show and hide with a fade (Alpine's x-transition). The element fades in when the expression turns truthy and fades out, then gets `display: none`, when it turns falsy.
 
+Keyboard access follows the expression immediately, even during the fade. An existing `inert` attribute stays in place when the element opens.
+
 ## Syntax
 
 ```html

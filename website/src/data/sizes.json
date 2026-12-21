@@ -27,9 +27,9 @@
     },
     {
       "name": "essentials preset (state, rendering, forms, requests, morph)",
-      "raw": 22717,
-      "gzip": 10084,
-      "brotli": 9290
+      "raw": 22811,
+      "gzip": 10114,
+      "brotli": 9295
     },
     {
       "name": "minimal + CSP compiler",
@@ -45,27 +45,27 @@
     },
     {
       "name": "everything (compact standalone, 40 plugins)",
-      "raw": 29272,
-      "gzip": 12603,
-      "brotli": 11606
+      "raw": 29550,
+      "gzip": 12701,
+      "brotli": 11662
     },
     {
       "name": "everything (standalone build)",
-      "raw": 30850,
-      "gzip": 13260,
-      "brotli": 12180
+      "raw": 31128,
+      "gzip": 13361,
+      "brotli": 12238
     },
     {
       "name": "compact standalone, shipped (40 plugins) (esbuild + terser)",
-      "raw": 28761,
-      "gzip": 11924,
-      "brotli": 10907
+      "raw": 29038,
+      "gzip": 12024,
+      "brotli": 10995
     },
     {
       "name": "full standalone, shipped (50 plugins) (esbuild + terser)",
-      "raw": 30271,
-      "gzip": 12551,
-      "brotli": 11462
+      "raw": 30549,
+      "gzip": 12637,
+      "brotli": 11561
     }
   ],
   "perPlugin": [
@@ -116,21 +116,21 @@
       "name": "class",
       "raw": 800,
       "gzip": 369,
-      "brotli": 366
+      "brotli": 370
     },
     {
       "export": "style",
       "name": "style",
-      "raw": 798,
-      "gzip": 371,
-      "brotli": 375
+      "raw": 885,
+      "gzip": 394,
+      "brotli": 391
     },
     {
       "export": "attr",
       "name": "attr",
-      "raw": 781,
-      "gzip": 358,
-      "brotli": 337
+      "raw": 875,
+      "gzip": 381,
+      "brotli": 394
     },
     {
       "export": "bind",
@@ -212,9 +212,9 @@
     {
       "export": "scrollIntoView",
       "name": "scroll-into-view",
-      "raw": 433,
-      "gzip": 224,
-      "brotli": 205
+      "raw": 532,
+      "gzip": 281,
+      "brotli": 266
     },
     {
       "export": "customValidity",
@@ -247,9 +247,9 @@
     {
       "export": "animate",
       "name": "animate",
-      "raw": 1342,
-      "gzip": 662,
-      "brotli": 652
+      "raw": 1356,
+      "gzip": 671,
+      "brotli": 622
     },
     {
       "export": "peek",
@@ -359,9 +359,9 @@
     {
       "export": "collapse",
       "name": "collapse",
-      "raw": 1446,
-      "gzip": 682,
-      "brotli": 664
+      "raw": 1510,
+      "gzip": 713,
+      "brotli": 655
     },
     {
       "export": "html",
@@ -394,9 +394,9 @@
     {
       "export": "transition",
       "name": "transition",
-      "raw": 1255,
-      "gzip": 607,
-      "brotli": 578
+      "raw": 1407,
+      "gzip": 669,
+      "brotli": 653
     },
     {
       "export": "confirm",

@@ -54,7 +54,7 @@ Numbers and strings are written as they are, which suits `aria-*` attributes, `h
 
 ## Object form
 
-One attribute holds many keys. Attribute names that need quoting go in quotes.
+One attribute holds many keys. When a key disappears from the object, the directive removes the corresponding attribute. Attribute names that need quoting go in quotes.
 
 <Live title="several attributes at once" html={`
 <div data-signals="{ tip: 'a tooltip', show: true, lang: 'en' }">

@@ -12,8 +12,10 @@ export const className = dir('class', 4, (ctx) => {
       for (const name of k.match(/\S+/g) ?? []) {
         seen.add(name);
         if (map[k]) {
-          if (!list.contains(name)) applied.add(name);
-          list.add(name);
+          if (!list.contains(name)) {
+            applied.add(name);
+            list.add(name);
+          }
         } else if (applied.delete(name)) list.remove(name);
       }
     }

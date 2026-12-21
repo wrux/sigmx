@@ -12,8 +12,12 @@ const put = (el: Element, name: string, v: unknown) => {
 /** `attr:title="expr"` or `attr="{ title: expr }"`. true → present, false/null → removed. */
 export const attr = dir('attr', 4, (ctx) => {
   const { el, key, cased } = ctx;
+  let previous: string[] = [];
   render(ctx, (result) => {
-    const map: Record<string, unknown> = key ? { [cased('kebab')]: result } : result;
-    for (const k in map) put(el, k, map[k]);
+    if (key) return put(el, cased('kebab'), result);
+    const map = result ?? {};
+    for (const k of previous) if (!Object.hasOwn(map, k)) el.removeAttribute(k);
+    previous = Object.keys(map);
+    for (const k of previous) put(el, k, map[k]);
   });
 });

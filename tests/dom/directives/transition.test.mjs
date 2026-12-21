@@ -61,3 +61,19 @@ test('transition ignores dependency changes that keep the same outcome', async (
   $.n = 1;
   assert.equal(calls.length, 1);
 });
+
+test('a queued finish cannot hide a panel that reopened in the same turn', async (t) => {
+  const calls = fakeAnimate(t);
+  const { $, render } = app(t);
+  $.open = true;
+  const el = await render('<div data-transition="$open"></div>');
+  $.open = false;
+  calls[0].finish();
+  $.open = true;
+  await tick();
+  assert.equal(el.style.display, '');
+  assert.equal(el.hasAttribute('inert'), false);
+  calls[1].finish();
+  await tick();
+  assert.equal(el.style.display, '');
+});

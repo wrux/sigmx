@@ -52,3 +52,22 @@ test('unmounting mid-animation cancels it and restores the inline styles', async
   assert.equal(el.style.height, '2rem');
   assert.equal(el.style.overflow, '');
 });
+
+for (const name of ['transition', 'collapse']) {
+  test(`${name} respects changes to the server's inert attribute`, async (t) => {
+    reducedMotion(t);
+    const { $, render, sigmx } = app(t);
+    $.open = true;
+    const el = await render(`<section id="panel" data-${name}="$open"></section>`);
+    for (const inert of [true, false]) {
+      sigmx.runtime.handle('sigmx-patch-elements', {
+        elements: `<section id="panel" data-${name}="$open" ${inert ? 'inert' : ''}></section>`,
+      });
+      assert.equal(el.hasAttribute('inert'), inert);
+      $.open = false;
+      assert.ok(el.hasAttribute('inert'));
+      $.open = true;
+      assert.equal(el.hasAttribute('inert'), inert);
+    }
+  });
+}

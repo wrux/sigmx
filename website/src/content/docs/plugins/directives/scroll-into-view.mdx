@@ -62,7 +62,7 @@ Each appended element scrolls its container; `__instant` avoids a queue of anima
 
 ## Notes
 
-Runs once per mount. Horizontal alignment is left to the browser's default (`nearest`); call `el.scrollIntoView({ inline: … })` from `data-init` when you need it.
+Runs once per mount. When the user prefers reduced motion, scrolling is instant, including with `__smooth` or CSS smooth scrolling. Horizontal alignment is left to the browser's default (`nearest`); call `el.scrollIntoView({ inline: … })` from `data-init` when you need it.
 
 ## Register
 

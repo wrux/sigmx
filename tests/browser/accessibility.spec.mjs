@@ -134,3 +134,43 @@ test('axe checks the closed and expanded form, including server validation feedb
   });
   expect(await audit()).toEqual([]);
 });
+
+for (const directive of ['collapse', 'transition']) {
+  test(`${directive} follows the button state throughout a long animation`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.waitForFunction(() => !matchMedia('(prefers-reduced-motion: reduce)').matches);
+    await page.evaluate((name) => {
+      window.sigmx.runtime.handle('sigmx-patch-elements', {
+        selector: '#details',
+        mode: 'replace',
+        elements: `<section id="details" data-${name}__duration.60s="$open"><label>Email<input id="email"></label></section>`,
+      });
+    }, directive);
+    const button = toggle(page);
+    const email = page.getByLabel('Email');
+    await button.press('Enter');
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    expect(await page.locator('#details').evaluate((el) => el.getAnimations().length)).toBe(1);
+    await page.keyboard.press('Tab');
+    await expect.soft(email).toBeFocused({ timeout: 500 });
+    await button.press('Enter');
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    await page.keyboard.press('Tab');
+    await expect(page.getByLabel('Notes')).toBeFocused({ timeout: 500 });
+  });
+}
+
+test('scroll and focus honour reduced motion even on a smooth-scrolling page', async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    document.documentElement.style.scrollBehavior = 'smooth';
+    const main = document.querySelector('main');
+    main.insertAdjacentHTML(
+      'beforeend',
+      '<div style="height:300vh"></div><button data-scroll-into-view__smooth__focus>Latest</button>',
+    );
+    const target = main.lastElementChild;
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    return [document.activeElement === target, target.getBoundingClientRect().bottom <= innerHeight + 1];
+  });
+  expect(result).toEqual([true, true]);
+});

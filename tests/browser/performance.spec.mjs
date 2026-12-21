@@ -289,3 +289,33 @@ test('server rerenders preserve edits inside data-html and release the children 
   });
   expect(state).toEqual([true, 'edit', 'server']);
 });
+
+for (const [directive, value] of [
+  ['class', '{ ready: $n > 0 }'],
+  ['style', "{ fontSize: $n > 0 ? '16px' : '12px' }"],
+]) {
+  test(`500 unchanged data-${directive} maps avoid redundant attribute writes`, async ({ page }) => {
+    const counts = await page.evaluate(
+      async ([name, expr]) => {
+        const { createSigmx } = await import('/dist/kernel/index.js');
+        const { all } = await import('/dist/presets/all.js');
+        const app = createSigmx({ autoStart: false, plugins: all });
+        const list = document.querySelector('main');
+        app.$.n = 1;
+        for (const row of list.children) row.setAttribute(`data-${name}`, expr);
+        app.apply(list);
+        const observer = new MutationObserver(() => {});
+        observer.observe(list, { attributes: true, subtree: true });
+        app.$.n = 2;
+        const same = observer.takeRecords().length;
+        app.$.n = 0;
+        const changed = new Set(observer.takeRecords().map((r) => r.target)).size;
+        observer.disconnect();
+        app.destroy();
+        return { same, changed };
+      },
+      [directive, value],
+    );
+    expect(counts).toEqual({ same: 0, changed: 500 });
+  });
+}

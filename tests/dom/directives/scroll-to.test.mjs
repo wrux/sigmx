@@ -20,3 +20,14 @@ test('scroll-into-view calls scrollIntoView with the modifiers and can focus', a
   ]);
   assert.equal(document.activeElement, el.querySelector('input'));
 });
+
+test('reduced motion overrides smooth scrolling and CSS auto behaviour', async (t) => {
+  const { render } = app(t);
+  const calls = [];
+  t.mock.method(window, 'matchMedia', () => ({ matches: true }));
+  t.mock.method(Element.prototype, 'scrollIntoView', (o) => calls.push(o.behavior));
+  await render(
+    '<div><p data-scroll-into-view></p><p data-scroll-into-view__smooth></p><p data-scroll-into-view__auto></p></div>',
+  );
+  assert.deepEqual(calls, ['instant', 'instant', 'instant']);
+});
