@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setImmediate as settle } from 'node:timers/promises';
+import { isDeepStrictEqual } from 'node:util';
 import { compile, functionCompiler } from '../../dist/kernel/compile.js';
 import { generateTable } from '../../dist/kernel/precompile.js';
 import { precompiled } from '../../dist/kernel/precompiled.js';
@@ -219,19 +220,63 @@ test('saved row edits publish exactly the lists that still contain the row', () 
             order.splice(index, 1);
             $.rows.splice(index, 1);
           } else {
-            if (order.length < 2) continue;
             order.reverse();
             $.rows.reverse();
           }
           const rows = order.map((i) => ({ value: values[i] }));
           const copied = copy.map((i) => ({ value: values[i] }));
           const patch = {};
-          if (op !== 'restore' && op !== 'copy' && (op !== 'edit' || order.includes(id))) patch.rows = rows;
+          const unchanged = op === 'reverse' && order.every((v, i) => v === order.at(-1 - i));
+          if (!unchanged && op !== 'restore' && op !== 'copy' && (op !== 'edit' || order.includes(id)))
+            patch.rows = rows;
           if (op === 'copy' || (op === 'edit' && copy.includes(id))) patch.copy = copied;
           assert.deepEqual(emitted, Object.keys(patch).length ? [patch] : []);
           assert.deepEqual([...$.rows], rows);
           assert.deepEqual([...($.copy ?? [])], copied);
         }
+      },
+    ),
+  ));
+
+test('array mutations agree with native arrays on sparse, sealed and partially writable data', () =>
+  check(
+    fc.property(
+      fc.array(fc.constantFrom(undefined, NaN, -0, 0, 1, 2), { maxLength: 12 }),
+      fc.nat(12),
+      fc.constantFrom('ordinary', 'sealed', 'frozen', 'fixed index', 'fixed length'),
+      fc.constantFrom('reverse', 'sort', 'shift', 'pop', 'push', 'splice', 'fill', 'copyWithin', 'truncate'),
+      (values, index, mode, op) => {
+        const make = () => {
+          const list = values.slice();
+          delete list[index];
+          if (mode === 'sealed') Object.seal(list);
+          if (mode === 'frozen') Object.freeze(list);
+          if (mode === 'fixed length') Object.defineProperty(list, 'length', { writable: false });
+          if (mode === 'fixed index' && list.length)
+            Object.defineProperty(list, index % list.length, { configurable: false, writable: false });
+          return list;
+        };
+        const run = (list) => {
+          try {
+            if (op === 'truncate') return Reflect.set(list, 'length', index);
+            const args = { push: [1], splice: [index, 2, 1], fill: [0, index], copyWithin: [index, 0] };
+            const result = list[op](...(args[op] ?? []));
+            return result === list ? 'self' : result;
+          } catch (error) {
+            return error.name;
+          }
+        };
+        const expected = make();
+        const before = expected.slice();
+        const store = createStore();
+        store.$.list = make();
+        const patches = [];
+        store.onPatch(({ list }) => patches.push(list.slice()));
+        assert.deepEqual(run(store.$.list), run(expected));
+        // Slice preserves holes and values while dropping descriptor flags.
+        const after = expected.slice();
+        assert.deepEqual(store.$.list.slice(), after);
+        assert.deepEqual(patches, isDeepStrictEqual(before, after) ? [] : [after]);
       },
     ),
   ));

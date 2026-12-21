@@ -99,8 +99,10 @@ for (const [name, entry] of Object.entries(variants)) {
       const shared = group[0];
       const changes = [];
       const off = store.onPatch((patch) => changes.push(Object.keys(patch).sort()));
+      group.sort((a, b) => a.n - b.n); // already sorted, no patch
       group.reverse();
       group.pop();
+      group.splice(0, 0);
       shared.n++;
       off();
       read();

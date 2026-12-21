@@ -223,7 +223,6 @@ export const createStore = (): Store => {
           leaf.bump();
           entry.version = leaf._ver;
         }
-        return true;
       });
     const wrap = (target: object): any => {
       let px = cache.get(target);
@@ -231,7 +230,8 @@ export const createStore = (): Store => {
         px = new Proxy(target, {
           get: (t, k, r) => {
             const v = Reflect.get(t, k, r);
-            if (typeof v === 'function' && Array.isArray(t)) return (...a: any[]) => batch(() => v.apply(r, a));
+            if (typeof v === 'function' && Array.isArray(t) && k !== 'constructor' && !Object.hasOwn(t, k))
+              return (...a: any[]) => batch(() => v.apply(r, a));
             if (!v || typeof v !== 'object' || !(Array.isArray(v) || isPlain(v))) return v;
             const d = Object.getOwnPropertyDescriptor(t, k);
             if (d && !d.configurable && !d.writable) return v; // frozen data
@@ -241,13 +241,23 @@ export const createStore = (): Store => {
             return wrap(child);
           },
           set: (t, k, v) => {
-            const old = Object.getOwnPropertyDescriptor(t, k)?.value;
-            (t as any)[k] = unwrap(v);
-            return touch(t, typeof old === 'object' || (k === 'length' && Array.isArray(t) && old > t.length), v);
+            const d = Object.getOwnPropertyDescriptor(t, k);
+            const old = d?.value;
+            v = unwrap(v);
+            const ok = Reflect.set(t, k, v);
+            // A non-configurable index can stop truncation after deleting part of the tail.
+            if (k === 'length' && Array.isArray(t)) {
+              if (old !== t.length) touch(t, old > t.length);
+            } else if (ok && (!d || !('value' in d) || !Object.is(unwrap(old), v))) {
+              touch(t, typeof old === 'object', v);
+            }
+            return ok;
           },
           deleteProperty: (t, k) => {
-            delete (t as any)[k];
-            return touch(t, true);
+            const had = Object.hasOwn(t, k);
+            const ok = Reflect.deleteProperty(t, k);
+            if (ok && had) touch(t, true);
+            return ok;
           },
         });
         cache.set(target, px);

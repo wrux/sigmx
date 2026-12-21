@@ -424,3 +424,89 @@ test('a nested reorder keeps its container live without rescanning the list for 
   first.n++;
   assert.deepEqual(patches, [499, 499]);
 });
+
+test('a rejected length reduction still publishes the removed tail and retires its rows', () => {
+  const store = createStore();
+  const raw = [{ n: 0 }, { n: 1 }, { n: 2 }, { n: 3 }];
+  Object.defineProperty(raw, 1, { configurable: false });
+  store.$.items = raw;
+  const tail = store.$.items[3];
+  const lengths = [];
+  const stop = effect(() => lengths.push(store.$.items.length));
+  const patches = [];
+  store.onPatch((patch) => patches.push(patch.items.length));
+  assert.throws(() => {
+    store.$.items.length = 0;
+  }, TypeError);
+  assert.equal(raw.length, 2);
+  tail.n++;
+  assert.deepEqual(lengths, [4, 2]);
+  assert.deepEqual(patches, [2]);
+  assert.equal(Reflect.set(store.$.items, 'length', 0), false);
+  assert.deepEqual(patches, [2]);
+  stop();
+});
+
+test('frozen array values preserve function identity and rejected writes stay silent', () => {
+  const store = createStore();
+  const fn = () => 1;
+  store.$.items = Object.freeze([fn]);
+  const items = store.$.items;
+  const patches = [];
+  store.onPatch((patch) => patches.push(patch));
+  assert.equal(items[0], fn);
+  assert.equal(items.constructor, Array);
+  assert.equal(Reflect.set(items, 0, 2), false);
+  assert.equal(Reflect.deleteProperty(items, 0), false);
+  assert.throws(() => items.push(2), TypeError);
+  assert.deepEqual(patches, []);
+});
+
+test('unchanged arrays skip notification while holes, signed zero and setter calls remain observable', () => {
+  const store = createStore();
+  const raw = [NaN, 0, undefined, { n: 3 }];
+  delete raw[2];
+  store.$.items = raw;
+  const items = store.$.items;
+  const patches = [];
+  store.onPatch((p) => patches.push(p.items.length));
+  items[0] = NaN;
+  const saved = items[3];
+  items[3] = saved;
+  items[3].n = 3;
+  items.splice(0, 0);
+  items.push();
+  delete items[2];
+  assert.deepEqual(patches, []);
+  items[2] = undefined;
+  assert.ok(2 in items);
+  delete items[2];
+  assert.equal(2 in items, false);
+  items[1] = -0;
+  assert.ok(Object.is(items[1], -0));
+  assert.deepEqual(patches, [4, 4, 4]);
+  let writes = 0;
+  Object.defineProperty(raw[3], 'value', {
+    set() {
+      writes++;
+    },
+  });
+  items[3].value = undefined;
+  assert.equal(writes, 1);
+  items.length = 0;
+  items.pop();
+  assert.deepEqual(patches, [4, 4, 4, 4, 0]);
+});
+
+test('an effect that sorts its own array settles when the order stops changing', () => {
+  const store = createStore();
+  store.$.items = [2, 1, 3];
+  let runs = 0;
+  const stop = effect(() => {
+    if (++runs > 3) throw new Error('sorting an ordered array kept waking its readers');
+    store.$.items.sort();
+  });
+  assert.deepEqual([...store.$.items], [1, 2, 3]);
+  assert.equal(runs, 2);
+  stop();
+});

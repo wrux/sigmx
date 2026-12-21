@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Array writes skip unchanged entries, preventing feedback loops when effects sort an ordered list. A failed truncation still reports removed rows. Frozen function entries retain their identity.
+
 - Reordering nested arrays no longer rescans the entire list for each move. Restoring a directly assigned array signal discards stale row membership after detached edits.
 
 - Edits to shared array rows now update every list that still contains them in the same store. Computed array views refresh without adding computed paths to patches.
