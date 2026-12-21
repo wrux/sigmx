@@ -753,3 +753,55 @@ test('stickfit honors a zero gap and restores the authored top priority', async 
   assert.equal(aside.style.top, '20px');
   assert.equal(aside.style.getPropertyPriority('top'), 'important');
 });
+
+test('scrollspy rebinds after target changes and ignores unrelated DOM churn', async (t) => {
+  const { stage, sigmx } = withRegistry(t);
+  stage.innerHTML = `<nav data-scrollspy><a href="#a">A</a><a href="#b">B</a></nav>
+    <section id="a"></section><section id="b"></section><output></output>`;
+  const [a, b] = stage.querySelectorAll('a');
+  const [first, second] = stage.querySelectorAll('section');
+  const read = t.mock.method(first, 'getBoundingClientRect', () => ({ top: 0 }));
+  const measure = t.mock.method(second, 'getBoundingClientRect', () => ({ top: 100 }));
+  await tick(80);
+  assert.equal(a.getAttribute('aria-current'), 'location');
+  const initial = read.mock.callCount();
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const flush = async () => {
+    await Promise.resolve();
+    t.mock.timers.tick(40);
+    await Promise.resolve();
+  };
+  const output = stage.lastElementChild;
+  output.setAttribute('aria-current', 'step');
+  await flush();
+  for (let i = 0; i < 100; i++) output.innerHTML = `<span>${i}</span>`;
+  await flush();
+  assert.equal(read.mock.callCount(), initial);
+  a.removeAttribute('aria-current');
+  await flush();
+  assert.equal(a.getAttribute('aria-current'), 'location');
+  b.setAttribute('aria-current', 'location');
+  await flush();
+  assert.equal(b.hasAttribute('aria-current'), false);
+  first.id = 'renamed';
+  await flush();
+  assert.equal(a.hasAttribute('aria-current'), false);
+  assert.equal(b.getAttribute('aria-current'), 'location');
+  const before = measure.mock.callCount();
+  output.innerHTML = '<article id="unrelated"></article>';
+  await flush();
+  assert.equal(measure.mock.callCount(), before);
+  second.remove();
+  await flush();
+  assert.equal(b.hasAttribute('aria-current'), false);
+  stage.append(second);
+  await flush();
+  assert.equal(b.getAttribute('aria-current'), 'location');
+  a.href = '#renamed';
+  await flush();
+  assert.equal(a.getAttribute('aria-current'), 'location');
+  sigmx.destroy();
+  a.removeAttribute('aria-current');
+  await flush();
+  assert.equal(a.hasAttribute('aria-current'), false);
+});

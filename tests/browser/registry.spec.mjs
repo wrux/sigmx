@@ -289,3 +289,35 @@ for (const direction of ['ltr', 'rtl']) {
     ]);
   });
 }
+
+test('scrollspy follows server patches to sections and links without remounting the nav', async ({ page }) => {
+  await page.evaluate(async () => {
+    const { createSigmx } = await import('/dist/kernel/index.js');
+    const { scrollspy } = await import('/dist/registry/scrollspy.js');
+    const { applyElements } = await import('/dist/plugins/index.js');
+    const app = createSigmx({ autoStart: false, plugins: [scrollspy, applyElements] });
+    const root = document.createElement('div');
+    document.body.append(root);
+    root.innerHTML = `<nav id="toc" data-scrollspy><a href="#first">A</a><a href="#第二">B</a></nav>
+      <section id="first" style="position:absolute;top:0"></section>
+      <section id="第二" style="position:absolute;top:100px"></section>`;
+    window.nav = root.firstElementChild;
+    app.apply(root);
+    window.patch = (selector, mode, elements) => app.runtime.handle('patch-elements', { selector, mode, elements });
+  });
+  const current = page.locator('#toc [aria-current=location]');
+  await expect(current).toHaveText(['A']);
+  await page.evaluate(() => window.patch('#toc', 'inner', '<a href="#first">A</a><a href="#第二">B</a>'));
+  await expect(current).toHaveText(['A']);
+  await page.evaluate(() =>
+    window.patch('#第二', 'replace', '<section id="第二" style="position:absolute;top:0"></section>'),
+  );
+  await expect(current).toHaveText(['B']);
+  await page.evaluate(() => window.patch('#toc', 'inner', '<span><a href="#first">New</a></span>'));
+  await expect(current).toHaveText(['New']);
+  await page.evaluate(() => window.patch('#toc', 'inner', '<span><a href="#later">Later</a></span>'));
+  await expect(current).toHaveCount(0);
+  await page.evaluate(() => window.patch('#toc', 'after', '<section id="later"></section>'));
+  await expect(current).toHaveText(['Later']);
+  expect(await page.evaluate(() => window.nav === document.querySelector('#toc'))).toBe(true);
+});

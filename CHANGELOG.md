@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Scrollspy restores the current link after server patches and follows links and sections that appear, disappear or change targets.
+
 - Scrollspy centers links in both text directions, respects reduced motion, reads page padding once per update and ignores late callbacks after teardown. Stickfit honors a zero gap and preserves inline `top` priority.
 
 - Screen-reader announcements follow native modal transitions and live-region replacements during the delivery delay.

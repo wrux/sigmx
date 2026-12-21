@@ -28,11 +28,10 @@ export const scrollspy = attribute({
   literal: true,
   mount(ctx) {
     const nav = ctx.el;
-    const pairs: Pair[] = [...nav.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')]
-      .map((a) => ({ a, el: sectionFor(a) }))
-      .filter((p): p is Pair => !!p.el);
-    if (!pairs.length) return;
-
+    let pairs: Pair[] = [];
+    let missing: HTMLAnchorElement[] = [];
+    let dirty = true;
+    let active = true;
     const quiet = matchMedia('(prefers-reduced-motion: reduce)');
     let current: Pair | undefined;
     const centre = () => {
@@ -57,8 +56,9 @@ export const scrollspy = attribute({
       if (p === current) return;
       current = p;
       for (const q of pairs) {
-        if (q === p) q.a.setAttribute('aria-current', 'location');
-        else q.a.removeAttribute('aria-current');
+        if (q === p) {
+          if (q.a.getAttribute('aria-current') !== 'location') q.a.setAttribute('aria-current', 'location');
+        } else q.a.removeAttribute('aria-current');
       }
       centre();
     };
@@ -67,6 +67,23 @@ export const scrollspy = attribute({
     let pending: ReturnType<typeof setTimeout> | undefined;
     const pick = () => {
       pending = undefined;
+      if (dirty) {
+        dirty = false;
+        intersections.disconnect();
+        pairs = [];
+        missing = [];
+        for (const a of nav.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')) {
+          const el = sectionFor(a);
+          if (el) {
+            pairs.push({ a, el });
+            intersections.observe(el);
+          } else missing.push(a);
+        }
+        if (current && nav.contains(current.a) && !pairs.some((p) => p.a === current?.a))
+          current.a.removeAttribute('aria-current');
+        current = undefined;
+      }
+      if (!pairs.length) return;
       const last = pairs[pairs.length - 1];
       const atFoot = scrollY > 0 && Math.ceil(innerHeight + scrollY) >= document.documentElement.scrollHeight - 4;
       if (atFoot && last.el.getBoundingClientRect().top < innerHeight) return show(last);
@@ -81,11 +98,39 @@ export const scrollspy = attribute({
     // A short timer rather than an animation frame: a frame can wait while the page is not
     // painting, and the look itself is a handful of rectangles.
     const look = () => {
-      if (current) pending ??= setTimeout(pick, 40);
+      if (active) pending ??= setTimeout(pick, 40);
     };
 
     const intersections = new IntersectionObserver(look, { threshold: [0, 0.5, 1] });
-    for (const p of pairs) intersections.observe(p.el);
+    // A morph can retain the nav but replace its links or their targets. Ignore
+    // unrelated text updates and our own aria-current writes.
+    const changes = new MutationObserver((records) => {
+      let removed = false;
+      let added = false;
+      let renamed = false;
+      const refresh = records.some(({ target, attributeName, addedNodes, removedNodes }) => {
+        if (attributeName === 'aria-current') {
+          if (!(target instanceof HTMLAnchorElement) || !nav.contains(target)) return false;
+          return target === current?.a
+            ? target.getAttribute('aria-current') !== 'location'
+            : target.hasAttribute('aria-current');
+        }
+        if (nav.contains(target)) return true;
+        renamed ||= attributeName === 'id';
+        removed ||= [...removedNodes].some((n) => n instanceof Element);
+        added ||= missing.length > 0 && [...addedNodes].some((n) => n instanceof Element);
+        return false;
+      });
+      if (
+        refresh ||
+        ((added || renamed) && missing.some(sectionFor)) ||
+        ((removed || renamed) && pairs.some((p) => !p.el.isConnected || (renamed && sectionFor(p.a) !== p.el)))
+      ) {
+        dirty = true;
+        look();
+      }
+    });
+    changes.observe(document.body, { subtree: true, childList: true, attributeFilter: ['href', 'id', 'aria-current'] });
     // Images arriving move every section down without a scroll.
     const sizes = new ResizeObserver(look);
     sizes.observe(document.body);
@@ -97,7 +142,9 @@ export const scrollspy = attribute({
     });
     pick();
     return () => {
+      active = false;
       current = undefined;
+      changes.disconnect();
       intersections.disconnect();
       sizes.disconnect();
       clearTimeout(pending);
