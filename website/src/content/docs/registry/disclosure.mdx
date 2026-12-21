@@ -49,6 +49,8 @@ Both `focus` and `arrows` skip hidden, inert and disabled controls. Inside text 
 
 Escape closes the panel and returns focus to its trigger. Inside a modal dialog, press Escape again to dismiss the dialog.
 
+If a `disclosure-open` listener moves focus, the disclosure leaves it there. If a server patch closes or removes the panel while an arrow key is opening it, the pending focus move is cancelled and the trigger returns to `aria-expanded="false"`.
+
 With `arrows`, the arrow keys only move focus between radios rather than choosing one, so a `close-on-change` menu stays open until <kbd>Enter</kbd> or <kbd>Space</kbd> picks. The demo above uses both: focus the button, press <kbd>Enter</kbd> or <kbd>↓</kbd>, then move with the arrows.
 
 Any element with `data-disclosure-close` inside the panel closes it and returns focus to the trigger. Opening a disclosure dispatches `disclosure-open` on `document`, which is how the others know to close.

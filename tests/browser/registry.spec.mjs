@@ -546,3 +546,67 @@ for (const option of ['arrows', 'focus']) {
     await expect(page.getByRole('dialog')).toBeVisible();
   });
 }
+
+for (const option of ['focus', 'arrows']) {
+  for (const action of ['focus', 'destroy']) {
+    test(`disclosure ${option} respects ${action} during the opening event`, async ({ page }) => {
+      await page
+        .locator('[data-disclosure]')
+        .evaluate((root, option) => root.setAttribute('data-disclosure', option), option);
+      const result = await page.evaluate(
+        async ({ option, action }) => {
+          const trigger = document.querySelector('[aria-controls]');
+          trigger.focus();
+          document.addEventListener(
+            'disclosure-open',
+            () => {
+              if (action === 'destroy') window.app.destroy();
+              else document.querySelector('#panel button:last-child').focus();
+            },
+            { once: true },
+          );
+          if (option === 'focus') trigger.click();
+          else
+            trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+          await new Promise(requestAnimationFrame);
+          return document.activeElement.textContent;
+        },
+        { option, action },
+      );
+      expect(result).toBe(action === 'focus' ? 'Last' : 'Menu');
+    });
+  }
+}
+
+for (const mode of ['outer', 'replace', 'remove']) {
+  test(`a server ${mode} during disclosure opening cancels focus when the panel closes`, async ({ page }) => {
+    const result = await page.evaluate(async (mode) => {
+      const { applyElements } = await import('/dist/plugins/index.js');
+      window.app.use(applyElements);
+      const trigger = document.querySelector('[aria-controls]');
+      trigger.focus();
+      trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+      window.app.runtime.handle('patch-elements', {
+        mode,
+        selector: '#panel',
+        elements: mode === 'remove' ? '' : '<div id="panel"><button>Replacement</button></div>',
+      });
+      await new Promise(requestAnimationFrame);
+      return [
+        document.activeElement.textContent,
+        trigger.getAttribute('aria-expanded'),
+        trigger.parentNode.hasAttribute('data-open'),
+      ];
+    }, mode);
+    expect(result).toEqual(['Menu', 'false', false]);
+    if (mode === 'remove')
+      await page
+        .locator('main')
+        .evaluate((main) => main.insertAdjacentHTML('beforeend', '<div id="panel"><button>Replacement</button></div>'));
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByRole('button', { name: 'Replacement' })).toBeFocused();
+    await expect(page.locator('#panel')).toHaveAttribute('data-open', '');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: 'Menu' })).toBeFocused();
+  });
+}

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Disclosure menus respect focus changes and teardown during opening. A server patch that closes or removes a panel before the scheduled focus move also clears the trigger’s expanded state.
+
 - Division after `$count++`, `$count--` or a property such as `item.in` now resolves signal and action operands. Regular expression literals used as divisors keep their original text.
 
 - Trailing semicolons preserve expression values. The compiler skips semicolons inside literals and nested code, avoiding repeated compilation attempts and spurious syntax errors under nonce CSP.

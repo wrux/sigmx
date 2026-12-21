@@ -912,3 +912,46 @@ test('repeated silent dismissals keep only one pending dialog cleanup', async (t
   assert.equal(close.mock.callCount(), 1);
   assert.equal(dialog.open, false);
 });
+
+for (const action of ['destroy', 'redirect', 'remove', 'replace']) {
+  test(`disclosure rechecks focus and panel state after opening listeners ${action}`, async (t) => {
+    const { render, sigmx, errors } = withRegistry(t);
+    const root = await render(menu('choices', 'focus arrows'));
+    const trigger = root.firstElementChild;
+    const panel = root.lastElementChild;
+    const input = panel.querySelector('input');
+    trigger.focus();
+    document.addEventListener(
+      'disclosure-open',
+      () => {
+        if (action === 'destroy') sigmx.destroy();
+        if (action === 'redirect') input.focus();
+        if (action === 'remove') panel.remove();
+        if (action === 'replace') panel.outerHTML = '<section id="choices" data-open><button>New</button></section>';
+      },
+      { once: true },
+    );
+    key(trigger, 'ArrowDown');
+    await new Promise(requestAnimationFrame);
+    const expected =
+      action === 'redirect' ? input : action === 'replace' ? root.querySelector('section button') : trigger;
+    assert.equal(document.activeElement === expected, true);
+    assert.equal(trigger.getAttribute('aria-expanded'), String(action !== 'remove'));
+    assert.deepEqual(errors, []);
+  });
+}
+
+test('a closed replacement panel can reopen on the first click and leaves Escape available when absent', async (t) => {
+  const { render } = withRegistry(t);
+  const root = await render(menu('dynamic', 'arrows'));
+  const trigger = root.firstElementChild;
+  click(trigger);
+  root.lastElementChild.outerHTML = '<section id="dynamic"><button>New</button></section>';
+  click(trigger);
+  assert.ok(root.lastElementChild.hasAttribute('data-open'));
+  assert.equal(key(document.body, 'ArrowDown'), true);
+  root.lastElementChild.remove();
+  assert.equal(key(trigger, 'Escape'), true);
+  assert.equal(trigger.getAttribute('aria-expanded'), 'false');
+  assert.ok(!root.hasAttribute('data-open'));
+});
