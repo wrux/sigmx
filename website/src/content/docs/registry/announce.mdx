@@ -46,7 +46,7 @@ Screen readers announce changes to live regions that already exist, so put them 
 
 Keep the regions available even while empty. A visually hidden region should remain in the accessibility tree. Avoid `display: none` or `visibility: hidden` on it or its container.
 
-When a native modal is open, put the same regions inside the dialog. The rest of the page is inert while the modal is active. If a region is missing, sigmx creates one, but some screen readers may miss its first update.
+When a native modal is open, put the same regions inside the dialog. The rest of the page is inert while the modal is active. For nested dialogs, sigmx follows focus through open shadow roots to find the active modal. It cannot inspect a closed shadow root. If a region is missing, sigmx creates one, but some screen readers may miss its first update.
 
 Each message clears its region and waits 50 ms before writing, so repeated messages cause a fresh change. If the dialog opens or closes or a morph replaces the region during that delay, sigmx clears the new region and waits once more. A newer message of the same politeness replaces a pending one. Polite and assertive messages have independent timers.
 

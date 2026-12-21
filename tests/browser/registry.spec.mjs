@@ -610,3 +610,46 @@ for (const mode of ['outer', 'replace', 'remove']) {
     await expect(page.getByRole('button', { name: 'Menu' })).toBeFocused();
   });
 }
+
+for (const transition of ['stay open', 'open', 'close']) {
+  test(`live updates follow a modal inside open shadow roots as dialogs ${transition}`, async ({
+    page,
+    browserName,
+  }) => {
+    const message = 'บันทึกแล้ว ✓';
+    await page.evaluate(
+      async ({ transition, message }) => {
+        const { say } = await import('/dist/registry/announce.js');
+        const parent = document.querySelector('#details');
+        parent.insertAdjacentHTML(
+          'beforeend',
+          '<div role="status" data-announce="polite"></div><section id="host"></section>',
+        );
+        const shadow = document.querySelector('#host').attachShadow({ mode: 'open' });
+        shadow.innerHTML = '<section></section>';
+        const inner = shadow.firstChild.attachShadow({ mode: 'open' });
+        inner.innerHTML =
+          '<dialog id="editor"><section></section><div role="status" data-announce="polite"></div></dialog>';
+        const modal = inner.firstChild;
+        modal.firstChild.attachShadow({ mode: 'open' }).innerHTML = '<input aria-label="Name">';
+        const open = () => {
+          modal.showModal();
+          // Browsers differ on whether showModal focuses a nested shadow input.
+          modal.firstChild.shadowRoot.firstChild.focus();
+        };
+        parent.showModal();
+        if (transition !== 'open') open();
+        say(message);
+        if (transition === 'open') open();
+        if (transition === 'close') modal.close();
+      },
+      { transition, message },
+    );
+    const parent = page.locator('#details > [role=status]');
+    const inner = page.locator('#editor > [role=status]');
+    await expect(transition === 'close' ? parent : inner).toHaveText(message, { timeout: 1000 });
+    await expect(transition === 'close' ? inner : parent).toBeEmpty();
+    if (transition !== 'close') await expect(page.getByLabel('Name')).toBeFocused();
+    if (browserName === 'chromium') expectAnnouncement(await accessibleNodes(page), 'status', 'polite', message);
+  });
+}

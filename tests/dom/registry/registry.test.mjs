@@ -955,3 +955,29 @@ test('a closed replacement panel can reopen on the first click and leaves Escape
   assert.equal(trigger.getAttribute('aria-expanded'), 'false');
   assert.ok(!root.hasAttribute('data-open'));
 });
+
+test('announcements follow focus into a shadow modal and back to the page', (t) => {
+  const { sigmx, stage } = withRegistry(t);
+  for (const el of document.querySelectorAll('[data-announce]')) el.remove();
+  stage.innerHTML = '<div data-announce="polite"></div><section></section>';
+  const shadow = stage.lastElementChild.attachShadow({ mode: 'open' });
+  shadow.innerHTML = '<dialog><input><div data-announce="polite"></div></dialog>';
+  const dialog = shadow.firstElementChild;
+  const input = dialog.firstElementChild;
+  // happy-dom tracks shadow focus but does not match :modal.
+  t.mock.method(input, 'closest', (selector) => (selector === 'dialog:modal' && dialog.open ? dialog : null));
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  dialog.showModal();
+  input.focus();
+  sigmx.runtime.handle('sigmx-announce', { message: '完了' });
+  t.mock.timers.tick(50);
+  assert.equal(dialog.lastElementChild.textContent, '完了');
+  assert.equal(stage.firstElementChild.textContent, '');
+  sigmx.runtime.handle('sigmx-announce', { message: 'Closed' });
+  dialog.close();
+  t.mock.timers.tick(50);
+  assert.equal(stage.firstElementChild.textContent, '', 'the page region gets its own clear frame');
+  t.mock.timers.tick(50);
+  assert.equal(dialog.lastElementChild.textContent, '');
+  assert.equal(stage.firstElementChild.textContent, 'Closed');
+});

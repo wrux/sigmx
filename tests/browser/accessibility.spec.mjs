@@ -174,3 +174,51 @@ test('scroll and focus honour reduced motion even on a smooth-scrolling page', a
   });
   expect(result).toEqual([true, true]);
 });
+
+test('a keyboard reset restores the latest server default and clears accessible validation feedback', async ({
+  page,
+  browserName,
+}) => {
+  await page.evaluate(() => {
+    window.sigmx.runtime.handle('patch-elements', {
+      selector: 'main',
+      mode: 'inner',
+      elements: `<form>
+        <label>City<input id="city" data-bind:city value="東京" aria-describedby="feedback" data-attr:aria-invalid="$city === ''"></label>
+        <p id="feedback" role="status" data-text="$city === '' ? 'Enter a city' : 'City: ' + $city"></p>
+        <button type="reset">Reset</button>
+      </form>`,
+    });
+  });
+  const city = page.getByRole('textbox', { name: 'City' });
+  const reset = page.getByRole('button', { name: 'Reset' });
+  const feedback = page.getByRole('status');
+  await expect(city).toHaveAccessibleDescription('City: 東京');
+  await page.evaluate(() =>
+    window.sigmx.runtime.handle('patch-elements', {
+      elements: document.querySelector('#city').outerHTML.replace('東京', 'القاهرة'),
+    }),
+  );
+  await expect(city).toHaveValue('القاهرة');
+  await city.fill('');
+  await expect(city).toHaveAttribute('aria-invalid', 'true');
+  await expect(city).toHaveAccessibleDescription('Enter a city');
+  // macOS WebKit uses Option+Tab to include buttons in keyboard navigation.
+  await page.keyboard.press(browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');
+  await expect(reset).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(feedback).toHaveText('City: القاهرة');
+  await expect(city).toHaveAccessibleDescription('City: القاهرة');
+  await expect(city).toHaveAttribute('aria-invalid', 'false');
+  await expect(reset).toBeFocused();
+  if (browserName === 'chromium') {
+    const session = await page.context().newCDPSession(page);
+    const { nodes } = await session.send('Accessibility.getFullAXTree');
+    const field = nodes.find((n) => !n.ignored && n.role.value === 'textbox' && n.name.value === 'City');
+    expect(field.description.value).toBe('City: القاهرة');
+    expect(field.value.value).toBe('القاهرة');
+    const status = nodes.find((n) => !n.ignored && n.role.value === 'status');
+    expect(status.properties.find((p) => p.name === 'live').value.value).toBe('polite');
+    expect(nodes.some((n) => !n.ignored && n.name.value === 'Enter a city')).toBe(false);
+  }
+});

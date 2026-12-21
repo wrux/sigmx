@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The announce plugin now delivers live updates to the focused modal inside open shadow roots, including when a nested dialog opens while a message is pending.
+
 - A reset button or `form.reset()` now resynchronizes bound signals with the form, including checkbox groups, external controls and cleared files. Cancelled resets leave signals alone.
 
 - A server patch that clamps a slider or switches a field between text and number now updates its bound signal even when the default value stays the same.

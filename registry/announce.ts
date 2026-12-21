@@ -14,8 +14,12 @@ export type Politeness = 'polite' | 'assertive';
 
 const region = (politeness: Politeness): HTMLElement => {
   // A native modal makes the rest of the document inert, including layout live regions.
-  const root =
-    document.activeElement?.closest('dialog:modal') ?? document.querySelector('dialog:modal') ?? document.body;
+  // Each open shadow root exposes the next focus target. Keep the deepest
+  // enclosing modal, even if focus continues into a component inside it.
+  let modal: Element | null = null;
+  for (let el = document.activeElement; el; el = el.shadowRoot?.activeElement ?? null)
+    modal = el.closest('dialog:modal') ?? modal;
+  const root = modal ?? document.querySelector('dialog:modal') ?? document.body;
   const found = [...root.querySelectorAll<HTMLElement>(`[data-announce="${politeness}"]`)].find(
     // A modal escapes inherited inertness, but its own inactive descendants stay excluded.
     (el) =>
