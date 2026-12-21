@@ -42,18 +42,18 @@ The same selection with no bundler plugin at all is `npx sigmx scan index.html s
 [sigmx] auto: 14 plugins (applyElements, applyState, attr, bind, className, cloak, httpGet, httpPost, indicator, on, show, signals, style, text); 36 unused
 ```
 
-`examples/hono` renders the same page from JSX and scans `.tsx` files instead, with the same result. `examples/vite` adds a directive of its own (`custom: { upper: 'src/plugins/upper.ts' }`) and it is selected like a built-in. `examples/astro` uses the Astro integration with precompiled expressions as well, `sigmx({ plugins: 'auto', precompile: { fallback: false } })`: thirteen plugins, and every expression on the page is a literal, so the runtime compiler goes too. Measured from each example's own `npm run build` on 2026-09-06:
+`examples/hono` renders the same page from JSX and scans `.tsx` files instead, with the same result. `examples/vite` adds a directive of its own (`custom: { upper: 'src/plugins/upper.ts' }`) and it is selected like a built-in. `examples/astro` uses the Astro integration with precompiled expressions as well, `sigmx({ plugins: 'auto', precompile: { fallback: false } })`: thirteen plugins, and every expression on the page is a literal, so the runtime compiler goes too. Measured from each example's own `npm run build` on 2026-12-21. The Astro entry loads a separate 0.3 KB Brotli expression table.
 
 | what ships | plugins | brotli | gzip | minified |
 |---|---:|---:|---:|---:|
-| `examples/express` and `examples/hono`: auto mode, runtime compiler | 14 | **9.1 KB** | 9.9 KB | 23.2 KB |
-| `examples/vite`: auto mode with a custom plugin, runtime compiler | 12 | 9.2 KB | 10.1 KB | 23.6 KB |
-| `examples/astro`: auto mode and precompiled expressions | 13 | **8.2 KB** | 8.9 KB | 21.8 KB |
+| `examples/express` and `examples/hono`: auto mode, runtime compiler | 14 | **10.1 KB** | 11.1 KB | 25.4 KB |
+| `examples/vite`: auto mode with a custom plugin, runtime compiler | 12 | 10.3 KB | 11.2 KB | 25.7 KB |
+| `examples/astro`: auto mode and precompiled expressions | 13 | **9.6 KB** | 10.4 KB | 25.4 KB |
 | the essentials preset, hand-picked | 17 | {kb(bundle('essentials').brotli)} KB | {kb(bundle('essentials').gzip)} KB | {kb(bundle('essentials').raw)} KB |
 | compact, the shipped `sigmx.standalone.js` | 40 | {kb(bundle('compact standalone, shipped').brotli)} KB | {kb(bundle('compact standalone, shipped').gzip)} KB | {kb(bundle('compact standalone, shipped').raw)} KB |
 | full, `sigmx.standalone.all.js` | {sizes.perPlugin.length} | {kb(bundle('full standalone, shipped').brotli)} KB | {kb(bundle('full standalone, shipped').gzip)} KB | {kb(bundle('full standalone, shipped').raw)} KB |
 
-The Express build has three fewer plugins than the essentials preset and weighs 105 bytes more: it carries `cloak` and `style`, which `essentials` does not, while the extra request functions in `essentials` share one client and cost almost nothing. The gap from there to the Astro build is almost entirely the compiler. Nobody chose those lists. Add `data-persist` to a template and the next build ships `persist`; remove the last `@get` and the request client and both handlers go.
+The Express build has three fewer plugins than the essentials preset and weighs about the same because it carries `cloak` and `style`, which `essentials` does not, while the extra request functions in `essentials` share one client and cost almost nothing. Add `data-persist` to a template and the next build ships `persist`; remove the last `@get` and the request client and both handlers go.
 
 ## Which tool for which setup
 

@@ -72,7 +72,7 @@ export const styles = `
     @apply inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line text-lg text-bright transition hover:border-line-strong hover:bg-raised;
   }
   .field {
-    @apply w-full rounded-[10px] border border-line bg-bg px-3 py-2.5 text-ink transition placeholder:text-faint focus:border-accent focus:shadow-[0_0_0_3px_var(--color-accent-low)] focus:outline-none;
+    @apply w-full rounded-[10px] border border-line bg-bg px-3 py-2.5 text-ink transition placeholder:text-muted focus:border-accent focus:shadow-[0_0_0_3px_var(--color-accent-low)] focus:outline-none;
   }
   .hint {
     @apply text-sm text-muted;

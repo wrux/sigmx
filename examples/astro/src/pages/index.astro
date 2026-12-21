@@ -42,8 +42,8 @@ const towns = ['Bath', 'Bristol', 'Cardiff', 'Exeter', 'Oxford'];
         <div class="card-head"><h2>Signals</h2><span class="tag">data-signals</span></div>
         <div class="row">
           <button type="button" class="btn-round" data-on:click="$count--" aria-label="Decrease">−</button>
-          <b class="min-w-[3ch] text-center font-mono text-3xl font-medium text-bright tabular-nums" data-text="$count"
-            >0</b
+          <output aria-label="Count" class="min-w-[3ch] text-center font-mono text-3xl font-medium text-bright tabular-nums" data-text="$count"
+            >0</output
           >
           <button type="button" class="btn-round" data-on:click="$count++" aria-label="Increase">+</button>
           <span class="chip" data-cloak data-show="$count > 4">that is a lot of clicks</span>
@@ -52,9 +52,11 @@ const towns = ['Bath', 'Bristol', 'Cardiff', 'Exeter', 'Oxford'];
 
       <section class="card" data-signals="{ q: '', stale: false }">
         <div class="card-head"><h2>Server-rendered search</h2><span class="tag">GET /api/towns</span></div>
+        <label for="filter">Filter towns</label>
         <div class="row">
           <input
             class="field"
+            id="filter"
             type="search"
             placeholder="Filter towns…"
             data-bind:q
@@ -66,7 +68,7 @@ const towns = ['Bath', 'Bristol', 'Cardiff', 'Exeter', 'Oxford'];
         </div>
         <!-- The server patches the list and resets $stale in the same response, which fades the results back in.
              The object form of data-class keeps the class name quoted so Tailwind's scanner still sees it. -->
-        <ul id="towns" class="list" data-class="{ 'opacity-40': $stale }">
+        <ul id="towns" aria-label="Towns" aria-live="polite" class="list" data-class="{ 'opacity-40': $stale }">
           {towns.map((t) => <li>{t}</li>)}
         </ul>
       </section>
@@ -79,7 +81,7 @@ const towns = ['Bath', 'Bristol', 'Cardiff', 'Exeter', 'Oxford'];
           >
           <span class="font-mono text-sm text-soft tabular-nums" data-text="$progress + '%'">0%</span>
         </div>
-        <div class="track"><div class="fill" data-style:width="$progress + '%'"></div></div>
+        <div class="track" role="progressbar" aria-label="Streamed progress" data-attr:aria-valuenow="$progress"><div class="fill" data-style:width="$progress + '%'"></div></div>
       </section>
     </main>
   </body>

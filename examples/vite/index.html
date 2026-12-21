@@ -29,7 +29,7 @@
       <div class="card-head"><h2>Signals</h2><span class="tag">data-signals</span></div>
       <div class="row">
         <button type="button" class="btn-round" data-on:click="$count--" aria-label="Decrease">−</button>
-        <b class="min-w-[3ch] text-center font-mono text-3xl font-medium text-bright tabular-nums" data-text="$count">0</b>
+        <output aria-label="Count" class="min-w-[3ch] text-center font-mono text-3xl font-medium text-bright tabular-nums" data-text="$count">0</output>
         <button type="button" class="btn-round" data-on:click="$count++" aria-label="Increase">+</button>
         <span class="chip" data-cloak data-show="$count > 4">that is a lot of clicks</span>
       </div>
@@ -37,13 +37,18 @@
 
     <section class="card" data-signals="{ name: '' }">
       <div class="card-head"><h2>Binding and a custom plugin</h2><span class="tag">GET /api/greet</span></div>
-      <input class="field" data-bind:name placeholder="Your name">
-      <p class="hint" data-cloak>Shouted by <code>data-upper</code>: <b class="tracking-wide text-bright" data-upper="$name || 'nobody'"></b></p>
-      <div class="row">
-        <button type="button" class="btn" data-on:click="@get('/api/greet')" data-indicator:loading data-attr:disabled="$loading">Ask the server</button>
-        <span class="busy" data-cloak data-show="$loading">asking…</span>
+      <form class="grid gap-4" data-on:submit__prevent="@get('/api/greet')" data-indicator:loading>
+        <label for="name">Your name</label>
+        <input id="name" class="field" data-bind:name placeholder="Your name">
+        <p class="hint" data-cloak>Shouted by <code>data-upper</code>: <b class="tracking-wide text-bright" data-upper="$name || 'nobody'"></b></p>
+        <div class="row">
+          <button type="submit" class="btn" data-attr:disabled="$loading">Ask the server</button>
+          <span class="busy" data-cloak data-show="$loading">asking…</span>
+        </div>
+      </form>
+      <div role="status">
+        <p id="greeting" class="hint">The server has not been asked yet.</p>
       </div>
-      <p id="greeting" class="hint">The server has not been asked yet.</p>
     </section>
   </main>
   <script type="module" src="/src/main.ts"></script>

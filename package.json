@@ -110,6 +110,7 @@
     "test:dom": "node --test tests/dom/*.test.mjs tests/dom/*/*.test.mjs",
     "test:audit": "node --test tests/audit/*.test.mjs",
     "test:browser": "playwright test",
+    "test:examples": "playwright test -c tests/examples/playwright.config.mjs",
     "test:express": "playwright test -c tests/express/playwright.config.mjs",
     "test:package": "node scripts/test-package.mjs",
     "test:coverage": "npm run build && node scripts/test-coverage.mjs .",

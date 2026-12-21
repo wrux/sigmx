@@ -9,7 +9,7 @@ const towns = ['Bath', 'Bristol', 'Cardiff', 'Exeter', 'Oxford'];
 export const GET: APIRoute = async ({ request }) => {
   const { q = '' } = await readSignals(request);
   const matches = towns.filter((t) => t.toLowerCase().includes(String(q).toLowerCase()));
-  const items = matches.map((t) => `<li>${t}</li>`).join('') || '<li class="text-faint">No towns match.</li>';
-  const list = `<ul id="towns" class="list" data-class="{ 'opacity-40': $stale }">${items}</ul>`;
+  const items = matches.map((t) => `<li>${t}</li>`).join('') || '<li class="text-muted">No towns match.</li>';
+  const list = `<ul id="towns" aria-label="Towns" aria-live="polite" class="list" data-class="{ 'opacity-40': $stale }">${items}</ul>`;
   return sse(patchElements(list), patchSignals({ stale: false }));
 };

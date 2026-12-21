@@ -33,8 +33,8 @@ export const Layout: FC<PropsWithChildren<{ title: string }>> = ({ title, childr
 export const Towns: FC<{ q?: string }> = ({ q = '' }) => {
   const matches = towns.filter((t) => t.toLowerCase().includes(q.toLowerCase()));
   return (
-    <ul id="towns" class="list" data-class="{ 'opacity-40': $stale }">
-      {matches.length ? matches.map((t) => <li>{t}</li>) : <li class="text-faint">No towns match.</li>}
+    <ul id="towns" aria-label="Towns" aria-live="polite" class="list" data-class="{ 'opacity-40': $stale }">
+      {matches.length ? matches.map((t) => <li>{t}</li>) : <li class="text-muted">No towns match.</li>}
     </ul>
   );
 };
@@ -102,9 +102,13 @@ export const Home: FC = () => (
         <button type="button" class="btn-round" data-on:click="$count--" aria-label="Decrease">
           −
         </button>
-        <b class="min-w-[3ch] text-center font-mono text-3xl font-medium text-bright tabular-nums" data-text="$count">
+        <output
+          aria-label="Count"
+          class="min-w-[3ch] text-center font-mono text-3xl font-medium text-bright tabular-nums"
+          data-text="$count"
+        >
           0
-        </b>
+        </output>
         <button type="button" class="btn-round" data-on:click="$count++" aria-label="Increase">
           +
         </button>
@@ -116,31 +120,32 @@ export const Home: FC = () => (
 
     <section class="card" data-signals="{ name: '' }">
       <CardHead title="HTML from a POST" tag="POST /api/greet" />
-      <input class="field" data-bind:name="" placeholder="Your name" />
-      <div class="row">
-        <button
-          type="button"
-          class="btn"
-          data-on:click="@post('/api/greet')"
-          data-indicator:loading=""
-          data-attr:disabled="$loading"
-        >
-          Ask the server
-        </button>
-        <span class="busy" data-cloak="" data-show="$loading">
-          asking…
-        </span>
+      <form class="grid gap-4" data-on:submit__prevent="@post('/api/greet')" data-indicator:loading="">
+        <label for="name">Your name</label>
+        <input id="name" class="field" data-bind:name="" placeholder="Your name" />
+        <div class="row">
+          <button type="submit" class="btn" data-attr:disabled="$loading">
+            Ask the server
+          </button>
+          <span class="busy" data-cloak="" data-show="$loading">
+            asking…
+          </span>
+        </div>
+      </form>
+      <div role="status">
+        <p id="greeting" class="hint">
+          The signals travel in the JSON body; <code>c.var.sigmx.signals()</code> reads them.
+        </p>
       </div>
-      <p id="greeting" class="hint">
-        The signals travel in the JSON body; <code>c.var.sigmx.signals()</code> reads them.
-      </p>
     </section>
 
     <section class="card" data-signals="{ q: '', stale: false }">
       <CardHead title="Server-rendered search" tag="GET /api/towns" />
+      <label for="filter">Filter towns</label>
       <div class="row">
         <input
           class="field"
+          id="filter"
           type="search"
           placeholder="Filter towns…"
           data-bind:q=""
@@ -157,18 +162,21 @@ export const Home: FC = () => (
 
     <section class="card">
       <CardHead title="A real form" tag="POST /api/subscribe" />
+      <label for="email">Email address</label>
       <form
         class="row"
         data-on:submit__prevent="@post('/api/subscribe', { contentType: 'form' })"
         data-indicator:sending=""
       >
-        <input class="field" type="email" name="email" placeholder="you@example.com" required />
+        <input id="email" class="field" type="email" name="email" placeholder="you@example.com" required />
         <button type="submit" class="btn" data-attr:disabled="$sending">
           Subscribe
         </button>
       </form>
-      <div id="subscribe" class="hint">
-        Posted as a normal form body; <code>c.var.sigmx.signals()</code> returns its fields.
+      <div role="status">
+        <div id="subscribe" class="hint">
+          Posted as a normal form body; <code>c.var.sigmx.signals()</code> returns its fields.
+        </div>
       </div>
     </section>
 
@@ -182,7 +190,7 @@ export const Home: FC = () => (
           0%
         </span>
       </div>
-      <div class="track">
+      <div class="track" role="progressbar" aria-label="Streamed progress" data-attr:aria-valuenow="$progress">
         <div class="fill" data-style:width="$progress + '%'"></div>
       </div>
     </section>
