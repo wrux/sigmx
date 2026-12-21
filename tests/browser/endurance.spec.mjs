@@ -8,7 +8,7 @@ test('repeated mount, replacement and teardown release handlers and detached nod
   expect(Number.isSafeInteger(cycles) && cycles > 0).toBe(true);
   const seconds = Number(process.env.SIGMX_SOAK_SECONDS ?? 0);
   expect(Number.isSafeInteger(seconds) && seconds >= 0).toBe(true);
-  test.setTimeout(60000 + cycles * 10 + seconds * 1000);
+  test.setTimeout(60000 + cycles * 10 + seconds * 1100);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.route('**/endurance.html', (r) =>
@@ -114,12 +114,13 @@ test('repeated mount, replacement and teardown release handlers and detached nod
       return (performance.now() - start) / n;
     };
     // Keep Playwright traces bounded during a long soak by sampling in-page.
-    window.sample = async (ms) => {
+    // Count completed batches. A suspended machine must not skip work or catch up in a burst.
+    window.sample = async (count) => {
       const times = [];
-      const end = performance.now() + ms;
-      while (performance.now() < end) {
+      for (let i = 0; i < count; i++) {
+        const start = performance.now();
         times.push(await window.cycle(100));
-        await new Promise((resolve) => delay(resolve, Math.max(0, Math.min(1000, end - performance.now()))));
+        await new Promise((resolve) => delay(resolve, Math.max(0, 1000 - (performance.now() - start))));
       }
       return times;
     };
@@ -140,16 +141,20 @@ test('repeated mount, replacement and teardown release handlers and detached nod
   const burst = times.length;
   const start = performance.now();
   let completed = cycles;
+  let paced = 0;
   do {
-    const remaining = seconds * 1000 - (performance.now() - start);
-    if (remaining > 0) {
-      const batch = await page.evaluate((ms) => window.sample(ms), Math.min(30000, remaining));
+    const count = Math.min(30, seconds - paced);
+    if (count) {
+      const batch = await page.evaluate((n) => window.sample(n), count);
+      expect(batch).toHaveLength(count);
       times.push(...batch);
       completed += batch.length * 100;
+      paced += count;
     }
     const elapsed = Math.round(performance.now() - start);
+    const overrunMs = elapsed - (samples.at(-1)?.elapsed ?? 0) - count * 1000;
     const after = session && (await counters());
-    samples.push({ elapsed, completed, after });
+    samples.push({ elapsed, completed, overrunMs, after });
     if (seconds) console.log(browserName, samples.at(-1));
     if (session) {
       expect(after.documents).toBeLessThanOrEqual(before.documents);
@@ -157,14 +162,16 @@ test('repeated mount, replacement and teardown release handlers and detached nod
       expect(after.nodes).toBeLessThanOrEqual(before.nodes + 5);
     }
     expect(errors).toEqual([]);
-  } while (performance.now() - start < seconds * 1000);
+  } while (paced < seconds);
+  expect(completed).toBe(cycles + seconds * 100);
   const median = (values) => values.sort((a, b) => a - b)[Math.floor(values.length / 2)];
   // Compare like workloads. A paced soak has different scheduling costs from the initial burst.
   const comparable = seconds ? times.slice(burst) : times;
   const width = Math.max(1, Math.floor(comparable.length / 4));
   const first = median(comparable.slice(0, width));
   const last = median(comparable.slice(-width));
-  const summary = { completed, before, after: samples.at(-1).after, first, last, burst };
+  const maxOverrunMs = Math.max(...samples.map((s) => s.overrunMs));
+  const summary = { completed, paced, maxOverrunMs, before, after: samples.at(-1).after, first, last, burst };
   console.log(browserName, summary);
   await info.attach('mount cycles', {
     contentType: 'application/json',
