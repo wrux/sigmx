@@ -31,12 +31,18 @@ const entities: Record<string, string> = {
   '&gt;': '>',
   '&amp;': '&',
 };
+// HTML numeric references in the C1 range use the legacy Windows-1252 mapping.
+const c1 = '€\u0081‚ƒ„…†‡ˆ‰Š‹Œ\u008dŽ\u008f\u0090‘’“”•–—˜™š›œ\u009džŸ';
 const decode = (s: string) =>
-  s.replace(/&(?:quot|apos|lt|gt|amp|#\d+|#x[\da-f]+);/gi, (m) => {
-    if (m[1] !== '#') return entities[m.toLowerCase()];
-    const n = m[2].toLowerCase() === 'x' ? Number.parseInt(m.slice(3), 16) : Number.parseInt(m.slice(2), 10);
-    return !n || n > 0x10ffff || (n >= 0xd800 && n <= 0xdfff) ? '\ufffd' : String.fromCodePoint(n);
-  });
+  s
+    .replace(/\r\n?/g, '\n')
+    .replace(/\0/g, '\ufffd')
+    .replace(/&(?:quot;|apos;|lt;|gt;|amp;|#\d+;?|#x[\da-f]+;?)/gi, (m) => {
+      if (m[1] !== '#') return entities[m.toLowerCase()];
+      const n = m[2].toLowerCase() === 'x' ? Number.parseInt(m.slice(3), 16) : Number.parseInt(m.slice(2), 10);
+      if (!n || n > 0x10ffff || (n >= 0xd800 && n <= 0xdfff)) return '\ufffd';
+      return c1[n - 128] ?? String.fromCodePoint(n);
+    });
 
 export type PluginMeta = { name: string; args?: string[]; literal?: boolean };
 
@@ -52,9 +58,9 @@ export const extractExpressions = (
 ): Extracted[] => {
   const byName = new Map(plugins.map((p) => [p.name, p]));
   const out: Extracted[] = [];
-  const re = /([a-z][\w-]*(?::[^\s="'<>]+)?(?:__[^\s="'<>]+)*)=(?:"([^"]*)"|'([^']*)')/g;
+  const re = /([a-z][\w-]*(?::[^\s="'<>]+)?(?:__[^\s="'<>]+)*)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
   for (const m of source.matchAll(re)) {
-    const attr = m[1];
+    const attr = m[1].toLowerCase();
     const value = decode(m[2] ?? m[3]);
     const prefix = prefixes.find((p) => attr.startsWith(p));
     if (!prefix || !value.trim()) continue;

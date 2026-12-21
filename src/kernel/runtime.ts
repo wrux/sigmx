@@ -12,7 +12,7 @@ import type {
   RuntimeOptions,
   Sigmx,
 } from './contracts.js';
-import { rootEffect } from './reactive.js';
+import { batch, rootEffect } from './reactive.js';
 import { createStore } from './state.js';
 
 const isEl = (n: Node): n is El => n.nodeType === 1;
@@ -221,20 +221,23 @@ export const createRuntime = (options: RuntimeOptions): Sigmx => {
   };
 
   const live = (n: Node) => n.isConnected || [...roots].some((root) => root.contains(n));
-  const observer = new MutationObserver((records) => {
-    for (const { type, target, attributeName, addedNodes, removedNodes } of records) {
-      if (type === 'childList') {
-        // A node that is still connected was moved (teleport, morph), not removed: it keeps its state.
-        for (const n of removedNodes) if (!live(n)) unmount(tree(n));
-        for (const n of addedNodes) if (live(n)) mountTree(n);
-      } else if (attributeName && isEl(target)) {
-        const raw = cut(prefixes, attributeName);
-        if (raw && !live(target)) continue;
-        if (raw === 'ignore') mountTree(target);
-        else if (raw && !ignored(target)) mount(target, attributeName, raw, target.getAttribute(attributeName));
+  // Removing a computed must not wake readers that are leaving in the same delivery.
+  const observer = new MutationObserver((records) =>
+    batch(() => {
+      for (const { type, target, attributeName, addedNodes, removedNodes } of records) {
+        if (type === 'childList') {
+          // A node that is still connected was moved (teleport, morph), not removed: it keeps its state.
+          for (const n of removedNodes) if (!live(n)) unmount(tree(n));
+          for (const n of addedNodes) if (live(n)) mountTree(n);
+        } else if (attributeName && isEl(target)) {
+          const raw = cut(prefixes, attributeName);
+          if (raw && !live(target)) continue;
+          if (raw === 'ignore') mountTree(target);
+          else if (raw && !ignored(target)) mount(target, attributeName, raw, target.getAttribute(attributeName));
+        }
       }
-    }
-  });
+    }),
+  );
 
   const apply = (root: El | ShadowRoot = document.documentElement, observe = true, only?: Set<string>) => {
     if (destroyed) return;
@@ -269,7 +272,7 @@ export const createRuntime = (options: RuntimeOptions): Sigmx => {
       destroyed = true;
       observer.disconnect();
       stopPatches();
-      unmount([...mounted.keys()]);
+      batch(() => unmount([...mounted.keys()]));
       roots.clear();
     },
   };

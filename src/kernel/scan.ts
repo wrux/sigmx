@@ -74,7 +74,7 @@ const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export const mentions = (source: string, p: PluginMeta, prefixes: string[]): boolean => {
   const n = esc(p.name);
   if (p.type === 'attribute')
-    return prefixes.some((pre) => new RegExp(`(^|[\\s"'\`<])${esc(pre)}${n}(?=[\\s=:_>"'\`/]|$)`, 'm').test(source));
+    return prefixes.some((pre) => new RegExp(`(^|[\\s"'\`<])${esc(pre)}${n}(?=[\\s=:_>"'\`/]|$)`, 'im').test(source));
   if (p.type === 'action') return new RegExp(`@${n}\\s*\\(`).test(source);
   return new RegExp(`['"\`](?:[\\w-]+-)?${n}['"\`]`).test(source);
 };

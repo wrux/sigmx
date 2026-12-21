@@ -289,3 +289,55 @@ test('moving a child inside an observed detached root keeps its effects and init
   await tick();
   assert.equal($.calls, 1);
 });
+
+for (const teardown of ['destroy', 'remove', 'ignore', 'replace siblings']) {
+  test(`${teardown} does not rerun outgoing readers when a computed is retired`, async (t) => {
+    const { render, sigmx, $, errors } = app(t);
+    const section = await render(`<section><i data-computed:total="21 * 2"></i>
+      <output data-text="$total + 1"></output><b data-effect="$total; el.calls = (el.calls ?? 0) + 1"></b></section>`);
+    const output = section.querySelector('output');
+    const reader = section.querySelector('b');
+    assert.equal(reader.calls, 1);
+    assert.equal(output.textContent, '43');
+    if (teardown === 'destroy') sigmx.destroy();
+    if (teardown === 'remove') section.remove();
+    if (teardown === 'ignore') section.setAttribute('data-ignore', '');
+    if (teardown === 'replace siblings') section.replaceChildren();
+    await tick();
+    assert.equal(output.textContent, '43');
+    assert.equal(reader.calls, 1);
+    assert.equal($.total, undefined);
+    assert.deepEqual(errors, []);
+  });
+}
+
+test('a surviving reader sees only the replacement computed value', async (t) => {
+  const { render, errors } = app(t);
+  const main = await render(`<main><i data-computed:subtotal="1"></i>
+    <output data-effect="(el.seen ??= []).push($subtotal)"></output></main>`);
+  const output = main.querySelector('output');
+  main.firstElementChild.outerHTML = '<i data-computed:subtotal="2"></i>';
+  await tick();
+  assert.deepEqual(output.seen, [1, 2]);
+  main.firstElementChild.remove();
+  await tick();
+  assert.deepEqual(output.seen, [1, 2, undefined]);
+  assert.deepEqual(errors, []);
+});
+
+test('an old computed owner cannot clear a newer binding at the same path', async (t) => {
+  const { render, $, errors } = app(t);
+  const old = await render('<i data-computed:subtotal="1"></i>');
+  const next = document.createElement('b');
+  next.setAttribute('data-computed:subtotal', '2');
+  old.after(next);
+  await tick();
+  assert.equal($.subtotal, 2);
+  old.remove();
+  await tick();
+  assert.equal($.subtotal, 2);
+  next.remove();
+  await tick();
+  assert.equal($.subtotal, undefined);
+  assert.deepEqual(errors, []);
+});

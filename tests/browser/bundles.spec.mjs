@@ -1,0 +1,112 @@
+import { expect, test } from '@playwright/test';
+import { build } from 'esbuild';
+import { extractExpressions, generateTable } from '../../dist/kernel/precompile.js';
+import { selectPlugins } from '../../dist/kernel/scan.js';
+
+// Literal HTML is parsed by both the build tools and the browser. Keep the
+// reference bundle free of private-property renaming as well as minification.
+const markup = `<main data-signals="{ right: false, a: 1, b: 2, rows: [{ n: 3 }] }">
+  <i DATA-COMPUTED:chosen = "$right ? $b : $a"></i>
+  <div>
+    <output data-text =
+      "$chosen +\r\n $rows[0].n"></output>
+    <button DATA-ON:click = "$right = !$right" data-attr:aria-pressed="$right">Switch</button>
+    <span data-text="'&#128; &#x1f680; &#x65e5; ' + $chosen"></span>
+  </div>
+</main>`;
+
+const variants = {
+  source: '/source.js',
+  compact: '/dist/standalone-compact.js',
+  full: '/dist/standalone.js',
+  'minified compact': '/dist/sigmx.standalone.js',
+  'minified full': '/dist/sigmx.standalone.all.js',
+  'precompiled auto': '/auto-fixture.js',
+};
+
+for (const [name, entry] of Object.entries(variants)) {
+  test(`${name} follows the selected dependency, current row and teardown`, async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    if (name === 'source') {
+      const result = await build({
+        entryPoints: ['src/standalone.ts'],
+        bundle: true,
+        write: false,
+        format: 'esm',
+        target: 'es2022',
+      });
+      await page.route('**/source.js', (r) =>
+        r.fulfill({ contentType: 'text/javascript', body: result.outputFiles[0].text }),
+      );
+    }
+    if (name === 'precompiled auto') {
+      const { plugins } = selectPlugins([markup]);
+      const table = generateTable(extractExpressions(markup, plugins));
+      await page.route('**/auto-fixture.js', (r) =>
+        r.fulfill({
+          contentType: 'text/javascript',
+          body: `import {createSigmx, precompiled} from '/dist/kernel/index.js';
+          import * as builtins from '/dist/plugins/index.js';
+          ${table}
+          const plugins = [${plugins.map((p) => `builtins.${p.export}`).join(',')}];
+          window.sigmx = createSigmx({plugins, expressions: precompiled(table)});`,
+        }),
+      );
+    }
+    await page.route('**/bundle.html', (r) =>
+      r.fulfill({
+        contentType: 'text/html; charset=utf-8',
+        body: `<!doctype html><title>Bundle parity</title>${markup}<script type="module" src="${entry}"></script>`,
+      }),
+    );
+    await page.goto('/bundle.html');
+    const trace = await page.evaluate(async () => {
+      const { $, store } = window.sigmx;
+      const button = document.querySelector('button');
+      const snapshots = [];
+      const read = () =>
+        snapshots.push([
+          document.querySelector('output').textContent,
+          button.getAttribute('aria-pressed'),
+          document.querySelector('span').textContent,
+        ]);
+      read();
+      button.click();
+      read();
+      const owner = document.querySelector('i');
+      owner.after(owner.cloneNode(true));
+      owner.remove();
+      await Promise.resolve();
+      store.merge({ a: 8, b: 5 });
+      read();
+      const retired = $.rows;
+      $.rows = [{ n: 7 }];
+      retired[0].n++;
+      $.rows[0].n++;
+      read();
+      button.click();
+      read();
+      window.sigmx.destroy();
+      button.click();
+      $.a = 100;
+      read();
+      return { snapshots, right: $.right };
+    });
+    expect(errors).toEqual([]);
+    expect(trace).toEqual({
+      snapshots: [
+        ['4', 'false', '€ 🚀 日 1'],
+        ['5', 'true', '€ 🚀 日 2'],
+        ['8', 'true', '€ 🚀 日 5'],
+        ['13', 'true', '€ 🚀 日 5'],
+        ['16', 'false', '€ 🚀 日 8'],
+        ['16', 'false', '€ 🚀 日 8'],
+      ],
+      right: false,
+    });
+  });
+}

@@ -10,7 +10,8 @@ export interface Store {
   set(path: string, value: any): void;
   /** JSON merge-patch (RFC 7396): objects merge, null removes, everything else replaces. */
   merge(patch: Patch, options?: { at?: string; ifMissing?: boolean }): void;
-  remove(path: string): void;
+  /** Remove the path, optionally only if it still holds a particular leaf. */
+  remove(path: string, expected?: Signal<any>): void;
   has(path: string): boolean;
   define(path: string, node: Signal<any>): void;
   /** Leaf paths, filtered; `computed: false` leaves out computed signals. */
@@ -105,8 +106,9 @@ export const createStore = (): Store => {
     }
   };
 
-  const remove = (p: string): void =>
+  const remove = (p: string, expected?: Signal<any>): void =>
     batch(() => {
+      if (expected && leaves.get(p) !== expected) return;
       dropLeaf(p);
       dropNs(p);
     });

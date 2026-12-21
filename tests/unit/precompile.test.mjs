@@ -85,3 +85,16 @@ test('splitExpressionTables: each page gets its own expressions plus the ones no
   assert.equal(split.modules.size, 2);
   assert.match(split.pages.get('a.html'), /^sigmx-expressions\.[\w-]{10}\.js$/);
 });
+
+test('static HTML expression lookup matches browser case, whitespace, line endings and character references', () => {
+  const items = extractExpressions(
+    `<span DATA-TEXT \t=\n "'&#128;&#x93;🚀&#X94;' +\r\n $name"></span>
+      <button Data-On:Click = '$count++'></button>
+      <b data-text="'&#x81;&#159; &amp; &#65'"></b>`,
+    [{ name: 'text' }, { name: 'on' }],
+  );
+  assert.deepEqual(
+    items.map(({ src }) => src),
+    ["'€“🚀”' +\n $name", '$count++', "'\u0081Ÿ & A'"],
+  );
+});

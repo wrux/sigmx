@@ -8,7 +8,7 @@ By default sigmx compiles each attribute expression in the browser with `new Fun
 
 What you gain:
 
-- the expression compiler (tokenizer, rewriter, cache) is not bundled: the core drops from 4.6 KB to 3.9 KB brotli (4,739 to 4,022 bytes, measured 2026-12-21), and the `examples/astro` build with thirteen plugins ships in 8.2 KB brotli;
+- the expression compiler (tokenizer, rewriter, cache) is not bundled: the core drops from 4.6 KB to 3.9 KB brotli (4,725 to 4,034 bytes, measured 2026-12-21), and the `examples/astro` build with thirteen plugins ships in 8.2 KB brotli;
 - the browser never calls `new Function`, so a strict Content-Security-Policy needs neither `'unsafe-eval'` nor the [nonce compiler](/docs/tooling/csp/);
 - expressions are compiled once at build time and shared: the same text used by two directives is one function.
 

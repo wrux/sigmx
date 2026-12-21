@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Teardown now batches changes so outgoing readers stop before computed values disappear. Removing an older binding leaves a newer computed value at the same path intact.
+- Automatic plugin selection and precompilation now recognize uppercase HTML attributes. Precompilation accepts spaces around the equals sign and normalizes line endings and numeric character references like the browser.
+
 - Disposed effects and computed values no longer subscribe again when nested code returns. A stopped effect cannot start a new child effect.
 
 - Disclosure menus skip hidden and disabled items, and preserve native keyboard navigation in editable fields.

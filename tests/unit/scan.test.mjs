@@ -70,3 +70,8 @@ export const toast = handler({ name: 'toast', handle() {} })`;
   assert.match(mod, /import \{ upper, toast \} from "\/src\/plugins.ts"/);
   assert.match(mod, /export const plugins = \[upper, toast\]/);
 });
+
+test('HTML attribute names are case-insensitive but action names are case-sensitive', () => {
+  const { plugins } = selectPlugins(['<button DATA-ON:CLICK = "@GET()"><b DATA-TEXT="$a"></b></button>']);
+  assert.deepEqual(plugins.map((p) => p.name).sort(), ['on', 'text']);
+});
