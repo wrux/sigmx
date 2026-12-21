@@ -1,4 +1,5 @@
 // Alpine UI interactions, exercised against the actual Sigmx Astro examples.
+import { createRequire } from 'node:module';
 import { expect, test } from '@playwright/test';
 
 async function visit(page, component) {
@@ -153,4 +154,155 @@ test('opening an exclusive disclosure closes the previous answer', async ({ page
   await entries.nth(1).press('Space');
   await expect(page.locator('#faq details[open]')).toHaveCount(1);
   await expect(page.locator('#faq details[open] summary')).toContainText('refunds');
+});
+
+const axe = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
+for (const [component, trigger] of Object.entries({
+  accordion: '#faq summary',
+  chips: '#post-tags-input',
+  combobox: '#city-input',
+  dialog: '[data-dialog-open="delete-project"]',
+  menu: '#project-menu-button',
+  multiselect: '#toppings-trigger',
+  select: '#sort-trigger',
+  sheet: '[data-dialog-open="filters"]',
+  tabs: '#project-tab-2',
+  toast: 'button:has-text("Save changes")',
+})) {
+  test(`${component} preview passes axe after interaction`, async ({ page }) => {
+    await visit(page, component);
+    const preview = page.locator(`section[aria-label="${component} preview"]`);
+    await preview.locator(trigger).first().click();
+    await page.addScriptTag({ path: axe });
+    await preview.evaluate(async (el) => {
+      const transitions = el.getAnimations({ subtree: true }).filter((a) => a instanceof CSSTransition);
+      await Promise.allSettled(transitions.map((a) => a.finished));
+    });
+    const issues = await preview.evaluate(async (el) => {
+      const { violations } = await window.axe.run(el, {
+        runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'],
+      });
+      return violations.flatMap(({ id, nodes }) =>
+        nodes.map(({ target, failureSummary }) => [id, target, failureSummary]),
+      );
+    });
+    expect(issues).toEqual([]);
+  });
+}
+
+for (const [component, selector, value, key] of [
+  ['chips', '#post-tags-input', '東京', 'Enter'],
+  ['chips', '#post-tags-input', '', 'Backspace'],
+  ['chips', '#post-tags-input', '東京,', ','],
+  ['combobox', '#city-input', 'ber', 'Enter'],
+  ['combobox', '#city-input', '東京', 'Escape'],
+  ['combobox', '#city-input', 'ber', 'ArrowDown'],
+]) {
+  test(`${component} leaves ${key} to the input method during composition`, async ({ page }) => {
+    await visit(page, component);
+    const input = page.locator(selector);
+    await input.focus();
+    const accepted = await input.evaluate(
+      (el, { value, key }) => {
+        el.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+        el.value = value;
+        el.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing: true }));
+        return el.dispatchEvent(
+          new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, isComposing: true }),
+        );
+      },
+      { value, key },
+    );
+    expect(accepted).toBe(true);
+    expect(await input.inputValue()).toBe(value);
+    if (component === 'chips') {
+      await expect(page.locator('#post-tags [data-remove]')).toHaveCount(3);
+      await input.evaluate((el) => {
+        el.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: el.value }));
+        // Some engines also send a final non-composing input.
+        el.dispatchEvent(new InputEvent('input', { bubbles: true }));
+      });
+      if (value) {
+        if (key === 'Enter') await input.press('Enter');
+        await expect(page.locator('#post-tags [data-remove]')).toHaveCount(4);
+        await expect(page.locator('#post-tags input[type=hidden]').last()).toHaveValue('東京');
+      }
+    } else {
+      await expect(input).not.toHaveAttribute('aria-activedescendant', /.+/);
+      await expect(page.locator('input[name=city]')).toHaveValue('');
+    }
+  });
+}
+
+test('chips announce committed text and return focus on keyboard removal', async ({ page }) => {
+  await visit(page, 'chips');
+  const input = page.locator('#post-tags-input');
+  const status = page.locator('#post-tags [aria-live=polite]');
+  const tag = '東京 & ไทย 🌱';
+  await input.fill(tag);
+  await input.press('Enter');
+  await expect(status).toHaveText(`Added ${tag}`);
+  const values = page.locator('#post-tags input[type=hidden]');
+  await expect(values.last()).toHaveValue(tag);
+  await input.fill(tag);
+  await input.press('Enter');
+  await expect(status).toHaveText('Already added');
+  await expect(values).toHaveCount(4);
+  await page.getByRole('button', { name: `Remove ${tag}` }).press('Space');
+  await expect(input).toBeFocused();
+  await expect(status).toHaveText(`Removed ${tag}`);
+  await expect(values).toHaveCount(3);
+});
+
+test('filter sheet exposes the active count and restores focus after submit and Escape', async ({ page }) => {
+  await visit(page, 'sheet');
+  const trigger = page.locator('[data-dialog-open="filters"]');
+  await trigger.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Filters' });
+  await expect(dialog).toHaveAccessibleDescription('128 products');
+  await dialog.getByRole('checkbox', { name: /Shirts/ }).press('Space');
+  await dialog.locator('[type=submit]').press('Enter');
+  await expect(trigger).toBeFocused();
+  await expect(trigger).toHaveAccessibleName('Filters 2');
+  await trigger.press('Space');
+  await dialog.getByRole('button', { name: 'Clear all' }).press('Enter');
+  await expect(dialog.locator('input:checked')).toHaveCount(1);
+  await expect(dialog.locator('input:checked')).toHaveValue('');
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+  await expect(trigger).toHaveAccessibleName('Filters');
+});
+
+test('toasts announce priority without stealing focus and support keyboard dismissal', async ({ page }) => {
+  await visit(page, 'toast');
+  const toast = page.locator('#toasts li');
+  for (const [action, priority, content] of [
+    ['Save changes', 'polite', 'Changes saved. Your profile is up to date.'],
+    ['Upload file', 'assertive', 'Upload failed. report.pdf is over the 10 MB limit.'],
+  ]) {
+    const button = page.getByRole('button', { name: action, exact: true });
+    await button.press('Enter');
+    await expect(page.locator(`[data-announce="${priority}"][aria-live="${priority}"]`)).toHaveText(content);
+    await expect(button).toBeFocused();
+  }
+  await page.keyboard.press('Alt+t');
+  await expect(toast.last().getByRole('button', { name: 'Dismiss' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(toast).toHaveCount(1);
+  await expect(toast).toContainText('Changes saved');
+  await expect(toast.locator('button')).toBeFocused();
+});
+
+test('native IME commits a delimited tag only when composition ends', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Native IME injection requires CDP');
+  await visit(page, 'chips');
+  const field = page.locator('#post-tags-input');
+  await field.focus();
+  const session = await page.context().newCDPSession(page);
+  await session.send('Input.imeSetComposition', { text: 'とう,', selectionStart: 3, selectionEnd: 3 });
+  expect(await field.inputValue()).toBe('とう,');
+  await session.send('Input.insertText', { text: '東京,' });
+  expect(await field.inputValue()).toBe('');
+  await expect(page.locator('#post-tags input[type=hidden]').last()).toHaveValue('東京');
+  await expect(page.locator('#post-tags [data-remove]')).toHaveCount(4);
 });

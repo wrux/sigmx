@@ -58,9 +58,10 @@ const said = `${list}_said`;
       autocomplete="off"
       enterkeyhint="enter"
       aria-describedby={`${id}-hint`}
-      data-on:input={`if (el.value.includes(',')) { const parts = el.value.split(','), add = []; el.value = parts.pop().trimStart(); for (const p of parts) { const v = p.trim(); if (v && ![...${list}, ...add].some(c => c.toLowerCase() === v.toLowerCase())) add.push(v) } if (add.length) { ${list} = [...${list}, ...add]; ${said} = 'Added ' + add.join(', ') } else if (parts.some(p => p.trim())) ${said} = 'Already added' }`}
-      data-on:keydown={`if (evt.key === 'Enter' && el.value.trim()) { evt.preventDefault(); el.value += ','; el.dispatchEvent(new Event('input')) } else if (evt.key === 'Backspace' && !el.value && ${list}.length) { ${said} = 'Removed ' + ${list}.at(-1); ${list} = ${list}.slice(0, -1) }`}
-      class="h-8 min-w-28 flex-1 bg-transparent px-1.5 text-sm text-ink placeholder:text-faint focus:outline-none"
+      data-on:compositionend="if (el.value.includes(',')) el.dispatchEvent(new Event('input'))"
+      data-on:input={`if (!evt.isComposing && el.value.includes(',')) { const parts = el.value.split(','), add = []; el.value = parts.pop().trimStart(); for (const p of parts) { const v = p.trim(); if (v && ![...${list}, ...add].some(c => c.toLowerCase() === v.toLowerCase())) add.push(v) } if (add.length) { ${list} = [...${list}, ...add]; ${said} = 'Added ' + add.join(', ') } else if (parts.some(p => p.trim())) ${said} = 'Already added' }`}
+      data-on:keydown={`if (evt.isComposing) return; if (evt.key === 'Enter' && el.value.trim()) { evt.preventDefault(); el.value += ','; el.dispatchEvent(new Event('input')) } else if (evt.key === 'Backspace' && !el.value && ${list}.length) { ${said} = 'Removed ' + ${list}.at(-1); ${list} = ${list}.slice(0, -1) }`}
+      class="h-8 min-w-28 flex-1 bg-transparent px-1.5 text-sm text-ink placeholder:text-muted focus:outline-none"
     />
   </div>
   <p id={`${id}-hint`} class="mt-2 text-xs text-muted">Press Enter or a comma to add; Backspace removes the last.</p>

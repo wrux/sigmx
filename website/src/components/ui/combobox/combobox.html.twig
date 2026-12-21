@@ -26,7 +26,7 @@
 {% set settle = "if (!" ~ k ~ ".q.trim()) " ~ k ~ ".value = " ~ k ~ ".label = ''; " ~ k ~ ".q = " ~ k ~ ".label; " ~ k ~ ".typed = " ~ k ~ ".open = false; " ~ k ~ ".active = ''" %}
 {% set pick = k ~ ".value = o.dataset.value; " ~ k ~ ".label = " ~ k ~ ".q = o.dataset.label; " ~ k ~ ".typed = " ~ k ~ ".open = false; " ~ k ~ ".active = ''" %}
 {% set keydown = [
-  "const opts = [..." ~ options_ ~ "], at = opts.findIndex((o) => o.id === " ~ k ~ ".active);",
+  "if (evt.isComposing) return; const opts = [..." ~ options_ ~ "], at = opts.findIndex((o) => o.id === " ~ k ~ ".active);",
   "if (evt.key === 'ArrowDown' || evt.key === 'ArrowUp') {",
   "evt.preventDefault(); const down = evt.key === 'ArrowDown';",
   "let i = " ~ k ~ ".open ? (at < 0 && !down ? 0 : at) + (down ? 1 : -1) : opts.findIndex((o) => o.dataset.value === " ~ k ~ ".value);",
@@ -64,7 +64,7 @@
       data-on:click="{{ k }}.open = true"
       data-on:keydown="{{ keydown }}"
       data-on:blur="{{ settle }}"
-      class="w-full rounded-lg border border-line-strong bg-bg py-2 pr-9 pl-9 text-sm text-ink transition-[border-color,box-shadow] placeholder:text-faint hover:border-faint focus:border-accent focus:shadow-[0_0_0_3px_var(--color-accent-low)] focus:outline-none"
+      class="w-full rounded-lg border border-line-strong bg-bg py-2 pr-9 pl-9 text-sm text-ink transition-[border-color,box-shadow] placeholder:text-muted hover:border-faint focus:border-accent focus:shadow-[0_0_0_3px_var(--color-accent-low)] focus:outline-none"
     >
     <button
       type="button"
