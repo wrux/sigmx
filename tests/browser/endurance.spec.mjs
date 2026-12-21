@@ -1,3 +1,4 @@
+import { appendFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
 test('repeated mount, replacement and teardown release handlers and detached nodes', async ({
@@ -228,15 +229,52 @@ test('repeated mount, replacement and teardown release handlers and detached nod
     expect(errors).toEqual([]);
   } while (paced < seconds);
   expect(completed).toBe(cycles + seconds * 100);
-  const median = (values) => values.sort((a, b) => a - b)[Math.floor(values.length / 2)];
-  // Compare like workloads. A paced soak has different scheduling costs from the initial burst.
+  // Keep the burst out of paced measurements. Sort only copies so the attachment
+  // retains the original time series, including stalls inside a quarter.
   const comparable = seconds ? times.slice(burst) : times;
-  const width = Math.max(1, Math.floor(comparable.length / 4));
-  const first = median(comparable.slice(0, width));
-  const last = median(comparable.slice(-width));
+  const quarters = (values) => {
+    const count = Math.min(4, values.length);
+    return Array.from({ length: count }, (_, i) => {
+      const part = values.slice((i * values.length) / count, ((i + 1) * values.length) / count).sort((a, b) => a - b);
+      const middle = Math.floor(part.length / 2);
+      return (part[middle] + part[Math.floor((part.length - 1) / 2)]) / 2;
+    });
+  };
+  const cycleMs = quarters(comparable);
+  const heapBytes = session ? quarters(samples.map((s) => s.after.heapBytes)) : null;
+  const first = cycleMs[0];
+  const last = cycleMs.at(-1);
   const maxOverrunMs = Math.max(...samples.map((s) => s.overrunMs));
-  const summary = { completed, paced, maxOverrunMs, before, after: samples.at(-1).after, first, last, burst };
+  const summary = {
+    completed,
+    paced,
+    maxOverrunMs,
+    before,
+    after: samples.at(-1).after,
+    first,
+    last,
+    burst,
+    cycleMs,
+    heapBytes,
+  };
   console.log(browserName, summary);
+  if (process.env.GITHUB_STEP_SUMMARY && seconds >= 120) {
+    const row = (label, values) =>
+      `| ${label} | ${values.map((v) => v.toFixed(3)).join(' | ')} | ${values[0] ? `${((values[3] / values[0] - 1) * 100).toFixed(1)}%` : 'n/a'} |\n`;
+    appendFileSync(
+      process.env.GITHUB_STEP_SUMMARY,
+      `### ${browserName} endurance\n\n${completed} cycles. Largest sampling overrun ${maxOverrunMs} ms.\n\n` +
+        '| Paced median | Q1 | Q2 | Q3 | Q4 | Change from Q1 to Q4 |\n|---|---:|---:|---:|---:|---:|\n' +
+        row('ms per cycle', cycleMs) +
+        (heapBytes
+          ? row(
+              'Post-GC heap (MiB)',
+              heapBytes.map((bytes) => bytes / 1048576),
+            )
+          : '') +
+        '\n',
+    );
+  }
   await info.attach('mount cycles', {
     contentType: 'application/json',
     body: JSON.stringify({ ...summary, samples, msPerCycle: times }),
