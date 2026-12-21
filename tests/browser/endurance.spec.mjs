@@ -89,7 +89,7 @@ test('repeated mount, replacement and teardown release handlers and detached nod
         });
         const item = document.createElement('section');
         item.innerHTML =
-          '<button data-on:click__document="$count++" data-on:click__debounce.1s="$count++" data-on-interval="$count++" data-on-raf="$count++">Add</button><output data-text="$count"></output>';
+          '<button data-on:click__document="$count++" data-on:click__debounce.1s="$count++" data-on-interval="$count++" data-on-raf="$count++">Add</button><form><input data-bind:draft><input data-bind:note></form><output data-text="$count"></output>';
         root.append(item);
         app.apply(root);
         const before = $.count;
@@ -97,6 +97,10 @@ test('repeated mount, replacement and teardown release handlers and detached nod
         if (pending.some((ids) => ids.size !== 1)) throw new Error('missing or duplicate scheduled callback');
         if ($.count !== before + 1 || item.lastChild.textContent !== String($.count))
           throw new Error('duplicate or stale handler');
+        // Reset schedules one batch for the whole form. Replacement must cancel
+        // it before the browser gets another task, even during a long burst.
+        item.querySelector('form').reset();
+        if (pending[0].size !== 2) throw new Error('expected one additional reset timer');
         const next = document.createElement('main');
         next.innerHTML = '<article><output data-text="$count"></output></article>';
         morph(root, next);

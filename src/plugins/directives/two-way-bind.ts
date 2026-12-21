@@ -10,35 +10,44 @@ const str = (v: unknown) => String(v ?? '');
 // Reset precedes the browser's default action. Snapshot membership (and the
 // target, cleared after dispatch in shadow DOM), then read the whole group in a
 // batch so writing one checkbox cannot overwrite a sibling before we read it.
-type Fields = Map<() => void, HTMLInputElement>;
+type Fields = Map<() => void, Field>;
 const resets = new WeakMap<Node, Fields>();
 const onReset = (e: Event) => {
   const form = e.target;
   const fields = resets.get(e.currentTarget as Node) as Fields;
-  const pending = [...fields].filter(([, el]) => el.form === form);
-  setTimeout(() => {
-    if (!e.defaultPrevented)
-      batch(() => {
-        for (const [reset, el] of pending) if (fields.has(reset) && el.form === form) reset();
-      });
-  });
+  const pending = new Set<() => void>();
+  for (const [sync, { el, cleanup, report }] of fields) {
+    if (el.form !== form) continue;
+    const run = () => {
+      done();
+      if (!e.defaultPrevented && el.form === form) {
+        try {
+          sync();
+        } catch (err) {
+          report(err);
+        }
+      }
+    };
+    pending.add(run);
+    const done = cleanup(() => {
+      pending.delete(run);
+      if (!pending.size) clearTimeout(timer);
+    });
+  }
+  const flush = () => {
+    for (const run of pending) run();
+  };
+  const timer = pending.size && setTimeout(() => batch(flush));
 };
 
-const trackReset = ({ el, cleanup, report }: Field, sync: () => void) => {
-  const root = el.getRootNode();
+const trackReset = (ctx: Field, sync: () => void) => {
+  const root = ctx.el.getRootNode();
   const fields: Fields = resets.get(root) ?? new Map();
-  const reset = () => {
-    try {
-      sync();
-    } catch (e) {
-      report(e);
-    }
-  };
   if (!fields.size) root.addEventListener('reset', onReset, true);
-  fields.set(reset, el);
+  fields.set(sync, ctx);
   resets.set(root, fields);
-  cleanup(() => {
-    fields.delete(reset);
+  ctx.cleanup(() => {
+    fields.delete(sync);
     if (!fields.size) root.removeEventListener('reset', onReset, true);
   });
 };

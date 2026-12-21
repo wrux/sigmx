@@ -263,3 +263,33 @@ test('bindings share a reset listener and release it when the last field is remo
     calls(add).map((c) => c.arguments),
   );
 });
+
+test('reset timers belong only to fields that participated in that reset', async (t) => {
+  const { $, render } = app(t);
+  const root = await render(
+    '<main><form><input data-bind:first value="one"><input data-bind:second value="two"></form><form><input data-bind:third></form><form></form></main>',
+  );
+  const [form, other, empty] = root.children;
+  $.first = $.second = $.third = 'edited';
+  const schedule = t.mock.method(globalThis, 'setTimeout');
+  const cancel = t.mock.method(globalThis, 'clearTimeout');
+  empty.reset();
+  assert.equal(schedule.mock.callCount(), 0);
+  form.reset();
+  other.reset();
+  assert.equal(schedule.mock.callCount(), 2);
+  const [first, second] = schedule.mock.calls.map((c) => c.result);
+  form.firstElementChild.remove();
+  other.remove();
+  await Promise.resolve();
+  const cancelled = (timer) => cancel.mock.calls.some((c) => c.arguments[0] === timer);
+  assert.ok(cancelled(second));
+  assert.ok(!cancelled(first));
+  await tick();
+  assert.equal($.first, 'edited');
+  assert.equal($.second, 'two');
+  assert.equal($.third, 'edited');
+  form.remove();
+  await tick();
+  assert.ok(!cancelled(first), 'finished resets unregister their cleanup');
+});
