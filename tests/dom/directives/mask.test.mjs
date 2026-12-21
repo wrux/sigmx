@@ -66,3 +66,44 @@ test('a stripped mask literal does not trigger a loop of unchanged input events'
   assert.equal(el.value, '12');
   assert.equal(events, 1);
 });
+
+test('letter and alphanumeric slots skip punctuation and accept mixed case', async (t) => {
+  const { render } = app(t);
+  const el = await render('<input data-mask="aa-**">');
+  input(el, '7z!A#3_q');
+  assert.equal(el.value, 'zA-3q');
+});
+
+test('formatting preserves a middle caret, advances an end caret and bubbles once', async (t) => {
+  const { render, stage, errors } = app(t);
+  const el = await render('<input data-mask="99-99">');
+  const changes = [];
+  stage.addEventListener('input', (e) => changes.push(e.target.value));
+  // Keep the original input local so only the mask's notification bubbles.
+  el.value = '1234';
+  el.dispatchEvent(new Event('input'));
+  assert.equal(el.selectionStart, 5);
+  el.value = '5678';
+  el.setSelectionRange(1, 1);
+  el.dispatchEvent(new Event('input'));
+  assert.equal(el.selectionStart, 1);
+  const email = await render('<input type="email" data-mask="99-99">');
+  email.value = '8765';
+  email.dispatchEvent(new Event('input'));
+  assert.deepEqual(
+    errors.map((e) => e.message),
+    [],
+  );
+  assert.deepEqual(changes, ['12-34', '56-78', '87-65']);
+});
+
+test('a null dynamic mask clears its value and a stable mask skips value writes', async (t) => {
+  const { render, $ } = app(t);
+  $.pattern = '99-99';
+  const el = await render('<input data-mask__dynamic="$pattern" value="12-34">');
+  const writes = t.mock.setter(HTMLInputElement.prototype, 'value');
+  el.dispatchEvent(new Event('input'));
+  assert.equal(writes.mock.callCount(), 0);
+  $.pattern = null;
+  assert.equal(el.value, '');
+});

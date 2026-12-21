@@ -40,6 +40,8 @@ jobs:
         if: matrix.node == 22 && github.event_name == 'pull_request'
       - run: npm run test:mutation -- stryker.scan.config.mjs
         if: matrix.node == 22 && github.event_name == 'pull_request'
+      - run: npm run test:mutation -- stryker.forms.config.mjs
+        if: matrix.node == 22 && github.event_name == 'pull_request'
       - uses: actions/upload-artifact@v4
         if: matrix.node == 22 && github.event_name == 'pull_request'
         with:
@@ -47,6 +49,7 @@ jobs:
           path: |
             test-results/mutation.json
             test-results/scan-mutation.json
+            test-results/forms-mutation.json
 
   sdks:
     name: sdks

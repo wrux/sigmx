@@ -109,17 +109,29 @@ test('multi-select matches exact string values across groups, duplicates and in-
 });
 
 test('textarea and __event adapters', async (t) => {
-  const { $, render } = app(t);
+  const { $, render, errors } = app(t);
   $.note = 'n';
   const el = await render('<div><textarea data-bind:note></textarea><input data-bind:late__event.change></div>');
   const [ta, late] = el.children;
   assert.equal(ta.value, 'n');
   input(ta, 'changed');
   assert.equal($.note, 'changed');
+  ta.value = 'committed';
+  ta.dispatchEvent(new Event('change'));
+  assert.equal($.note, 'committed');
+  $.note = null;
+  assert.equal(ta.value, '');
+  // Native text inputs expose null here. happy-dom supplies an empty FileList.
+  Object.defineProperty(late, 'files', { value: null });
   input(late, 'typing');
   assert.equal($.late, undefined, 'input events ignored when __event.change is set');
   late.dispatchEvent(new Event('change', { bubbles: true }));
+  await tick();
   assert.equal($.late, 'typing');
+  assert.deepEqual(
+    errors.map((e) => e.message),
+    [],
+  );
 });
 
 test('bind resyncs when the morph changes a default value', async (t) => {
@@ -251,7 +263,10 @@ test('bindings share a reset listener and release it when the last field is remo
   const add = t.mock.method(document, 'addEventListener');
   const remove = t.mock.method(document, 'removeEventListener');
   const calls = (method) => method.mock.calls.filter(({ arguments: args }) => args[0] === 'reset');
-  const form = await render('<form><input data-bind:x><input data-bind:y></form>');
+  const form = await render('<form><input data-bind:x></form>');
+  assert.equal(calls(add).length, 1);
+  form.insertAdjacentHTML('beforeend', '<input data-bind:y>');
+  await tick();
   assert.equal(calls(add).length, 1);
   form.firstElementChild.remove();
   await tick();
@@ -292,4 +307,205 @@ test('reset timers belong only to fields that participated in that reset', async
   form.remove();
   await tick();
   assert.ok(!cancelled(first), 'finished resets unregister their cleanup');
+});
+
+test('numeric choices and range edits keep their types and do not rename ordinary inputs', async (t) => {
+  const { $, render } = app(t);
+  $.plan = 1;
+  $.choice = 2;
+  const el = await render(`<div>
+    <input type="radio" data-bind:plan value="1"><input type="radio" data-bind:plan value="2">
+    <input type="range" data-bind:volume value="5">
+    <select data-bind:choice><option>1</option><option>2</option></select>
+  </div>`);
+  const [first, second, range, select] = el.children;
+  assert.equal(first.checked, true);
+  assert.equal(second.checked, false);
+  second.click();
+  assert.equal($.plan, 2);
+  first.dispatchEvent(new Event('input'));
+  assert.equal($.plan, 2);
+  assert.equal(range.name, '');
+  input(range, '12');
+  assert.equal($.volume, 12);
+  select.value = '1';
+  select.dispatchEvent(new Event('input'));
+  assert.equal($.choice, 2);
+  select.dispatchEvent(new Event('change'));
+  assert.equal($.choice, 1);
+});
+
+test('checkbox writes distinguish a boolean from a named value', async (t) => {
+  const { $, render } = app(t);
+  $.agree = true;
+  $.plan = 'other';
+  const el = await render(
+    '<div><input type="checkbox" data-bind:agree><input type="checkbox" value="premium" data-bind:plan></div>',
+  );
+  const [agree, plan] = el.children;
+  assert.equal(agree.checked, true);
+  assert.equal(plan.checked, false);
+  $.plan = 'premium';
+  assert.equal(plan.checked, true);
+});
+
+test('an incomplete number and already matching values are not rewritten', async (t) => {
+  const { $, render } = app(t);
+  const field = await render('<input type="number" data-bind:qty>');
+  const writes = t.mock.setter(HTMLInputElement.prototype, 'value');
+  Object.defineProperty(field, 'validity', { value: { badInput: true }, configurable: true });
+  $.qty = 45;
+  assert.equal(writes.mock.callCount(), 0);
+  delete field.validity;
+  input(field, '7');
+  assert.equal(writes.mock.callCount(), 1);
+  $.qty = null;
+  assert.equal(field.value, '');
+});
+
+test('a custom field without validity binds on change and ignores a synchronous rebind', async (t) => {
+  const { $, render, errors } = app(t);
+  const field = await render('<span data-bind="  choice  "></span>');
+  field.value = 'chosen';
+  field.dispatchEvent(new Event('change'));
+  assert.equal($.choice, 'chosen');
+  $.choice = 'other';
+  assert.equal(field.value, 'other');
+  field.setAttribute('data-bind', 'newpath');
+  field.value = 'pending';
+  field.dispatchEvent(new Event('change'));
+  assert.equal($.choice, 'other');
+  assert.deepEqual(
+    errors.map((e) => e.message),
+    [],
+  );
+});
+
+test('multi-select changes write only options whose state changes', async (t) => {
+  const { $, render } = app(t);
+  $.choices = ['a'];
+  const el = await render(
+    '<select multiple data-bind:choices><option>a</option><option>b</option><option>c</option></select>',
+  );
+  const writes = t.mock.setter(HTMLOptionElement.prototype, 'selected');
+  $.choices = ['a', 'b'];
+  assert.equal(writes.mock.callCount(), 1);
+  assert.equal(el.options[1].selected, true);
+});
+
+test('a queued reset ignores controls moved out of a form and preserves indeterminate checkboxes', async (t) => {
+  const { $, render } = app(t);
+  const root = await render(
+    '<main><form><input data-bind:first value="one"><input type="checkbox" data-bind:box checked></form><form></form></main>',
+  );
+  const [form, next] = root.children;
+  $.first = 'edited';
+  $.box = false;
+  form.reset();
+  next.append(form.firstElementChild);
+  const box = form.firstElementChild;
+  box.indeterminate = true;
+  // happy-dom lacks the native :indeterminate state.
+  t.mock.method(box, 'matches', (selector) => selector === ':indeterminate');
+  await tick();
+  assert.equal($.first, 'edited');
+  assert.equal($.box, true);
+});
+
+for (const scenario of ['new identity', 'more files', 'missing list', 'missing result']) {
+  test(`file reads recheck the browser selection after asynchronous completion: ${scenario}`, async (t) => {
+    const { $, render, errors } = app(t);
+    const field = await render('<input type="file" data-bind:uploads>');
+    const first = new File(['a'], 'same.txt');
+    const next = new File(['b'], 'same.txt');
+    const select = (files) => Object.defineProperty(field, 'files', { value: files, configurable: true });
+    let finish;
+    t.mock.method(FileReader.prototype, 'readAsDataURL', function () {
+      finish = () => this.onloadend();
+    });
+    select([first]);
+    field.dispatchEvent(new Event('change'));
+    if (scenario === 'new identity') select([next]);
+    if (scenario === 'more files') select([first, next]);
+    if (scenario === 'missing list') select(null);
+    finish();
+    await tick();
+    if (scenario === 'missing result') assert.equal($.uploads[0].contents, '');
+    else assert.equal($.uploads, undefined);
+    assert.deepEqual(
+      errors.map((e) => e.message),
+      [],
+    );
+  });
+}
+
+test('file bindings never write a path to the picker or clear the signal on a plain input', async (t) => {
+  const { $, render, errors } = app(t);
+  const form = await render('<form><input type="file" data-bind:uploads></form>');
+  const field = form.firstElementChild;
+  const writes = t.mock.setter(HTMLInputElement.prototype, 'value');
+  $.uploads = [{ name: 'previous.txt' }];
+  field.dispatchEvent(new Event('input'));
+  assert.equal(writes.mock.callCount(), 0);
+  assert.equal($.uploads[0].name, 'previous.txt');
+  form.reset();
+  Object.defineProperty(field, 'files', { value: [new File(['x'], 'new.txt')] });
+  await tick();
+  assert.equal($.uploads[0].name, 'previous.txt');
+  assert.deepEqual(
+    errors.map((e) => e.message),
+    [],
+  );
+});
+
+test('a picker with a pre-existing selection never seeds a signal with the displayed path', async (t) => {
+  const { sigmx, $, errors } = app(t);
+  const field = document.createElement('input');
+  field.type = 'file';
+  field.setAttribute('data-bind:uploads', '');
+  Object.defineProperty(field, 'value', { value: 'C:\\fakepath\\photo.jpg' });
+  sigmx.apply(field);
+  assert.equal($.uploads, undefined);
+  assert.deepEqual(
+    errors.map((e) => e.message),
+    [],
+  );
+});
+
+test('non-form bindings skip reset tracking and install a single change listener', async (t) => {
+  const { sigmx } = app(t);
+  const field = document.createElement('span');
+  field.setAttribute('data-bind:label', '');
+  const add = t.mock.method(field, 'addEventListener');
+  sigmx.apply(field);
+  assert.deepEqual(add.mock.calls.map((call) => call.arguments[0]).sort(), ['change', 'sigmx-prop-change']);
+});
+
+test('clearing a radio selection only resets the group on a form reset', async (t) => {
+  const { render, $ } = app(t);
+  const field = await render('<input type="radio" data-bind:plan value="a">');
+  $.plan = 'b';
+  t.mock.method(field, 'matches', (selector) => selector === ':indeterminate');
+  field.dispatchEvent(new Event('input'));
+  assert.equal($.plan, 'b');
+});
+
+test('destroy after a newer read completes cannot revive a pending read of the same file', async (t) => {
+  const { $, render, sigmx } = app(t);
+  const field = await render('<input type="file" data-bind:uploads>');
+  Object.defineProperty(field, 'files', { value: [new File(['x'], 'same.txt')] });
+  const pending = [];
+  t.mock.method(FileReader.prototype, 'readAsDataURL', function () {
+    pending.push(() => this.onloadend());
+  });
+  field.dispatchEvent(new Event('change'));
+  field.dispatchEvent(new Event('change'));
+  pending[1]();
+  await tick();
+  assert.equal($.uploads[0].name, 'same.txt');
+  sigmx.destroy();
+  $.uploads = [];
+  pending[0]();
+  await tick();
+  assert.equal($.uploads.length, 0);
 });
