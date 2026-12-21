@@ -28,19 +28,18 @@ export const readEvents = async (
 ): Promise<void> => {
   const reader = body.pipeThrough(new TextDecoderStream()).getReader();
   const state: StreamState = {};
-  const sep = /\r?\n\r?\n/g;
+  let trailingCR = false;
   let buffer = '';
   for (;;) {
     const { value, done } = await reader.read();
-    // Resume the separator search just before the new text: no rescanning of a large partial
-    // event. A negative lastIndex counts as 0.
-    sep.lastIndex = buffer.length - 3;
     if (done) return parseBlock(buffer, state, onEvent);
-    buffer += value;
-    // biome-ignore lint/suspicious/noAssignInExpressions: the smallest form of an exec loop that resets lastIndex
-    for (let m: RegExpExecArray | null; (m = sep.exec(buffer)); sep.lastIndex = 0) {
-      parseBlock(buffer.slice(0, m.index), state, onEvent);
-      buffer = buffer.slice(m.index + m[0].length);
+    // Normalise only the new chunk. CRLF can straddle reads.
+    const start = buffer.length - 1;
+    buffer += (trailingCR ? value.replace(/^\n/, '') : value).replace(/\r\n?/g, '\n');
+    trailingCR = value.endsWith('\r');
+    for (let i = buffer.indexOf('\n\n', start); i >= 0; i = buffer.indexOf('\n\n')) {
+      parseBlock(buffer.slice(0, i), state, onEvent);
+      buffer = buffer.slice(i + 2);
     }
   }
 };

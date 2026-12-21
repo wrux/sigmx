@@ -83,7 +83,7 @@ const make = (name: string) =>
         try {
           const res = await fetch(u.href, { method, headers, body, signal });
           last = { url: res.url, status: res.status, redirected: res.redirected };
-          const ct = `${res.headers.get('content-type')}`;
+          const ct = (res.headers.get('content-type') || '').toLowerCase();
           if (!res.ok) {
             emit('error', { status: res.status });
             if (!retry.onStatusError) break;
@@ -92,6 +92,7 @@ const make = (name: string) =>
             attempt = 0;
             wait = retry.interval;
             await readEvents(res.body, (e) => {
+              if (signal.aborted) return; // a previous event in this chunk replaced the request
               // Sent on every later attempt; `headers` outlives the stream, so an empty id keeps the last one.
               if (e.id) headers.set('Last-Event-ID', e.id);
               if (e.retry) wait = retry.interval = e.retry;
@@ -102,6 +103,7 @@ const make = (name: string) =>
             if (!o.reconnect) break;
           } else {
             const text = await res.text();
+            if (signal.aborted) break;
             // Response headers `sigmx-<name>` become camel-cased fields of the event: selector, mode, onlyIfMissing.
             const data: Record<string, string> = {};
             for (const [k, v] of res.headers) if (k.startsWith('sigmx-')) data[camel(k.slice(6))] = v;
