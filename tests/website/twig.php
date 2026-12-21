@@ -42,3 +42,20 @@ foreach (['select', 'multiselect', 'combobox', 'sheet'] as $name) {
 if ($errors) {
     throw new RuntimeException(implode("\n", $errors));
 }
+
+// Replace only the preview. Serve the same scripts, styles and page shell in both projects.
+if ($fixtures = getenv('SIGMX_UI_FIXTURES')) {
+    foreach (glob(__DIR__ . '/../../website/src/components/ui/*/*.html.twig') as $template) {
+        $name = basename($template, '.html.twig');
+        $fixture = json_decode(file_get_contents("$fixtures/$name.json"), true, flags: JSON_THROW_ON_ERROR);
+        $page = file_get_contents(__DIR__ . "/../../website/dist/client/ui/$name/index.html");
+        $preview = $twig->render("$name/$name.html.twig", $fixture['props']);
+        $page = str_replace($fixture['rendered'], $preview, $page, $count);
+        if ($count !== 1 || trim($preview) === '') {
+            throw new RuntimeException("Expected one nonempty preview for $name, found $count matches");
+        }
+        if (file_put_contents("$fixtures/$name.html", $page) === false) {
+            throw new RuntimeException("Could not write $name preview");
+        }
+    }
+}

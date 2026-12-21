@@ -1,5 +1,6 @@
-// Alpine UI interactions, exercised against the actual Sigmx Astro examples.
+// Alpine UI interactions, exercised against the built Astro and Twig examples.
 import { createRequire } from 'node:module';
+import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { accessibleNodes, expectAnnouncement } from '../accessibility.mjs';
 
@@ -7,7 +8,18 @@ async function visit(page, component) {
   await page.route('**/*', (route) =>
     new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort(),
   );
-  await page.goto(`/ui/${component}/index.html`);
+  const path = `/ui/${component}/index.html`;
+  const twig = test.info().project.metadata.twig;
+  if (twig) {
+    await page.route(path, (route) =>
+      route.fulfill({
+        path: join(process.env.SIGMX_UI_FIXTURES, `${component}.html`),
+        headers: { 'x-preview': 'twig' },
+      }),
+    );
+  }
+  const response = await page.goto(path);
+  if (twig) expect(response.headers()['x-preview']).toBe('twig');
 }
 
 for (const [start, key, end] of [

@@ -133,16 +133,16 @@ jobs:
         run: |
           npm ci
           npm run build
-      - name: Check server-rendered Twig controls
-        run: |
-          twig=$(mktemp -d)
-          composer --working-dir="$twig" require twig/twig:3.32.1 --no-interaction --no-plugins --no-scripts --no-progress
-          php tests/website/twig.php "$twig/vendor/autoload.php"
+      - run: echo "SIGMX_UI_FIXTURES=$(mktemp -d)" >> "$GITHUB_ENV"
       - name: build the site
         working-directory: website
         run: |
           pnpm install --frozen-lockfile
           pnpm run build
+      - name: Render Twig previews and check initial form values
+        run: |
+          composer --working-dir="$SIGMX_UI_FIXTURES" require twig/twig:3.32.1 --no-interaction --no-plugins --no-scripts --no-progress
+          php tests/website/twig.php "$SIGMX_UI_FIXTURES/vendor/autoload.php"
       - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run test:website
         env:

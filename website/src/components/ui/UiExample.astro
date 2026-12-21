@@ -2,6 +2,8 @@
 // One UI component: the live preview beside its source as HTML, Astro and Twig, then the plugins it
 // needs. The HTML tab is the Astro component rendered at build time, so it is exactly what the
 // preview shows; the plugin list is sigmx's own scan of that HTML (src/lib/requirements.ts).
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
 import { Code } from 'astro-expressive-code/components';
@@ -25,6 +27,9 @@ const { name, component: Component, props = {}, astro, astroPath, twig, twigPath
 
 const container = await AstroContainer.create();
 const rendered = await container.renderToString(Component, { props });
+// The browser suite renders Twig with these exact props outside the published site.
+const fixtures = process.env.SIGMX_UI_FIXTURES;
+if (fixtures) writeFileSync(join(fixtures, `${name}.json`), JSON.stringify({ props, rendered }));
 const html = formatHtml(rendered);
 const needs = requirements(rendered);
 const total = needs.builtin.reduce((sum, b) => sum + (b.brotli ?? 0), 0);
