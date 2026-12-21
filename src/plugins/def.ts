@@ -1,6 +1,6 @@
 // Compact constructors for the built-in plugins. They build the same objects as `attribute()`,
 // `action()` and `handler()` from the kernel; the numeric flags keep the bundle small.
-import type { ActionPlugin, AttributePlugin, HandlerPlugin } from '../kernel/contracts.js';
+import type { ActionPlugin, AttributePlugin, Ctx, HandlerPlugin } from '../kernel/contracts.js';
 
 type Rule = 'required' | 'forbidden' | undefined;
 const rule = (flags: number, required: number, forbidden: number): Rule =>
@@ -27,3 +27,21 @@ export const srv = (name: string, handle: HandlerPlugin['handle']): HandlerPlugi
   name,
   handle,
 });
+
+// A morph can overwrite rendered output without changing the directive or its signals.
+// Replay only visual bindings, using their last value so expressions run just once.
+export const renders = new WeakMap<Element, Set<() => void>>();
+export const render = ({ el, attr, value, evaluate, effect, cleanup }: Ctx, draw: (result: any) => void) => {
+  const set = renders.get(el) ?? new Set<() => void>();
+  renders.set(el, set);
+  let result: unknown;
+  const replay = () => {
+    if (el.getAttribute(attr) === value) draw(result);
+  };
+  set.add(replay);
+  cleanup(() => set.delete(replay));
+  effect(() => {
+    result = evaluate();
+    draw(result);
+  });
+};

@@ -297,7 +297,7 @@ for (const [before, after] of [
 }
 
 test('an id mentioned only inside an ignored patch cannot keep a deleted sibling alive', (t) => {
-  const island = '<aside data-ignore-morph>local</aside>';
+  const island = '<aside data-ignore-morph="">local</aside>';
   const root = mount(t, `<main>${island}<input id="gone"></main>`);
   morph(root, el('<main><aside data-ignore-morph><input id="gone"></aside></main>'));
   assert.equal(root.innerHTML, island);

@@ -194,11 +194,14 @@ export const createRuntime = (options: RuntimeOptions): Sigmx => {
 
   const mountEls = (els: Iterable<El>, only?: Set<string>): void => {
     for (const el of els) {
-      if (ignored(el)) continue;
-      for (const { name, value } of [...el.attributes]) {
+      if (ignored(el)) {
+        unmount([el]);
+        continue;
+      }
+      for (const name of el.getAttributeNames()) {
         const raw = cut(prefixes, name);
         // Observers can report a subtree more than once (nested insertions); a mounted attribute stays as it is.
-        if (raw && !mounted.get(el)?.has(name)) mount(el, name, raw, value, only);
+        if (raw && !mounted.get(el)?.has(name)) mount(el, name, raw, el.getAttribute(name), only);
       }
     }
   };
@@ -209,9 +212,10 @@ export const createRuntime = (options: RuntimeOptions): Sigmx => {
         // A node that is still connected was moved (teleport, morph), not removed: it keeps its state.
         for (const n of removedNodes) if (!n.isConnected) unmount(tree(n));
         for (const n of addedNodes) mountEls(tree(n));
-      } else if (attributeName && isEl(target) && !ignored(target)) {
+      } else if (attributeName && isEl(target)) {
         const raw = cut(prefixes, attributeName);
-        if (raw) mount(target, attributeName, raw, target.getAttribute(attributeName));
+        if (raw === 'ignore') mountEls(tree(target));
+        else if (raw && !ignored(target)) mount(target, attributeName, raw, target.getAttribute(attributeName));
       }
     }
   });

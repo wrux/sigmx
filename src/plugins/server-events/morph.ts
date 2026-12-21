@@ -1,3 +1,5 @@
+import { renders } from '../def.js';
+
 // Id-aware DOM morphing: update `target` in place to match `next`, keeping elements whose ids
 // appear in both trees (and their state: focus, input values, scroll) instead of recreating them.
 
@@ -21,7 +23,7 @@ export const activateScripts = (root: Node): void => {
   for (const old of [root, ...root.querySelectorAll('script')] as HTMLScriptElement[]) {
     if (old.localName !== 'script' || ran.has(old)) continue;
     const s = document.createElement('script');
-    for (const { name, value } of old.attributes) s.setAttribute(name, value);
+    syncAttributes(s, old);
     s.text = old.text;
     ran.add(s);
     old.replaceWith(s);
@@ -35,112 +37,111 @@ export const fresh = (b: Node, insert: (n: Node) => void): void => {
   activateScripts(n);
 };
 
-/** `n` itself (unless a fragment) and its descendants that carry a non-empty id. */
-const idsIn = (n: ParentNode): Element[] =>
-  [n, ...n.querySelectorAll('[id]')].filter((e) => (e as Element).id) as Element[];
+// Read the attribute directly: <input name="id"> shadows form.id.
+const id = (n: Node) => (isEl(n) && n.getAttribute('id')) || '';
+const idsIn = (n: ParentNode) => [...n.querySelectorAll('[id]')].filter(id);
 
 const morphNode = (a: Node, b: Node, ctx: Ctx): void => {
-  // A changed script must run again; patching its text or src in place would not execute it.
-  if (a.nodeName !== b.nodeName || ((b as Element).localName === 'script' && !a.isEqualNode(b)))
+  // isEqualNode does not compare the separate DocumentFragment owned by a template.
+  if (a === b || (a.isEqualNode(b) && !(isEl(a) && (a.localName === 'template' || a.querySelector('template')))))
+    return;
+  if (a.nodeName !== b.nodeName || (b as Element).localName === 'script')
     fresh(b, (n) => (a as ChildNode).replaceWith(n));
-  else if (!isEl(a)) {
-    if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue;
-  } else if (!(a.hasAttribute(ctx._ignore) && (b as Element).hasAttribute(ctx._ignore))) {
-    syncAttributes(a as any, b as any, ctx);
-    if (a.localName === 'template') a.innerHTML = (b as Element).innerHTML;
-    else if (!a.isEqualNode(b)) morphChildren(a, b, ctx);
+  else if (!isEl(a)) a.nodeValue = b.nodeValue;
+  else if (!(a.hasAttribute(ctx._ignore) && (b as Element).hasAttribute(ctx._ignore))) {
+    const el = a as HTMLInputElement & Pick<HTMLSelectElement, 'selectedOptions'> & Pick<HTMLOptionElement, 'selected'>;
+    const next = b as typeof el;
+    const tag = a.localName;
+    const keep = (next.getAttribute(ctx._preserve) ?? a.getAttribute(ctx._preserve) ?? '').split(/\s+/);
+    const differs = (name: string) => !keep.includes(name) && a.getAttribute(name) !== next.getAttribute(name);
+    const input = tag === 'input';
+    const value = input && next.type !== 'file' && differs('value');
+    const checked = input && differs('checked');
+    const text = tag === 'textarea' && !keep.includes('value') && el.defaultValue !== next.defaultValue;
+    const selection = () => tag === 'select' && JSON.stringify([...el.selectedOptions].map((o) => o.value));
+    const selected = selection();
+    const option = tag === 'option' && differs('selected');
+    syncAttributes(a, next, keep);
+    // The new type and constraints must be in force before assigning live values.
+    if (value) el.value = next.getAttribute('value') ?? '';
+    if (checked) el.checked = next.hasAttribute('checked');
+    if (option) el.selected = next.hasAttribute('selected');
+    if (text) el.value = next.defaultValue;
+    if (tag === 'template') a.innerHTML = next.innerHTML;
+    else morphChildren(a, b, ctx);
+    for (const draw of renders.get(a) ?? []) draw();
+    if (value || checked || text || selected !== selection())
+      a.dispatchEvent(new Event('sigmx-prop-change', { bubbles: true }));
   }
 };
 
-const syncAttributes = (a: any, b: any, ctx: Ctx): void => {
-  const keep = new Set((b.getAttribute(ctx._preserve) ?? a.getAttribute(ctx._preserve) ?? '').split(/\s+/));
-  let changed: unknown;
-  // Live form state (what the user typed or ticked) is only overwritten when the server's
-  // default actually changed, i.e. the *attribute* differs between old and new markup.
-  // Only inputs have `checked` and only options have `selected`.
-  for (const name of 'checked' in a
-    ? a.type === 'file'
-      ? []
-      : ['value', 'checked']
-    : 'selected' in a
-      ? ['selected']
-      : [])
-    if (!keep.has(name) && a.getAttribute(name) !== b.getAttribute(name)) {
-      a[name] = name === 'value' ? (b.getAttribute(name) ?? '') : b.hasAttribute(name);
-      changed = 1;
+export const syncAttributes = (a: Element, b: Element, keep: string[] = []): void => {
+  for (const name of new Set([...a.getAttributeNames(), ...b.getAttributeNames()])) {
+    if (keep.includes(name)) continue;
+    const attr = b.getAttributeNode(name);
+    if (!attr) a.removeAttribute(name);
+    else if (a.getAttribute(name) !== attr.value) {
+      if (attr.namespaceURI) a.setAttributeNS(attr.namespaceURI, name, attr.value);
+      else a.setAttribute(name, attr.value);
     }
-  if (a.localName === 'textarea' && !keep.has('value') && a.defaultValue !== b.defaultValue) {
-    a.value = b.defaultValue;
-    changed = 1;
   }
-  for (const { name, value } of b.attributes)
-    if (!keep.has(name) && a.getAttribute(name) !== value) a.setAttribute(name, value);
-  for (const { name } of [...a.attributes]) if (!keep.has(name) && !b.hasAttribute(name)) a.removeAttribute(name);
-
-  if (changed)
-    ('selected' in a ? a.closest('select') : a)?.dispatchEvent(new Event('sigmx-prop-change', { bubbles: true }));
 };
 
 const morphChildren = (parent: Node, next: Node, ctx: Ctx): void => {
-  let cur: Node | null = parent.firstChild;
-  /**
-   * Remove old siblings from `cur` up to (not including) `stop`.
-   * Kept elements inside removed subtrees stay referenced by `ctx._keep` and are pulled back in later.
-   */
-  const dropUntil = (stop: Node | null): void => {
-    while (cur && cur !== stop) {
-      const n = cur;
-      cur = cur.nextSibling;
-      // A kept element stays connected until it is moved back in, so focus, media and iframe state survive.
-      if (ctx._keep.get((n as Element).id) !== n) (n as ChildNode).remove();
-    }
-  };
-  for (const nb of [...next.childNodes]) {
-    const kept = ctx._keep.get((nb as Element).id);
-    // The kept element itself if it is ahead among the old siblings, otherwise the first one of
-    // the same kind (an old element with an id is only reused for the same id).
-    let m: Node | null = cur;
-    while (
-      m &&
-      (kept
-        ? m !== kept
-        : m.nodeName !== nb.nodeName || ((m as Element).id && (m as Element).id !== (nb as Element).id))
-    )
-      m = m.nextSibling;
-    if (m) {
-      dropUntil(m);
-      cur = m.nextSibling;
-      morphNode(m, nb, ctx);
-    } else if (kept || (isEl(nb) && idsIn(nb).some((e) => ctx._keep.has(e.id)))) {
-      // A kept element elsewhere (moved, or inside a removed subtree) is pulled in here, leaving the
-      // remaining old siblings for the next new children. A new element holding kept descendants
-      // starts as a shell (same element, attributes, no children) so they can be pulled into it.
-      const n = kept || document.importNode(nb, false);
-      try {
-        (parent as any).moveBefore(n, cur);
-      } catch {
-        parent.insertBefore(n, cur);
+  // Read the live position after each step: a nested patch may have moved the next sibling.
+  let i = 0;
+  for (const child of next.childNodes) {
+    const cur = parent.childNodes[i++] ?? null;
+    let node: Node | null = ctx._keep.get(id(child)) ?? null;
+    if (!node) {
+      node = cur;
+      while (node && (node.nodeName !== child.nodeName || id(node))) node = node.nextSibling;
+      if (!node) {
+        if (!isEl(child) || !idsIn(child).some((e) => ctx._keep.has(id(e)))) {
+          fresh(child, (n) => parent.insertBefore(n, cur));
+          continue;
+        }
+        node = document.importNode(child, false);
       }
-      morphNode(n, nb, ctx);
-    } else fresh(nb, (n) => parent.insertBefore(n, cur));
+    }
+    if (node !== cur) {
+      const el = node as Element;
+      const x = el.scrollLeft;
+      const y = el.scrollTop;
+      try {
+        (parent as any).moveBefore(node, cur);
+      } catch {
+        parent.insertBefore(node, cur);
+      }
+      if (x) el.scrollLeft = x;
+      if (y) el.scrollTop = y;
+    }
+    morphNode(node, child, ctx);
   }
-  dropUntil(null);
+  // Leave keyed nodes connected until their destination has been visited.
+  for (const old of [...parent.childNodes].slice(i)) if (ctx._keep.get(id(old)) !== old) old.remove();
 };
 
-/** Wrap a morph step as an entry point that builds its context: the ids wanted by both trees with the same tag. */
 const entry =
-  <N>(step: (a: Node, b: Node, ctx: Ctx) => void) =>
+  <N extends ParentNode>(step: (a: Node, b: Node, ctx: Ctx) => void) =>
   (target: Element, next: N, o: MorphOptions = {}): void => {
-    const wanted = new Map(idsIn(next as Element).map((e) => [e.id, e.tagName]));
-    step(target, next as Node, {
+    const ignore = o.ignoreAttr ?? 'data-ignore-morph';
+    // An ignored island owns its descendants. One-sided markers still allow a normal patch.
+    const marker = `[${CSS.escape(ignore)}]`;
+    const islands = target.querySelector(marker) && next.querySelector(marker);
+    const visible = (n: ParentNode) => idsIn(n).filter((e) => !islands || !e.parentElement?.closest(marker));
+    const wanted = new Map(visible(next).map((e) => [id(e), e.tagName]));
+    const active = document.activeElement as HTMLElement | null;
+    step(target, next, {
       _keep: new Map(
-        idsIn(target)
-          .filter((e) => wanted.get(e.id) === e.tagName)
-          .map((e) => [e.id, e]),
+        visible(target)
+          .filter((e) => wanted.get(id(e)) === e.tagName)
+          .map((e) => [id(e), e]),
       ),
-      _ignore: o.ignoreAttr ?? 'data-ignore-morph',
+      _ignore: ignore,
       _preserve: o.preserveAttr ?? 'data-preserve-attr',
     });
+    if (active && active !== document.activeElement && target.contains(active)) active.focus({ preventScroll: true });
   };
 
 export const morph = entry<Element>(morphNode);

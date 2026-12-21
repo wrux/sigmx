@@ -1,4 +1,4 @@
-import { dir } from '../def.js';
+import { dir, render } from '../def.js';
 
 const put = (el: Element, name: string, v: unknown) => {
   if (v === false || v == null) el.removeAttribute(name);
@@ -6,9 +6,10 @@ const put = (el: Element, name: string, v: unknown) => {
 };
 
 /** `attr:title="expr"` or `attr="{ title: expr }"`. true → present, false/null → removed. */
-export const attr = dir('attr', 4, ({ el, key, cased, evaluate, effect }) => {
-  effect(() => {
-    const map: Record<string, unknown> = key ? { [cased('kebab')]: evaluate() } : evaluate();
+export const attr = dir('attr', 4, (ctx) => {
+  const { el, key, cased } = ctx;
+  render(ctx, (result) => {
+    const map: Record<string, unknown> = key ? { [cased('kebab')]: result } : result;
     for (const k in map) put(el, k, map[k]);
   });
 });

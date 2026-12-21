@@ -1,29 +1,33 @@
 import { srv } from '../def.js';
-import { activateScripts, fresh, isEl, morph, morphInner } from './morph.js';
+import { activateScripts, fresh, isEl, morph, morphInner, syncAttributes } from './morph.js';
 
 /** Server event `patch-elements`: `elements <html>`, `selector`, `mode`. */
 export const applyElements = srv('patch-elements', (runtime, { elements = '', selector = '', mode = 'outer' }) => {
   const o = { ignoreAttr: runtime.attr('ignore-morph'), preserveAttr: runtime.attr('preserve-attr') };
-  if (/^\s*<(!doctype|html)[\s>]|<\/(html|head|body)>/i.test(elements)) {
+  if (/^\s*<(?:!doctype|html|head|body)[\s>]/i.test(elements)) {
     const { documentElement, head, body } = new DOMParser().parseFromString(elements, 'text/html');
-    for (const { name, value } of documentElement.attributes) document.documentElement.setAttribute(name, value);
-    // `<head>` children are matched by equality, not position: a stylesheet or meta that is already
-    // present is left alone (no reload flash), missing ones are added, absent ones removed.
-    if (head.childNodes.length) {
-      const wanted = [...head.children];
-      for (const old of [...document.head.children]) {
-        const i = wanted.findIndex((n) => n.isEqualNode(old));
-        if (i < 0) old.remove();
-        else wanted.splice(i, 1);
+    if (/<html[\s>]/i.test(elements)) syncAttributes(document.documentElement, documentElement);
+    // Reuse equal nodes in incoming order: CSS precedence depends on it.
+    if (head.childNodes.length || /<head[\s>]/i.test(elements)) {
+      const live = document.head;
+      const old = [...live.children];
+      for (const node of head.children) {
+        const i = old.findIndex((n) => n.isEqualNode(node));
+        const before = old[0] ?? null;
+        if (i < 0) fresh(node, (n) => live.insertBefore(n, before));
+        else {
+          const [match] = old.splice(i, 1);
+          if (i) live.insertBefore(match, before);
+        }
       }
-      for (const n of wanted) fresh(n, (c) => document.head.append(c));
+      for (const n of old) n.remove();
     }
     morph(document.body, body, o);
     return;
   }
   const swap = mode === 'outer' || mode === 'replace';
   const tpl = document.createElement('template');
-  tpl.innerHTML = elements;
+  tpl.innerHTML = mode === 'outer' ? elements.trim() : elements;
   const parsed = tpl.content;
   /** Put `nodes` (the children of `content`) at `t` per `mode`; a lone element in outer mode is morphed rather than swapped. */
   const patch = (t: Element, nodes: Node[], content?: DocumentFragment) => {
@@ -42,7 +46,8 @@ export const applyElements = srv('patch-elements', (runtime, { elements = '', se
   else {
     if (!swap) throw new Error('13'); // this mode needs a selector
     for (const child of [...parsed.children]) {
-      const target = child.id && document.getElementById(child.id);
+      const id = child.getAttribute('id');
+      const target = id && document.getElementById(id);
       if (target) patch(target, [child]);
     }
   }

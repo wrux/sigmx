@@ -11,83 +11,69 @@ const str = (v: unknown) => String(v ?? '');
  * Checkbox groups bind to arrays, radios to the checked value, `select multiple` to arrays.
  * `__event.change` picks the events to listen for.
  */
-export const bind = dir('bind', 0, ({ el, key, value, cased, mods, store, listen, effect }: Field) => {
+export const bind = dir('bind', 0, ({ el, attr, key, value, cased, mods, store, listen, effect }: Field) => {
   const path = key ? cased() : value.trim();
   const current = () => store.get(path);
   const asNumber = (s: string) => (typeof current() === 'number' ? +s : s);
-  const type = el.localName === 'input' && el.type;
-  // Defaults: a field with `el.value`, synced on `input`.
-  let events = ['input'];
-  let read = (): unknown => el.value;
-  const valued = (v: unknown) => {
-    // A number field mid-entry ('-', '1e') reads as '' with badInput; do not wipe what the user is typing.
-    if (str(v) !== el.value && !el.validity?.badInput) el.value = str(v);
-  };
-  let write = valued;
-
-  if (type === 'checkbox') {
-    const own = el.value !== 'on';
-    read = () => {
+  // A morph can change the input type in place without remounting this binding.
+  const input = el.localName === 'input';
+  const select = el.localName === 'select';
+  const type = () => input && el.type;
+  if (type() === 'radio') el.name ||= path;
+  const read = () => {
+    const v = el.value;
+    const t = type();
+    if (t === 'checkbox') {
       const cur = current();
-      // A group adds or drops its own value; Set keeps the order and drops duplicates.
-      return Array.isArray(cur)
-        ? [...new Set(el.checked ? [...cur, el.value] : cur.filter((x) => x !== el.value))]
-        : own
-          ? el.checked
-            ? el.value
-            : ''
-          : el.checked;
-    };
-    write = (v) => {
-      el.checked = Array.isArray(v) ? v.includes(el.value) : own ? v === el.value : !!v;
-    };
-  } else if (type === 'radio') {
-    el.name ||= path;
-    read = () => (el.checked ? asNumber(el.value) : current());
-    write = (v) => {
-      el.checked = String(v) === el.value;
-    };
-  } else if (type === 'file') {
-    return listen(el, 'change', () =>
-      Promise.all(
-        [...(el.files as FileList)].map(
-          (f) =>
-            new Promise((resolve) => {
-              const r = new FileReader();
-              r.onloadend = () =>
-                resolve({
-                  name: f.name,
-                  type: f.type,
-                  size: f.size,
-                  contents: (r.result as string | null)?.split(',')[1] ?? '',
-                });
-              r.readAsDataURL(f);
-            }),
-        ),
-      ).then((files) => store.set(path, files)),
-    );
-  } else if (type === 'number' || type === 'range') read = () => el.value && +el.value;
-  else if (type) {
-    // any other input keeps the defaults
-  } else if (el.localName === 'select') {
-    events = ['change'];
-    read = () => (el.multiple ? [...el.selectedOptions].map((o) => asNumber(o.value)) : asNumber(el.value));
-    write = (v) => {
-      if (!el.multiple) return valued(v);
+      if (Array.isArray(cur)) return [...new Set(el.checked ? [...cur, v] : cur.filter((x) => x !== v))];
+      return v === 'on' ? el.checked : el.checked ? v : '';
+    }
+    if (t === 'radio') return el.checked ? asNumber(v) : current();
+    if (t === 'number' || t === 'range') return v && +v;
+    if (select) return el.multiple ? [...el.selectedOptions].map((o) => asNumber(o.value)) : asNumber(v);
+    return v ?? el.getAttribute('value');
+  };
+  const write = (v: unknown) => {
+    const t = type();
+    if (t === 'checkbox')
+      el.checked = Array.isArray(v) ? v.includes(el.value) : el.value === 'on' ? !!v : v === el.value;
+    else if (t === 'radio') el.checked = String(v) === el.value;
+    else if (select && el.multiple) {
       for (const o of el.options) o.selected = Array.isArray(v) && v.map(String).includes(o.value);
-    };
-  } else if ('value' in (el as Element)) events.push('change');
-  else {
-    events = ['change'];
-    read = () => el.getAttribute('value');
-    write = (v) => el.setAttribute('value', str(v));
-  }
+    } else if (!('value' in (el as Element))) el.setAttribute('value', str(v));
+    // Keep an incomplete number such as '-' or '1e' while the user is typing.
+    else if (t !== 'file' && str(v) !== el.value && !el.validity?.badInput) el.value = str(v);
+  };
 
-  if (!store.has(path)) {
+  if (type() !== 'file' && !store.has(path)) {
     const initial = read();
-    if (initial !== '') store.set(path, initial); // undefined and null (nothing to seed) set nothing
+    if (initial !== '') store.set(path, initial);
   }
-  const sync = () => store.set(path, read());
+  const events = input ? ['input'] : select || !('value' in (el as Element)) ? ['change'] : ['input', 'change'];
+  const sync = () => {
+    // Mutation observers dispose removed bindings only after a synchronous patch.
+    if (el.getAttribute(attr) === value && type() !== 'file') store.set(path, read());
+  };
   for (const t of [...(mods.get('event') ?? events), 'sigmx-prop-change']) listen(el, t, sync);
-  effect(() => write(current())); // undefined (removed signal) clears the field
+  if (input)
+    listen(el, 'change', () => {
+      if (type() === 'file')
+        return Promise.all(
+          [...(el.files as FileList)].map(
+            (f) =>
+              new Promise((resolve) => {
+                const r = new FileReader();
+                r.onloadend = () =>
+                  resolve({
+                    name: f.name,
+                    type: f.type,
+                    size: f.size,
+                    contents: (r.result as string | null)?.split(',')[1] ?? '',
+                  });
+                r.readAsDataURL(f);
+              }),
+          ),
+        ).then((files) => store.set(path, files));
+    });
+  effect(() => write(current()));
 });
