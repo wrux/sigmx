@@ -31,6 +31,8 @@ npx playwright install chromium firefox webkit
 SIGMX_CROSS_BROWSER=1 npm run test:browser
 ```
 
+- The [browser scenario map](tests/browser/compat/README.md) connects the htmx and Alpine reference suites to Sigmx behavior. Run `SIGMX_CROSS_BROWSER=1 npm run test:browser -- compat/ --retries=0` for the shared scenarios.
+- After the docs site build in the [website CI job](.github/workflows/ci.yml), run `SIGMX_CROSS_BROWSER=1 npm run test:website -- --retries=0`. This uses Python 3 to serve the built Astro pages on loopback and exercises the production UI examples.
 - `npm run test:browser -- bundles.spec` checks a shared reactive sequence against expected output in six builds. It covers an unmangled source build, both modular entries, both minified bundles and an automatically selected plugin set with precompiled expressions and no fallback.
 - `npm run test:browser -- accessibility.spec` exercises the shipped standalone with a keyboard, checks form labels, focus, status updates and reduced motion, and runs axe-core on a closed and expanded form. Chromium also checks the native accessibility tree. For interaction changes, verify announcements with a screen reader as well.
 - After building the Vite, Astro, Hono and Express apps against this checkout as in the [examples CI job](.github/workflows/ci.yml), run `SIGMX_CROSS_BROWSER=1 npm run test:examples -- --workers=3 --retries=0`. The tests use the production builds and verify Astro with runtime code generation disabled.

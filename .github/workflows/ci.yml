@@ -138,6 +138,10 @@ jobs:
         run: |
           pnpm install --frozen-lockfile
           pnpm run build
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run test:website
+        env:
+          SIGMX_CROSS_BROWSER: "1"
 
   examples:
     name: examples
