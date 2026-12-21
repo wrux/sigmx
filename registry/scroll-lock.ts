@@ -15,20 +15,25 @@
 import { attribute } from 'sigmx';
 
 let holders = 0;
-let saved: { overflow: string; padding: string; gap: string; priority: string } | undefined;
+const saved: (() => void)[] = [];
+
+const remember = (style: CSSStyleDeclaration, name: string) => {
+  const value = style.getPropertyValue(name);
+  const priority = style.getPropertyPriority(name);
+  saved.push(() => style.setProperty(name, value, priority));
+};
 
 const lock = () => {
   if (holders++) return;
   const html = document.documentElement;
   const body = document.body;
   const gap = Math.max(0, innerWidth - html.clientWidth);
-  saved = {
-    overflow: html.style.overflow,
-    padding: body.style.paddingRight,
-    gap: html.style.getPropertyValue('--scroll-lock-gap'),
-    priority: html.style.getPropertyPriority('--scroll-lock-gap'),
-  };
+  remember(html.style, 'overflow');
+  remember(html.style, 'overflow-x');
+  remember(html.style, 'overflow-y');
   if (gap && !getComputedStyle(html).scrollbarGutter?.startsWith('stable')) {
+    remember(body.style, 'padding-right');
+    remember(html.style, '--scroll-lock-gap');
     body.style.paddingRight = `calc(${getComputedStyle(body).paddingRight} + ${gap}px)`;
     html.style.setProperty('--scroll-lock-gap', `${gap}px`);
   }
@@ -36,12 +41,9 @@ const lock = () => {
 };
 
 const unlock = () => {
-  if (!holders || --holders || !saved) return;
-  const html = document.documentElement;
-  html.style.overflow = saved.overflow;
-  html.style.setProperty('--scroll-lock-gap', saved.gap, saved.priority);
-  document.body.style.paddingRight = saved.padding;
-  saved = undefined;
+  if (!holders || --holders) return;
+  for (const restore of saved) restore();
+  saved.length = 0;
 };
 
 export const scrollLock = attribute({

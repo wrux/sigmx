@@ -643,3 +643,24 @@ test('ordinary typing inside a disclosure does not scan the menu for visible ite
   key(button, 'End');
   assert.equal(visibility.mock.callCount(), 1);
 });
+
+test('dialog close controls and loading state belong to the nearest dialog', async (t) => {
+  const { render } = withRegistry(t);
+  const parent = await render(`<dialog data-dialog>
+    <dialog data-dialog><button data-dialog-close>Close</button><div data-dialog-body>Loading</div></dialog>
+    <div data-dialog-body>Parent</div>
+  </dialog>`);
+  const child = parent.querySelector('dialog');
+  parent.showModal();
+  child.showModal();
+  click(child.querySelector('button'));
+  assert.equal(child.open, false);
+  assert.equal(parent.open, true);
+  await tick();
+  child.lastElementChild.textContent = 'Child updates';
+  parent.lastElementChild.textContent = 'Parent updates';
+  parent.close();
+  await tick();
+  assert.equal(child.lastElementChild.textContent, 'Child updates');
+  assert.equal(parent.lastElementChild.textContent, 'Parent');
+});

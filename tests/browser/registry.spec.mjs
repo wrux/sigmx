@@ -135,3 +135,61 @@ test('an editable field keeps its own cursor keys inside an arrow menu', async (
   await page.keyboard.press('Escape');
   await expect(page.getByRole('button', { name: 'Menu' })).toBeFocused();
 });
+
+test('closing a nested modal keeps the parent open, focused and scroll locked', async ({ page }) => {
+  await page.getByRole('button', { name: 'Details' }).press('Enter');
+  await page.locator('[data-dialog-body]').evaluate((body) => {
+    body.innerHTML = `<button data-dialog-open="confirm">Delete</button>
+      <dialog id="confirm" data-dialog data-scroll-lock aria-label="Confirm">
+        <button data-dialog-close>Cancel</button>
+      </dialog>`;
+  });
+  const opener = page.getByRole('button', { name: 'Delete' });
+  await opener.press('Enter');
+  await page.getByRole('button', { name: 'Cancel' }).press('Enter');
+  await expect(page.locator('#confirm')).toBeHidden();
+  expect(await page.locator('#details').evaluate((el) => el.open)).toBe(true);
+  await expect(opener).toBeFocused();
+  await expect(page.locator('html')).toHaveCSS('overflow', 'hidden');
+});
+
+test('scroll lock restores independent overflow axes and inline priorities', async ({ page }) => {
+  const styles = () =>
+    page.evaluate(() => {
+      const root = document.documentElement.style;
+      return [
+        root.overflowX,
+        root.overflowY,
+        root.getPropertyPriority('overflow-y'),
+        document.body.style.paddingRight,
+        document.body.style.getPropertyPriority('padding-right'),
+      ];
+    });
+  await page.evaluate(() => {
+    document.documentElement.style.cssText = 'overflow-x: clip; overflow-y: scroll !important';
+    document.body.style.cssText = 'padding-right: 3px !important';
+  });
+  const before = await styles();
+  await page.getByRole('button', { name: 'Details' }).press('Enter');
+  await expect(page.locator('html')).toHaveCSS('overflow', 'hidden');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#details')).toBeHidden();
+  expect(await styles()).toEqual(before);
+});
+
+test('focus moves to a non-editable error summary and preserves normal tab order', async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const { moveFocus } = await import('/dist/registry/focus.js');
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<input aria-label="Name" id="previous"><h2 id="error" contenteditable="false">خطأ</h2><input aria-label="Email" id="next">',
+    );
+    const el = moveFocus('#error');
+    return [el === document.activeElement, el.tabIndex];
+  });
+  expect(result).toEqual([true, -1]);
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#next')).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.locator('#previous')).toBeFocused();
+});

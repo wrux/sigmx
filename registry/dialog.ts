@@ -25,7 +25,8 @@ export const dialog = attribute({
   mount(ctx) {
     const el = ctx.el;
     if (!(el instanceof HTMLDialogElement)) throw ctx.error('data-dialog belongs on a <dialog> element');
-    const body = () => el.querySelector<HTMLElement>('[data-dialog-body]');
+    const body = () =>
+      [...el.querySelectorAll<HTMLElement>('[data-dialog-body]')].find((b) => b.closest('dialog') === el);
     const initial = body()?.innerHTML;
 
     ctx.listen(document, 'click', (e: MouseEvent) => {
@@ -36,7 +37,9 @@ export const dialog = attribute({
       if (!el.open) el.showModal();
     });
     ctx.listen(el, 'click', (e: MouseEvent) => {
-      if ((e.target as Element).closest('[data-dialog-close]')) return el.close();
+      const target = e.target as Element;
+      if (target.closest('dialog') !== el) return;
+      if (target.closest('[data-dialog-close]')) return el.close();
       // A press on the backdrop lands on the dialog itself, but so does one on its own padding:
       // only a point outside the dialog's box is the backdrop.
       if (e.target !== el) return;
