@@ -558,3 +558,53 @@ test('scrollspy re-centers after fonts arrive and uses smooth scrolling without 
   await tick();
   assert.deepEqual(motions, ['smooth']);
 });
+
+test('dialog ignores a queued close event from a previous opening', async (t) => {
+  const { render } = withRegistry(t);
+  const el = await render('<dialog data-dialog><div data-dialog-body>Initial</div></dialog>');
+  el.showModal();
+  el.firstElementChild.textContent = 'Updated';
+  el.dispatchEvent(new Event('close'));
+  assert.equal(el.textContent, 'Updated');
+  el.close();
+});
+
+test('closing a disclosure before the frame prevents a late focus transfer', async (t) => {
+  const { render } = withRegistry(t);
+  const root = await render(menu('fast', 'arrows'));
+  const trigger = root.firstElementChild;
+  trigger.focus();
+  key(trigger, 'ArrowDown');
+  key(trigger, 'Escape');
+  await new Promise(requestAnimationFrame);
+  assert.equal(document.activeElement, trigger);
+  key(trigger, 'ArrowUp');
+  root.removeAttribute('data-open');
+  await new Promise(requestAnimationFrame);
+  assert.equal(document.activeElement, trigger);
+});
+
+test('scroll-lock restores the original custom gap and its priority', async (t) => {
+  const { render } = withRegistry(t);
+  const style = document.documentElement.style;
+  style.setProperty('--scroll-lock-gap', '3px', 'important');
+  t.after(() => style.removeProperty('--scroll-lock-gap'));
+  const panel = await render('<div data-scroll-lock data-open></div>');
+  panel.remove();
+  await tick();
+  assert.equal(style.getPropertyValue('--scroll-lock-gap'), '3px');
+  assert.equal(style.getPropertyPriority('--scroll-lock-gap'), 'important');
+});
+
+test('a disclosure opening frame respects subsequent navigation inside the panel', async (t) => {
+  const { render } = withRegistry(t);
+  const root = await render(menu('navigate', 'focus arrows'));
+  const trigger = root.firstElementChild;
+  trigger.focus();
+  key(trigger, 'ArrowDown');
+  assert.equal(document.activeElement, root.querySelector('[data-disclosure-close]'));
+  key(document.activeElement, 'End');
+  assert.equal(document.activeElement, root.querySelector('input'));
+  await new Promise(requestAnimationFrame);
+  assert.equal(document.activeElement, root.querySelector('input'));
+});

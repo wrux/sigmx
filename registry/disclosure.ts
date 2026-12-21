@@ -49,7 +49,15 @@ export const disclosure = attribute({
         ) ?? []),
       ].filter((el) => !el.closest('[hidden], [inert]'));
 
+    let frame: number | undefined;
+    const cancelMove = () => {
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      frame = undefined;
+    };
+    ctx.cleanup(cancelMove);
+
     const set = (open: boolean, returnFocus = false) => {
+      cancelMove();
       const t = trigger();
       const p = panel();
       if (!t || !p) return;
@@ -96,10 +104,15 @@ export const disclosure = attribute({
       const go = (pick: (list: HTMLElement[]) => HTMLElement | undefined) => {
         e.preventDefault();
         const move = () => pick(items())?.focus();
+        cancelMove();
         if (isOpen()) move();
         else {
           set(true);
-          requestAnimationFrame(move);
+          const focused = document.activeElement;
+          frame = requestAnimationFrame(() => {
+            frame = undefined;
+            if (isOpen() && document.activeElement === focused) move();
+          });
         }
       };
       if (target && t?.contains(target)) {

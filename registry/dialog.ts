@@ -44,6 +44,7 @@ export const dialog = attribute({
       if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) el.close();
     });
     ctx.listen(el, 'close', () => {
+      if (el.open) return; // Native close events can arrive after a new showModal().
       const b = body();
       if (b && initial !== undefined) b.innerHTML = initial;
       el.scrollTop = 0;
