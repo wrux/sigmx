@@ -22,3 +22,22 @@ test('mask formats as the user types and bind sees the formatted value; __dynami
   $.pattern = '9.9.9';
   assert.equal(dyn.value, '1.2.3', 'reformatted when the pattern changes');
 });
+
+test('mask defers input and pattern changes until composition ends, including cancellation', async (t) => {
+  const { $, render } = app(t);
+  $.pattern = '9999';
+  const el = await render('<input data-mask__dynamic="$pattern" data-bind:code>');
+  for (const committed of ['1234', '']) {
+    el.dispatchEvent(new Event('compositionstart'));
+    input(el, '１２３４');
+    assert.equal(el.value, '１２３４');
+    $.pattern = '99-99';
+    assert.equal(el.value, '１２３４');
+    input(el, committed);
+    assert.equal(el.value, committed);
+    el.dispatchEvent(new Event('compositionend'));
+    assert.equal(el.value, committed ? '12-34' : '');
+    assert.equal($.code, el.value);
+    $.pattern = '9999';
+  }
+});

@@ -106,3 +106,54 @@ test('file reads respect a reset and a newer selection even when the oldest read
   expect(await finish(3)).toEqual(expected);
   expect(await finish(2)).toEqual(expected);
 });
+
+test('a dynamic mask waits for compositionend across a server patch', async ({ page }) => {
+  await page.goto('/tests/browser/standalone.html');
+  const result = await page.evaluate(async () => {
+    window.sigmx.$.pattern = '9999';
+    const markup = '<input id="code" data-bind:code data-mask__dynamic="$pattern">';
+    document.body.insertAdjacentHTML('beforeend', `<main>${markup}</main>`);
+    await new Promise(requestAnimationFrame);
+    const field = document.querySelector('#code');
+    field.focus();
+    field.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+    field.value = '１２３４';
+    field.setSelectionRange(1, 3);
+    field.dispatchEvent(
+      new InputEvent('input', { bubbles: true, isComposing: true, inputType: 'insertCompositionText' }),
+    );
+    window.sigmx.$.pattern = '99-99';
+    window.sigmx.runtime.handle('sigmx-patch-elements', {
+      selector: 'main',
+      mode: 'inner',
+      elements: `${markup}<small>更新</small>`,
+    });
+    await new Promise(requestAnimationFrame);
+    const candidate = [field === document.activeElement, field.value, field.selectionStart, field.selectionEnd];
+    field.value = '1234';
+    field.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing: true }));
+    field.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: '1234' }));
+    return { candidate, value: field.value, bound: window.sigmx.$.code };
+  });
+  expect(result).toEqual({ candidate: [true, '１２３４', 1, 3], value: '12-34', bound: '12-34' });
+});
+
+test('a mask preserves the native IME candidate until commit', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'The IME input protocol requires Chromium.');
+  await page.goto('/tests/browser/standalone.html');
+  await page.evaluate(() => {
+    document.body.insertAdjacentHTML('beforeend', '<input data-bind:code data-mask="99-99">');
+  });
+  const field = page.locator('input');
+  await field.focus();
+  const session = await page.context().newCDPSession(page);
+  await session.send('Input.imeSetComposition', { text: '１２３４', selectionStart: 4, selectionEnd: 4 });
+  expect(await field.inputValue()).toBe('１２３４');
+  await session.send('Input.imeSetComposition', { text: '', selectionStart: 0, selectionEnd: 0 });
+  expect(await field.inputValue()).toBe('');
+  expect(await page.evaluate(() => window.sigmx.$.code)).toBe('');
+  await session.send('Input.imeSetComposition', { text: '１２３４', selectionStart: 4, selectionEnd: 4 });
+  await session.send('Input.insertText', { text: '1234' });
+  await expect(field).toHaveValue('12-34');
+  expect(await page.evaluate(() => window.sigmx.$.code)).toBe('12-34');
+});
