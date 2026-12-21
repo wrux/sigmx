@@ -300,13 +300,29 @@ for (const [key, label] of [
 }
 
 for (const key of ['Escape', 'Enter']) {
-  test(`dialog names its contents, starts on cancel and closes with ${key}`, async ({ page }) => {
+  test(`dialog names its contents, starts on cancel and closes with ${key}`, async ({ page, browserName }) => {
     await visit(page, 'dialog');
     const open = page.locator('[data-dialog-open="delete-project"]');
     await open.click();
     const dialog = page.locator('#delete-project');
     await expect(dialog).toHaveAccessibleName('Delete this project?');
-    await expect(dialog.locator('[autofocus]')).toBeFocused();
+    const description = 'Its pages, uploads and history go with it. This cannot be undone.';
+    await expect(dialog).toHaveAccessibleDescription(description);
+    const cancel = dialog.getByRole('button', { name: 'Cancel' });
+    await expect(cancel).toBeFocused();
+    // A script attempting to focus the background must not escape the native modal.
+    await open.evaluate((el) => el.focus());
+    await expect(cancel).toBeFocused();
+    if (browserName === 'chromium') {
+      const nodes = await accessibleNodes(page);
+      const modal = nodes.find((node) => node.role.value === 'dialog');
+      expect(modal.name.value).toBe('Delete this project?');
+      expect(modal.description.value).toBe(description);
+      expect(modal.properties).toContainEqual(
+        expect.objectContaining({ name: 'modal', value: expect.objectContaining({ value: true }) }),
+      );
+      expect(nodes.some((node) => node.role.value === 'button' && node.name.value === 'Delete project')).toBe(false);
+    }
     await page.keyboard.press(key);
     await expect(dialog).toBeHidden();
     await expect(open).toBeFocused();
@@ -566,6 +582,34 @@ test('filter sheet exposes the active count and restores focus after submit and 
   await expect(trigger).toHaveAccessibleName('Filters');
 });
 
+test('repeated saves clear and repopulate the same live region once each', async ({ page, browserName }) => {
+  await page.clock.install();
+  await visit(page, 'toast');
+  const save = page.getByRole('button', { name: 'Save changes', exact: true });
+  const message = 'Changes saved. Your profile is up to date.';
+  await save.press('Enter');
+  const status = page.locator('[data-announce="polite"]');
+  await expect(status).toHaveText(message);
+  await status.evaluate((el) => {
+    window.updates = [];
+    new MutationObserver(() => window.updates.push(el.textContent)).observe(el, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+  });
+  await page.clock.fastForward(7000);
+  await expect(page.locator('#toasts li')).toHaveCount(0);
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 1000)));
+  await save.press('Enter');
+  expect(await status.textContent()).toBe('');
+  await page.clock.runFor(500);
+  expect(await page.evaluate(() => window.updates)).toEqual(['', message]);
+  await expect(status).toHaveAttribute('aria-atomic', 'true');
+  await expect(save).toBeFocused();
+  if (browserName === 'chromium') expectAnnouncement(await accessibleNodes(page), 'status', 'polite', message);
+});
+
 test('toasts announce priority without stealing focus and support keyboard dismissal', async ({
   page,
   browserName,
@@ -632,6 +676,19 @@ test('keyboard navigation keeps the active city visible when wrapping past the s
       expect(target?.name.value).toBe(city);
     }
     await expect(input).toBeFocused();
+  }
+  await input.press('Enter');
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue('Vienna');
+  await expect(input).toHaveAttribute('aria-expanded', 'false');
+  await expect(input).not.toHaveAttribute('aria-activedescendant', /.+/);
+  if (browserName === 'chromium') {
+    const nodes = await accessibleNodes(page);
+    const field = nodes.find((n) => n.role.value === 'combobox' && n.name.value === 'City');
+    expect(field.value.value).toBe('Vienna');
+    expect(field.properties.find((p) => p.name === 'expanded')?.value.value).toBe(false);
+    expect(field.properties.some((p) => p.name === 'activedescendant')).toBe(false);
+    expect(nodes.some((n) => n.role.value === 'option' && n.name.value === 'Vienna')).toBe(false);
   }
 });
 
