@@ -184,7 +184,7 @@ export const liveContent = (o: LiveContentOptions): Response => {
   let open = true;
   let pending: ContentChange[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let running = Promise.resolve();
+  let running = false;
   const { signal } = o.request;
 
   const write = (text: string) => {
@@ -208,24 +208,32 @@ export const liveContent = (o: LiveContentOptions): Response => {
   };
 
   const fresh = () => ({ ...(base ?? {}), editMode: false, preview: undefined, siteSettings: undefined });
-  const run = (changes: ContentChange[]) => {
-    running = running
-      .then(() => (open ? runWithContext(fresh() as any, () => o.render({ changes, stream })) : undefined))
-      .catch((e) => console.error('[sigmx-live] render failed:', e));
-    return running;
+  const run = async (changes: ContentChange[]) => {
+    running = true;
+    try {
+      await Promise.resolve(); // Allow immediate cancellation before starting the producer.
+      if (open) await runWithContext(fresh() as any, () => o.render({ changes, stream }));
+    } catch (e) {
+      console.error('[sigmx-live] render failed:', e);
+    } finally {
+      running = false;
+      if (pending.length && timer === undefined) flush();
+    }
   };
   const flush = () => {
     timer = undefined;
+    if (running) return; // Keep accumulating one batch until the current render settles.
     const changes = pending;
     pending = [];
-    if (changes.length) run(changes);
+    run(changes);
   };
   function close() {
     if (!open) return;
     open = false;
     signal?.removeEventListener('abort', close);
     stop();
-    if (timer) clearTimeout(timer);
+    pending = [];
+    if (timer !== undefined) clearTimeout(timer);
     clearInterval(beat);
     try {
       controller.close();
@@ -238,11 +246,12 @@ export const liveContent = (o: LiveContentOptions): Response => {
     },
     cancel: () => close(),
   });
-  const beat = setInterval(() => write(': keep-alive\n\n'), o.heartbeat ?? 20_000);
+  const beat = setInterval(() => {
+    if (Number(controller.desiredSize) > 0) write(': keep-alive\n\n');
+  }, o.heartbeat ?? 20_000);
   const stop = onContentChange((change) => {
-    if (!open || (o.filter && !matchesChange(o.filter, change))) return;
-    pending.push(change);
-    timer ??= setTimeout(flush, debounce);
+    if ((o.filter && !matchesChange(o.filter, change)) || !open) return;
+    if (pending.push(change) === 1) timer = setTimeout(flush, debounce);
   });
   if (signal?.aborted) close();
   else signal?.addEventListener('abort', close, { once: true });

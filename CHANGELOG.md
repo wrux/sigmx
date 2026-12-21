@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- EmDash live streams combine edits that arrive during a slow render into one ordered follow-up batch and skip keep-alive comments while output is queued.
+
 - Cancelling an SSE response before its producer starts now skips that work. Hono streams stop on request abort as well as response cancellation, and release outstanding sleeps and listeners when the stream ends.
 
 - Hono's `serveClient` retries after a failed bundle read and includes the ETag and cache policy on 304 responses.

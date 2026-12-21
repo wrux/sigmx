@@ -170,7 +170,9 @@ export const GET: APIRoute = ({ request, locals, params }) =>
 | `debounce` | `150` | milliseconds to gather changes before rendering; one edit fires several hooks |
 | `heartbeat` | `20000` | milliseconds between keep-alive comments, so proxies do not close an idle stream |
 
-`stream` has `send(event)`, `patchElements`, `removeElements`, `patchSignals`, `removeSignals`, `executeScript` and `closed`. Renders for one stream never overlap: a change that arrives during a render waits for that render to finish. A render that throws is logged, and the stream stays open.
+`stream` has `send(event)`, `patchElements`, `removeElements`, `patchSignals`, `removeSignals`, `executeScript` and `closed`. Renders for one stream never overlap. Changes that arrive during a render go into one follow-up batch in arrival order. That batch starts once the current render finishes and the debounce window has elapsed. A render that throws is logged, and the stream stays open.
+
+The stream skips keep-alive comments while output is waiting to be read. It still queues content sent by your renderer, so keep patches small for slow clients.
 
 Each change is `{ kind, collection, id, slug, at }`. `kind` is one of `save`, `publish`, `unpublish`, `delete`, `restore`, `schedule` and `unschedule`, after the hooks `content:afterSave`, `content:afterPublish` and so on. `slug` is `null` on a delete.
 
