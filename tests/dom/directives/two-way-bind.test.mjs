@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { app, until } from '../helpers.mjs';
+import { app, tick, until } from '../helpers.mjs';
 
 const input = (el, value) => {
   el.value = value;
@@ -135,3 +135,37 @@ test('bind falls back to a value attribute for elements without a value property
   $.label = 'updated';
   assert.equal(el.getAttribute('value'), 'updated');
 });
+
+for (const action of ['replace', 'clear', 'remove', 'destroy', 'rebind', 'change type']) {
+  test(`late file reads cannot publish after ${action}`, async (t) => {
+    const { $, render, sigmx } = app(t);
+    const el = await render('<input type="file" data-bind="uploads">');
+    const pending = new Map();
+    t.mock.method(FileReader.prototype, 'readAsDataURL', function (file) {
+      pending.set(file.name, () => this.onloadend());
+    });
+    const choose = (...names) => {
+      Object.defineProperty(el, 'files', { configurable: true, value: names.map((name) => new File(['x'], name)) });
+      el.dispatchEvent(new Event('change'));
+    };
+    choose('old.txt', '古い.txt');
+    pending.get('古い.txt')();
+    if (action === 'replace') {
+      choose('ใหม่.txt', 'جديد.txt');
+      pending.get('جديد.txt')();
+      pending.get('ใหม่.txt')();
+    } else if (action === 'clear') choose();
+    else if (action === 'remove') el.remove();
+    else if (action === 'destroy') sigmx.destroy();
+    else if (action === 'rebind') el.setAttribute('data-bind', 'next');
+    else el.type = 'text';
+    await tick();
+    pending.get('old.txt')();
+    await tick();
+    assert.deepEqual(
+      $.uploads?.map((f) => f.name),
+      action === 'replace' ? ['ใหม่.txt', 'جديد.txt'] : action === 'clear' ? [] : undefined,
+    );
+    assert.equal($.next, undefined);
+  });
+}

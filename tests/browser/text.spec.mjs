@@ -33,3 +33,76 @@ for (const bundle of ['standalone-compact.js', 'sigmx.standalone.js', 'standalon
     expect(errors).toEqual([]);
   });
 }
+
+test('a server patch during IME composition preserves the candidate until commit', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'The IME input protocol requires Chromium.');
+  await page.route('**/compose.html', (route) =>
+    route.fulfill({
+      contentType: 'text/html; charset=utf-8',
+      body: '<!doctype html><main><input id="name" data-bind:名前><output data-text="$名前"></output></main><script type="module" src="/dist/sigmx.standalone.all.js"></script>',
+    }),
+  );
+  await page.goto('/compose.html');
+  const field = page.locator('#name');
+  await field.focus();
+  await field.evaluate((el) => {
+    window.commits = [];
+    el.addEventListener('compositionend', (event) => window.commits.push(event.data));
+  });
+  const session = await page.context().newCDPSession(page);
+  await session.send('Input.imeSetComposition', { text: 'とうきょう', selectionStart: 5, selectionEnd: 5 });
+  await expect(field).toHaveValue('とうきょう');
+  await page.evaluate(() =>
+    window.sigmx.runtime.handle('sigmx-patch-elements', {
+      selector: 'main',
+      mode: 'inner',
+      elements:
+        '<input id="name" data-bind:名前 aria-label="都市"><output data-text="$名前"></output><small>更新</small>',
+    }),
+  );
+  await expect(page.getByLabel('都市')).toBeFocused();
+  expect(await page.evaluate(() => window.commits)).toEqual([]);
+  await session.send('Input.insertText', { text: '東京' });
+  await expect(field).toHaveValue('東京');
+  await expect(page.locator('output')).toHaveText('東京');
+  expect(await page.evaluate(() => window.commits)).toEqual(['東京']);
+});
+
+test('file reads respect a reset and a newer selection even when the oldest read finishes last', async ({ page }) => {
+  await page.goto('/tests/browser/standalone.html');
+  await page.evaluate(() => {
+    document.body.insertAdjacentHTML('beforeend', '<form><input type="file" data-bind:uploads></form>');
+    const read = FileReader.prototype.readAsDataURL;
+    window.reads = [];
+    FileReader.prototype.readAsDataURL = function (file) {
+      window.reads.push(async () => {
+        const finished = new Promise((resolve) => this.addEventListener('loadend', () => resolve(), { once: true }));
+        read.call(this, file);
+        await finished;
+      });
+    };
+  });
+  const choose = (name) =>
+    page.locator('input').setInputFiles({ name, mimeType: 'text/plain', buffer: Buffer.from(name) });
+  const finish = (i) =>
+    page.evaluate(async (i) => {
+      await window.reads[i]();
+      return window.sigmx.$.uploads?.map((f) => [f.name, f.contents]);
+    }, i);
+  await choose('old.txt');
+  await page.evaluate(() => document.querySelector('form').reset());
+  expect(await finish(0)).toBeUndefined();
+  await choose('pending.txt');
+  await page.evaluate(() => {
+    const replacement = new DataTransfer();
+    replacement.items.add(new File(['new'], 'new.txt'));
+    document.querySelector('input').files = replacement.files;
+  });
+  expect(await finish(1)).toBeUndefined();
+  await choose('日本語.txt');
+  const current = 'ไทย🚀.txt';
+  await choose(current);
+  const expected = [[current, Buffer.from(current).toString('base64')]];
+  expect(await finish(3)).toEqual(expected);
+  expect(await finish(2)).toEqual(expected);
+});

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Pending file reads no longer overwrite newer selections or publish after a reset, rebind or unmount.
+
 - Escape closes an open disclosure inside a modal without dismissing the dialog. Disclosures leave keyboard input alone during text composition and when a child control has handled the key.
 
 - DOM patches respect focus moved to another control by a handler and restore keyboard focus inside open shadow roots after a fallback move.

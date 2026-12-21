@@ -27,9 +27,9 @@
     },
     {
       "name": "essentials preset (state, rendering, forms, requests, morph)",
-      "raw": 24866,
-      "gzip": 10907,
-      "brotli": 10047
+      "raw": 25007,
+      "gzip": 10982,
+      "brotli": 10137
     },
     {
       "name": "minimal + CSP compiler",
@@ -45,27 +45,27 @@
     },
     {
       "name": "everything (compact standalone, 40 plugins)",
-      "raw": 31681,
-      "gzip": 13530,
-      "brotli": 12432
+      "raw": 31822,
+      "gzip": 13602,
+      "brotli": 12504
     },
     {
       "name": "everything (standalone build)",
-      "raw": 33378,
-      "gzip": 14224,
-      "brotli": 13034
+      "raw": 33519,
+      "gzip": 14298,
+      "brotli": 13160
     },
     {
       "name": "compact standalone, shipped (40 plugins) (esbuild + terser)",
-      "raw": 31144,
-      "gzip": 12753,
-      "brotli": 11713
+      "raw": 31285,
+      "gzip": 12828,
+      "brotli": 11759
     },
     {
       "name": "full standalone, shipped (50 plugins) (esbuild + terser)",
-      "raw": 32781,
-      "gzip": 13433,
-      "brotli": 12308
+      "raw": 32922,
+      "gzip": 13476,
+      "brotli": 12378
     }
   ],
   "perPlugin": [
@@ -135,9 +135,9 @@
     {
       "export": "bind",
       "name": "bind",
-      "raw": 1670,
-      "gzip": 741,
-      "brotli": 672
+      "raw": 1812,
+      "gzip": 804,
+      "brotli": 737
     },
     {
       "export": "init",

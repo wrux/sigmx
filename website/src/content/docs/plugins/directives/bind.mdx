@@ -117,6 +117,8 @@ Bind on `change` (or `blur`) to update only when the user commits a value rather
 
 `type=file` binds an array of `{ name, type, size, contents }` where `contents` is the file's base64 body, ready to send as JSON.
 
+Files appear in selection order once all reads finish. If you change or clear the selection, reset the form or remove the binding while files are loading, sigmx discards the old results.
+
 <Live title="files as base64" html={`
 <div data-signals="{ files: [] }">
   <input type="file" multiple data-bind:files>

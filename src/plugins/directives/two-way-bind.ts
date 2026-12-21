@@ -11,7 +11,7 @@ const str = (v: unknown) => String(v ?? '');
  * Checkbox groups bind to arrays, radios to the checked value, `select multiple` to arrays.
  * `__event.change` picks the events to listen for.
  */
-export const bind = dir('bind', 0, ({ el, attr, key, value, cased, mods, store, listen, effect }: Field) => {
+export const bind = dir('bind', 0, ({ el, attr, key, value, cased, mods, store, listen, effect, cleanup }: Field) => {
   const path = key ? cased() : value.trim();
   const current = () => store.get(path);
   const asNumber = (s: string) => (typeof current() === 'number' ? +s : s);
@@ -55,25 +55,40 @@ export const bind = dir('bind', 0, ({ el, attr, key, value, cased, mods, store, 
     if (el.getAttribute(attr) === value && type() !== 'file') store.set(path, read());
   };
   for (const t of [...(mods.get('event') ?? events), 'sigmx-prop-change']) listen(el, t, sync);
+  let version = 0;
   if (input)
     listen(el, 'change', () => {
-      if (type() === 'file')
-        return Promise.all(
-          [...(el.files as FileList)].map(
-            (f) =>
-              new Promise((resolve) => {
-                const r = new FileReader();
-                r.onloadend = () =>
-                  resolve({
-                    name: f.name,
-                    type: f.type,
-                    size: f.size,
-                    contents: (r.result as string | null)?.split(',')[1] ?? '',
-                  });
-                r.readAsDataURL(f);
-              }),
-          ),
-        ).then((files) => store.set(path, files));
+      if (type() !== 'file') return;
+      // Only the latest selection of a still-mounted binding may publish.
+      const id = ++version;
+      const done = cleanup(() => version++);
+      const selected = [...(el.files as FileList)];
+      return Promise.all(
+        selected.map(
+          (f) =>
+            new Promise((resolve) => {
+              const r = new FileReader();
+              r.onloadend = () =>
+                resolve({
+                  name: f.name,
+                  type: f.type,
+                  size: f.size,
+                  contents: (r.result as string | null)?.split(',')[1] ?? '',
+                });
+              r.readAsDataURL(f);
+            }),
+        ),
+      ).then((files) => {
+        done();
+        const live = el.files;
+        if (
+          id === version &&
+          type() === 'file' &&
+          live?.length === files.length &&
+          selected.every((f, i) => f === live[i])
+        )
+          store.set(path, files);
+      });
     });
   effect(() => write(current()));
 });
