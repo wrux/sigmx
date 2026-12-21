@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Repeated mutations now mount a directive once with its final expression. Initial rendering observes replacement content and skips discarded markup.
+- Fixed cleanup during mount and after asynchronous work. One failing disposer no longer prevents other disposers from running. Reentrant throttles, debounces and frame callbacks now respect cancellation. Queued intersections respect unmount and `__once`.
+
 - Boosted navigation ignores stale responses and skips history entries for cancelled, invalid or failed requests. Separate sigmx instances can fetch the same URL independently.
 - Cancelled streams release readers, failed attempts release response bodies, and 304 responses finish without a retry. Form requests respect submitter validation and encoding overrides.
 

@@ -94,8 +94,9 @@ export const createRuntime = (options: RuntimeOptions): Sigmx => {
         watch(runtime.call(name, actx, args), actx.report),
   };
 
-  // element → attribute name → dispose
-  const mounted = new Map<El, Map<string, () => void>>();
+  // Keep the source value so repeated observer records cannot restart the same directive.
+  type Bindings = Map<string, [string, () => void]>;
+  const mounted = new Map<El, Bindings>();
   const roots = new Set<El | ShadowRoot>();
   const ignoreAny = prefixes.map((p) => `[${p}ignore]`).join();
   const ignored = (el: El) => el.closest(ignoreAny);
@@ -104,26 +105,29 @@ export const createRuntime = (options: RuntimeOptions): Sigmx => {
   const unmount = (els: Iterable<El>): void => {
     for (const el of els) {
       const m = mounted.get(el);
-      if (mounted.delete(el)) for (const d of (m as Map<string, () => void>).values()) d();
+      if (mounted.delete(el)) for (const [, d] of (m as Bindings).values()) d();
     }
-  };
-
-  const unmountAttr = (el: El, attr: string): void => {
-    const m = mounted.get(el);
-    m?.get(attr)?.();
-    m?.delete(attr);
   };
 
   /** (Re)mount one attribute; a `null` value (the attribute was removed) only unmounts. */
   const mount = (el: El, attr: string, raw: string, value: string | null, only?: Set<string>): void => {
-    unmountAttr(el, attr);
+    const bindings = mounted.get(el);
+    const old = bindings?.get(attr);
+    if (old?.[0] === value) return;
+    if (old) {
+      bindings?.delete(attr);
+      old[1]();
+    }
     const { plugin: name, key, mods } = parseAttr(raw);
     const plugin = attributes[name];
-    if (value === null || !plugin || (only && !only.has(name))) return;
+    if (destroyed || value === null || !plugin || (only && !only.has(name))) return;
 
     const disposers = new Set<() => void>();
+    let disposed = false;
     const cleanup = (f: () => void) => {
-      disposers.add(f);
+      // A mount can finish after unmount, including when it destroys its own runtime.
+      if (disposed) f();
+      else disposers.add(f);
       return () => disposers.delete(f);
     };
     const info = { plugin: name, el, attr };
@@ -170,13 +174,21 @@ export const createRuntime = (options: RuntimeOptions): Sigmx => {
     };
 
     // `Map#set` returns the map, so a missing entry is created and used in one expression.
-    ((mounted.get(el) ?? mounted.set(el, new Map()).get(el)) as Map<string, () => void>).set(attr, () => {
-      // Each disposer leaves the set before it runs, so a second call (or a re-entrant one) finds nothing.
-      for (const d of disposers) {
-        disposers.delete(d);
-        d();
-      }
-    });
+    ((bindings ?? mounted.set(el, new Map()).get(el)) as Bindings).set(attr, [
+      value,
+      () => {
+        disposed = true;
+        // Each disposer leaves the set before it runs, so a second call (or a re-entrant one) finds nothing.
+        for (const d of disposers) {
+          disposers.delete(d);
+          try {
+            d();
+          } catch (e) {
+            report(e);
+          }
+        }
+      },
+    ]);
 
     try {
       // Contract checks: a keyed directive without a key would otherwise write to the path ''.
@@ -192,8 +204,10 @@ export const createRuntime = (options: RuntimeOptions): Sigmx => {
     }
   };
 
-  const mountEls = (els: Iterable<El>, only?: Set<string>): void => {
-    for (const el of els) {
+  const mountTree = (root: Node, only?: Set<string>): void => {
+    for (const el of tree(root)) {
+      // An earlier directive (e.g. data-html) can replace the remaining descendants.
+      if (!el.isConnected && !root.contains(el)) continue;
       if (ignored(el)) {
         unmount([el]);
         continue;
@@ -206,15 +220,17 @@ export const createRuntime = (options: RuntimeOptions): Sigmx => {
     }
   };
 
+  const live = (n: Node) => n.isConnected || [...roots].some((root) => root.contains(n));
   const observer = new MutationObserver((records) => {
     for (const { type, target, attributeName, addedNodes, removedNodes } of records) {
       if (type === 'childList') {
         // A node that is still connected was moved (teleport, morph), not removed: it keeps its state.
-        for (const n of removedNodes) if (!n.isConnected) unmount(tree(n));
-        for (const n of addedNodes) mountEls(tree(n));
+        for (const n of removedNodes) if (!live(n)) unmount(tree(n));
+        for (const n of addedNodes) if (live(n)) mountTree(n);
       } else if (attributeName && isEl(target)) {
         const raw = cut(prefixes, attributeName);
-        if (raw === 'ignore') mountEls(tree(target));
+        if (raw && !live(target)) continue;
+        if (raw === 'ignore') mountTree(target);
         else if (raw && !ignored(target)) mount(target, attributeName, raw, target.getAttribute(attributeName));
       }
     }
@@ -222,11 +238,11 @@ export const createRuntime = (options: RuntimeOptions): Sigmx => {
 
   const apply = (root: El | ShadowRoot = document.documentElement, observe = true, only?: Set<string>) => {
     if (destroyed) return;
-    mountEls(tree(root), only);
     if (observe && !roots.has(root)) {
       observer.observe(root, { subtree: true, childList: true, attributes: true });
       roots.add(root);
     }
+    mountTree(root, only);
   };
 
   const use = (...plugins: Plugin[]): void => {

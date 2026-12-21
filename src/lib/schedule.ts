@@ -21,9 +21,10 @@ const limit = (fn: Fn, ms: number, leading: boolean, trailing: boolean, restart:
   let timer: ReturnType<typeof setTimeout> | undefined;
   let last: any[] | undefined;
   const fire = () => {
+    const args = last;
     timer = undefined;
-    if (trailing && last) fn(...last);
     last = undefined;
+    if (trailing && args) fn(...args);
   };
   const limited: Limited = (...args) => {
     if (timer) {
@@ -34,9 +35,9 @@ const limit = (fn: Fn, ms: number, leading: boolean, trailing: boolean, restart:
       }
       return;
     }
+    timer = setTimeout(fire, ms);
     if (leading) fn(...args);
     else last = args;
-    timer = setTimeout(fire, ms);
   };
   limited.cancel = () => {
     clearTimeout(timer);

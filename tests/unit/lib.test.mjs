@@ -155,3 +155,35 @@ test('emoji-only labels have no casing tokens and non-Latin words retain their m
   assert.equal(camel('👩🏽‍💻'), '');
   assert.equal(kebab('ชื่อ ผู้ใช้'), 'ชื่อ-ผู้ใช้');
 });
+
+test('a trailing debounce callback can start another debounce window', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const seen = [];
+  const run = debounce((v) => {
+    seen.push(v);
+    if (v === 1) run(2);
+  }, 20);
+  run(1);
+  t.mock.timers.tick(20);
+  t.mock.timers.tick(20);
+  assert.deepEqual(seen, [1, 2]);
+});
+
+test('a leading throttle callback can cancel its own window during cleanup', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let cancel;
+  const seen = [];
+  const run = withTiming(
+    (v) => {
+      seen.push(v);
+      cancel();
+    },
+    new Map([['throttle', ['100ms']]]),
+    (fn) => {
+      cancel = fn;
+    },
+  );
+  run(1);
+  run(2);
+  assert.deepEqual(seen, [1, 2]);
+});

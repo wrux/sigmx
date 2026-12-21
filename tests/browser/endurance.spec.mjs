@@ -6,7 +6,9 @@ test('repeated mount, replacement and teardown release handlers and detached nod
 }, info) => {
   const cycles = Number(process.env.SIGMX_BROWSER_CYCLES ?? 500);
   expect(Number.isSafeInteger(cycles) && cycles > 0).toBe(true);
-  test.setTimeout(60000 + cycles * 10);
+  const seconds = Number(process.env.SIGMX_SOAK_SECONDS ?? 0);
+  expect(Number.isSafeInteger(seconds) && seconds >= 0).toBe(true);
+  test.setTimeout(60000 + cycles * 10 + seconds * 1000);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.route('**/endurance.html', (r) =>
@@ -21,6 +23,28 @@ test('repeated mount, replacement and teardown release handlers and detached nod
     const store = createStore();
     const $ = store.$;
     $.count = 0;
+    // All three callbacks are scheduled and cancelled within the same task.
+    // Preserve the native scheduler so a missed cancellation still fires.
+    const delay = window.setTimeout.bind(window);
+    const pending = [
+      ['setTimeout', 'clearTimeout'],
+      ['setInterval', 'clearInterval'],
+      ['requestAnimationFrame', 'cancelAnimationFrame'],
+    ].map(([schedule, cancel]) => {
+      const ids = new Set();
+      const start = window[schedule].bind(window);
+      const stop = window[cancel].bind(window);
+      window[schedule] = (...args) => {
+        const id = start(...args);
+        ids.add(id);
+        return id;
+      };
+      window[cancel] = (id) => {
+        ids.delete(id);
+        stop(id);
+      };
+      return ids;
+    });
     window.cycle = async (n) => {
       const start = performance.now();
       for (let i = 0; i < n; i++) {
@@ -33,17 +57,20 @@ test('repeated mount, replacement and teardown release handlers and detached nod
           },
         });
         const item = document.createElement('section');
-        item.innerHTML = '<button data-on:click__document="$count++">Add</button><output data-text="$count"></output>';
+        item.innerHTML =
+          '<button data-on:click__document="$count++" data-on:click__debounce.1s="$count++" data-on-interval="$count++" data-on-raf="$count++">Add</button><output data-text="$count"></output>';
         root.append(item);
         app.apply(root);
         const before = $.count;
         item.firstChild.click();
+        if (pending.some((ids) => ids.size !== 1)) throw new Error('missing or duplicate scheduled callback');
         if ($.count !== before + 1 || item.lastChild.textContent !== String($.count))
           throw new Error('duplicate or stale handler');
         const next = document.createElement('main');
         next.innerHTML = '<article><output data-text="$count"></output></article>';
         morph(root, next);
         await Promise.resolve();
+        if (pending.some((ids) => ids.size)) throw new Error('scheduled callback survived removal');
         document.dispatchEvent(new MouseEvent('click'));
         if ($.count !== before + 1) throw new Error('detached handler ran');
         $.count++;
@@ -55,26 +82,94 @@ test('repeated mount, replacement and teardown release handlers and detached nod
       }
       return (performance.now() - start) / n;
     };
+    // Keep Playwright traces bounded during a long soak by sampling in-page.
+    window.sample = async (ms) => {
+      const times = [];
+      const end = performance.now() + ms;
+      while (performance.now() < end) {
+        times.push(await window.cycle(100));
+        await new Promise((resolve) => delay(resolve, Math.max(0, Math.min(1000, end - performance.now()))));
+      }
+      return times;
+    };
     await window.cycle(50);
   });
   const session = browserName === 'chromium' ? await page.context().newCDPSession(page) : null;
   const counters = async () => {
     await session.send('HeapProfiler.collectGarbage');
-    return session.send('Memory.getDOMCounters');
+    const dom = await session.send('Memory.getDOMCounters');
+    const { usedSize } = await session.send('Runtime.getHeapUsage');
+    return { ...dom, heapBytes: usedSize };
   };
   const before = session && (await counters());
   const times = [];
   for (let i = 0; i < cycles; i += 100)
     times.push(await page.evaluate((n) => window.cycle(n), Math.min(100, cycles - i)));
-  const after = session && (await counters());
+  const samples = [];
+  const burst = times.length;
+  const start = performance.now();
+  let completed = cycles;
+  do {
+    const remaining = seconds * 1000 - (performance.now() - start);
+    if (remaining > 0) {
+      const batch = await page.evaluate((ms) => window.sample(ms), Math.min(30000, remaining));
+      times.push(...batch);
+      completed += batch.length * 100;
+    }
+    const elapsed = Math.round(performance.now() - start);
+    const after = session && (await counters());
+    samples.push({ elapsed, completed, after });
+    if (seconds) console.log(browserName, samples.at(-1));
+    if (session) {
+      expect(after.documents).toBeLessThanOrEqual(before.documents);
+      expect(after.jsEventListeners).toBeLessThanOrEqual(before.jsEventListeners);
+      expect(after.nodes).toBeLessThanOrEqual(before.nodes + 5);
+    }
+    expect(errors).toEqual([]);
+  } while (performance.now() - start < seconds * 1000);
+  const median = (values) => values.sort((a, b) => a - b)[Math.floor(values.length / 2)];
+  // Compare like workloads. A paced soak has different scheduling costs from the initial burst.
+  const comparable = seconds ? times.slice(burst) : times;
+  const width = Math.max(1, Math.floor(comparable.length / 4));
+  const first = median(comparable.slice(0, width));
+  const last = median(comparable.slice(-width));
+  const summary = { completed, before, after: samples.at(-1).after, first, last, burst };
+  console.log(browserName, summary);
   await info.attach('mount cycles', {
     contentType: 'application/json',
-    body: JSON.stringify({ cycles, before, after, msPerCycle: times }),
+    body: JSON.stringify({ ...summary, samples, msPerCycle: times }),
   });
-  console.log(browserName, cycles, before, after);
-  if (session) {
-    expect(after.jsEventListeners).toBeLessThanOrEqual(before.jsEventListeners);
-    expect(after.nodes).toBeLessThanOrEqual(before.nodes + 5);
-  }
-  expect(errors).toEqual([]);
+});
+
+test('observer batches initialize only the final live directives', async ({ page }) => {
+  await page.route('**/batch.html', (r) =>
+    r.fulfill({ contentType: 'text/html', body: '<!doctype html><main></main>' }),
+  );
+  await page.goto('/batch.html');
+  const result = await page.evaluate(async () => {
+    const { createSigmx } = await import('/dist/kernel/index.js');
+    const { all } = await import('/dist/presets/all.js');
+    const app = createSigmx({ autoStart: false, plugins: all });
+    const root = document.querySelector('main');
+    app.$.calls = 0;
+    app.$.body = '<p data-init="$calls++"></p>';
+    root.innerHTML = '<div data-html="$body"><i data-init="$calls+=1000"></i></div>';
+    app.apply(root);
+    const temporary = document.createElement('p');
+    temporary.setAttribute('data-init', '$calls+=100');
+    root.append(temporary);
+    temporary.remove();
+    const live = document.createElement('p');
+    root.append(live);
+    live.setAttribute('data-init', '$calls+=100');
+    live.setAttribute('data-init', '$calls+=10');
+    await Promise.resolve();
+    const first = app.$.calls;
+    live.setAttribute('data-init', '$calls+=10');
+    await Promise.resolve();
+    const second = app.$.calls;
+    app.destroy();
+    return [first, second];
+  });
+  expect(result).toEqual([11, 11]);
 });

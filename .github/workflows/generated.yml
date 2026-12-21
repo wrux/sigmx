@@ -28,10 +28,11 @@ jobs:
           SIGMX_SEQUENCES: '10000'
           SIGMX_CYCLES: '10000'
       - run: npx playwright install --with-deps chromium firefox webkit
-      - run: npm run test:browser -- endurance.spec
+      - run: npm run test:browser -- endurance.spec --workers=3 --retries=0
         env:
           SIGMX_CROSS_BROWSER: '1'
           SIGMX_BROWSER_CYCLES: '10000'
+          SIGMX_SOAK_SECONDS: '120'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
