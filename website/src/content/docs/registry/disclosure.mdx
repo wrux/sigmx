@@ -45,6 +45,8 @@ The value is a space-separated list:
 | `focus` | move focus into the panel as it opens: its first heading, `[autofocus]` or control |
 | `arrows` | keyboard control for a menu: <kbd>↓</kbd> or <kbd>↑</kbd> on the button opens the panel and focuses the first (or checked) or last item; inside, <kbd>↓</kbd> and <kbd>↑</kbd> move between items and wrap, <kbd>Home</kbd> and <kbd>End</kbd> jump to the ends, <kbd>Enter</kbd> picks a radio or checkbox, and tabbing out closes the panel |
 
+Both `focus` and `arrows` skip hidden, inert and disabled controls. Inside text fields, selects, sliders and editable content, the browser handles cursor and selection keys. Escape still closes the panel and returns focus to its trigger.
+
 With `arrows`, the arrow keys only move focus between radios rather than choosing one, so a `close-on-change` menu stays open until <kbd>Enter</kbd> or <kbd>Space</kbd> picks. The demo above uses both: focus the button, press <kbd>Enter</kbd> or <kbd>↓</kbd>, then move with the arrows.
 
 Any element with `data-disclosure-close` inside the panel closes it and returns focus to the trigger. Opening a disclosure dispatches `disclosure-open` on `document`, which is how the others know to close.

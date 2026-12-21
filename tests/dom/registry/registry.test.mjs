@@ -608,3 +608,38 @@ test('a disclosure opening frame respects subsequent navigation inside the panel
   await new Promise(requestAnimationFrame);
   assert.equal(document.activeElement, root.querySelector('input'));
 });
+
+test('disclosure skips unusable controls on open and preserves native input navigation', async (t) => {
+  const { render } = withRegistry(t);
+  const root = await render(`<div data-disclosure="focus arrows">
+    <button aria-controls="choices">Open</button>
+    <section id="choices">
+      <h2 style="display:none">Hidden</h2><button disabled tabindex="0">Unavailable</button>
+      <input type="hidden"><div inert><button>Inert</button></div>
+      <input type="search"><select><option>A</option></select><textarea></textarea><button>Done</button>
+    </section></div>`);
+  click(root.firstElementChild);
+  const search = root.querySelector('input[type=search]');
+  assert.equal(document.activeElement, search);
+  for (const el of [search, root.querySelector('select'), root.querySelector('textarea')]) {
+    el.focus();
+    for (const k of ['Home', 'End', 'ArrowDown', 'ArrowUp']) {
+      assert.equal(key(el, k), true);
+      assert.equal(document.activeElement, el);
+    }
+  }
+  key(root.querySelector('section').lastElementChild, 'Home');
+  assert.equal(document.activeElement, search);
+});
+
+test('ordinary typing inside a disclosure does not scan the menu for visible items', async (t) => {
+  const { render } = withRegistry(t);
+  const root = await render(menu('letters', 'arrows'));
+  click(root.firstElementChild);
+  const button = root.querySelector('[data-disclosure-close]');
+  const visibility = t.mock.method(button, 'checkVisibility');
+  assert.equal(key(button, 'a'), true);
+  assert.equal(visibility.mock.callCount(), 0);
+  key(button, 'End');
+  assert.equal(visibility.mock.callCount(), 1);
+});

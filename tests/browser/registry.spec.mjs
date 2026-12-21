@@ -72,3 +72,66 @@ for (const action of ['escape', 'unmount', 'new direction', 'manual focus']) {
     expect(focused).toBe(action === 'new direction' || action === 'manual focus' ? 'Last' : 'Menu');
   });
 }
+
+test('disclosure arrows skip unavailable items, including checked inputs hidden by CSS', async ({ page }) => {
+  await page.locator('#panel').evaluate((panel) => {
+    panel.innerHTML = `
+      <div style="display:none"><input checked type="radio"></div>
+      <button>First</button>
+      <fieldset disabled><button tabindex="0">Unavailable</button></fieldset>
+      <div style="visibility:hidden"><a href="/">Invisible</a></div>
+      <button>Last</button>
+      <details><summary>Extra</summary><button>Collapsed</button></details>`;
+  });
+  await page.getByRole('button', { name: 'Menu' }).press('ArrowDown');
+  const first = page.getByRole('button', { name: 'First' });
+  const last = page.getByRole('button', { name: 'Last' });
+  await expect(first).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(last).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(first).toBeFocused();
+  await page.keyboard.press('End');
+  await expect(last).toBeFocused();
+  await page.keyboard.press('Home');
+  await expect(first).toBeFocused();
+});
+
+test('the focus option skips hidden headings and disabled controls', async ({ page }) => {
+  await page.locator('[data-disclosure]').evaluate((root) => {
+    root.setAttribute('data-disclosure', 'focus');
+    document.getElementById('panel').innerHTML = `
+      <h2 style="display:none">Hidden</h2>
+      <input type="hidden"><button disabled>Unavailable</button>
+      <input aria-label="Search">`;
+  });
+  await page.getByRole('button', { name: 'Menu' }).press('Enter');
+  await expect(page.getByRole('textbox', { name: 'Search' })).toBeFocused();
+});
+
+test('an editable field keeps its own cursor keys inside an arrow menu', async ({ page }) => {
+  await page.locator('#panel').evaluate((panel) => {
+    panel.innerHTML = '<button>First</button><input aria-label="Filter" value="東京"><button>Last</button>';
+  });
+  // Home and End have platform-specific behaviour. Compare with the same native
+  // input outside the disclosure in this browser, starting in the middle.
+  await page.locator('main').evaluate((main) => {
+    main.insertAdjacentHTML('beforeend', '<input aria-label="Reference" value="東京">');
+  });
+  const navigate = async (name) => {
+    const field = page.getByRole('textbox', { name });
+    const selections = [];
+    for (const key of ['End', 'Home', 'ArrowUp', 'ArrowDown']) {
+      await field.evaluate((input) => input.setSelectionRange(1, 1));
+      await field.press(key);
+      await expect(field).toBeFocused();
+      selections.push(await field.evaluate((input) => [input.selectionStart, input.selectionEnd]));
+    }
+    return selections;
+  };
+  const native = await navigate('Reference');
+  await page.getByRole('button', { name: 'Menu' }).press('Enter');
+  expect(await navigate('Filter')).toEqual(native);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Menu' })).toBeFocused();
+});

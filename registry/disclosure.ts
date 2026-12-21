@@ -42,12 +42,15 @@ export const disclosure = attribute({
     const isOpen = () => root.hasAttribute('data-open');
     const inside = (node: EventTarget | null) =>
       node instanceof Node && (root.contains(node) || !!panel()?.contains(node));
+    const controls = 'a[href], button, input, select, textarea';
+    const available = (el: HTMLElement) =>
+      !el.matches(':disabled, input[type="hidden"]') &&
+      !el.closest('[hidden], [inert]') &&
+      el.checkVisibility?.({ visibilityProperty: true }) !== false;
     const items = () =>
-      [
-        ...(panel()?.querySelectorAll<HTMLElement>(
-          'a[href], button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
-        ) ?? []),
-      ].filter((el) => !el.closest('[hidden], [inert]'));
+      [...(panel()?.querySelectorAll<HTMLElement>(`${controls}, [tabindex]:not([tabindex="-1"])`) ?? [])].filter(
+        available,
+      );
 
     let frame: number | undefined;
     const cancelMove = () => {
@@ -67,9 +70,7 @@ export const disclosure = attribute({
       if (open) {
         document.dispatchEvent(new CustomEvent(DISCLOSURE_OPEN, { detail: { root } }));
         if (options.has('focus')) {
-          const first = p.querySelector<HTMLElement>(
-            'h1, h2, h3, [autofocus], button, a[href], input, select, textarea',
-          );
+          const first = [...p.querySelectorAll<HTMLElement>(`h1, h2, h3, [autofocus], ${controls}`)].find(available);
           if (first) {
             if (/^H\d$/.test(first.tagName) && !first.hasAttribute('tabindex')) first.tabIndex = -1;
             first.focus({ preventScroll: true });
@@ -121,6 +122,15 @@ export const disclosure = attribute({
         return;
       }
       if (!isOpen() || !target || !panel()?.contains(target)) return;
+      // Text fields, selects and sliders need their native navigation keys.
+      if (
+        target.isContentEditable ||
+        target.matches(
+          'textarea, select, input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="reset"])',
+        )
+      )
+        return;
+      if (!['ArrowDown', 'ArrowUp', 'Home', 'End', 'Enter'].includes(e.key)) return;
       const list = items();
       const at = list.indexOf(target);
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {

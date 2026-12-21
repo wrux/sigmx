@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Disclosure menus skip hidden and disabled items, and preserve native keyboard navigation in editable fields.
+
 - Registry plugins now preserve focus after rapid disclosure navigation, ignore delayed close events on reopened dialogs and restore the previous scroll-lock gap.
 
 - Mutating a removed array or row no longer emits obsolete signal patches. Editing a row retained across a list replacement now publishes the current list once, including after a spread copy.
