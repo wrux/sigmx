@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reduced DOM writes when filtering or rotating keyed lists. Replaying identical HTML skips the key lookup, and adding keyed rows avoids scanning every sibling for each insertion.
+- Unchanged `data-text` and `data-html` bindings keep their rendered children across parent patches, including edits to controls inside them. Re-evaluating the same scalar result skips the redundant DOM write.
 - Fixed keyboard access to closed `data-collapse` panels. They now become inert until opened. Motion directives check the current reduced-motion preference on each change and restore their state after a server patch.
 - Fixed boolean `data-attr:aria-*` values. They now write `"true"` and `"false"`. Use `null` or `undefined` to remove an ARIA attribute.
 - Batched scroll position reads during morphs so moving a long list avoids a separate browser layout for every row.

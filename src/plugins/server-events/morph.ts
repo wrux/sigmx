@@ -47,10 +47,14 @@ export const fresh = (b: Node, insert: (n: Node) => void): void => {
 const id = (n: Node) => (isEl(n) && n.getAttribute('id')) || '';
 const idsIn = (n: ParentNode) => [...n.querySelectorAll('[id]')].filter(id);
 
+const hasKeptChild = (n: Node, ctx: Ctx) => isEl(n) && idsIn(n).some((e) => ctx._keep.has(id(e)));
+
+// isEqualNode does not compare the separate DocumentFragment owned by a template.
+const unchanged = (a: Node, b: Node) =>
+  a === b || (a.isEqualNode(b) && !(isEl(a) && (a.localName === 'template' || a.querySelector('template'))));
+
 const morphNode = (a: Node, b: Node, ctx: Ctx): void => {
-  // isEqualNode does not compare the separate DocumentFragment owned by a template.
-  if (a === b || (a.isEqualNode(b) && !(isEl(a) && (a.localName === 'template' || a.querySelector('template')))))
-    return;
+  if (a !== ctx._root && unchanged(a, b)) return;
   if (a.nodeName !== b.nodeName || (b as Element).localName === 'script')
     fresh(b, (n) => (a as ChildNode).replaceWith(n));
   else if (!isEl(a)) a.nodeValue = b.nodeValue;
@@ -73,9 +77,12 @@ const morphNode = (a: Node, b: Node, ctx: Ctx): void => {
     if (checked) el.checked = next.hasAttribute('checked');
     if (option) el.selected = next.hasAttribute('selected');
     if (text) el.value = next.defaultValue;
-    if (tag === 'template') a.innerHTML = next.innerHTML;
-    else morphChildren(a, b, ctx);
-    for (const draw of renders.get(a) ?? []) draw();
+    let owned = false;
+    for (const draw of renders.get(a) ?? []) if (draw()) owned = true;
+    if (!owned) {
+      if (tag === 'template') a.innerHTML = next.innerHTML;
+      else morphChildren(a, b, ctx);
+    }
     if (value || checked || text || selected !== selection())
       a.dispatchEvent(new Event('sigmx-prop-change', { bubbles: true }));
   }
@@ -94,16 +101,32 @@ export const syncAttributes = (a: Element, b: Element, keep: string[] = []): voi
 };
 
 const morphChildren = (parent: Node, next: Node, ctx: Ctx): void => {
-  // Read the live position after each step: a nested patch may have moved the next sibling.
-  let i = 0;
+  let cur = parent.firstChild;
   for (const child of next.childNodes) {
-    const cur = parent.childNodes[i++] ?? null;
-    let node: Node | null = ctx._keep.get(id(child)) ?? null;
+    const key = id(child);
+    let node: Node | null = ctx._keep.get(key) ?? null;
+    // Drop obsolete leading rows before moving any survivors.
+    while (cur && cur !== node) {
+      const oldKey = id(cur);
+      if (!oldKey || ctx._keep.has(oldKey) || hasKeptChild(cur, ctx)) break;
+      const old = cur;
+      cur = old.nextSibling;
+      old.remove();
+    }
+    // A rotated list can start part-way through the existing rows. Defer a
+    // short keyed prefix until it is needed instead of moving the long tail.
+    if (child === next.firstChild && node && node !== cur && node.parentNode === parent) {
+      let row = cur;
+      let limit = parent.childNodes.length >> 1;
+      while (row && row !== node && limit-- && ctx._keep.get(id(row)) === row) row = row.nextSibling;
+      if (row === node) cur = row;
+    }
     if (!node) {
-      node = cur;
+      // A new key has no old match. Only unkeyed nodes need a sibling search.
+      node = key ? null : cur;
       while (node && (node.nodeName !== child.nodeName || id(node))) node = node.nextSibling;
       if (!node) {
-        if (!isEl(child) || !idsIn(child).some((e) => ctx._keep.has(id(e)))) {
+        if (!hasKeptChild(child, ctx)) {
           fresh(child, (n) => parent.insertBefore(n, cur));
           continue;
         }
@@ -127,15 +150,23 @@ const morphChildren = (parent: Node, next: Node, ctx: Ctx): void => {
         parent.insertBefore(node, cur);
       }
     }
+    // A nested patch can pull the next sibling into this node. Read the
+    // cursor afterwards, unless the node itself was replaced (a script).
+    const after = node.nextSibling;
     morphNode(node, child, ctx);
+    cur = node.parentNode === parent ? node.nextSibling : after;
   }
-  // Leave keyed nodes connected until their destination has been visited.
-  for (const old of [...parent.childNodes].slice(i)) if (ctx._keep.get(id(old)) !== old) old.remove();
+  while (cur) {
+    const old = cur;
+    cur = old.nextSibling;
+    if (ctx._keep.get(id(old)) !== old) old.remove();
+  }
 };
 
 const entry =
   <N extends ParentNode>(step: (a: Node, b: Node, ctx: Ctx) => void) =>
   (target: Element, next: N, o: MorphOptions = {}): void => {
+    if (unchanged(target, next)) return;
     const ignore = o.ignoreAttr ?? 'data-ignore-morph';
     // An ignored island owns its descendants. One-sided markers still allow a normal patch.
     const marker = `[${CSS.escape(ignore)}]`;

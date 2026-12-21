@@ -89,3 +89,192 @@ test('reordering unkeyed siblings preserves a scrolled panel', async ({ page }) 
   });
   expect(result).toEqual([true, 70]);
 });
+
+// A move appears as a removal and an addition. Count affected rows, not records,
+// since engines can combine several rows in a single mutation record.
+for (const [operation, removed, added] of [
+  ['remove first', 1, 0],
+  ['filter even rows', 250, 0],
+  ['rotate left', 1, 1],
+  ['rotate right', 1, 1],
+  ['rotate left by 50', 50, 50],
+  ['rotate right by 50', 50, 50],
+  ['prepend', 0, 100],
+  ['append', 0, 100],
+]) {
+  test(`500 keyed rows: ${operation} leaves unaffected rows in place`, async ({ page }) => {
+    const counts = await page.evaluate((operation) => {
+      const list = document.querySelector('main');
+      const original = new Map([...list.children].map((row) => [row.id, row]));
+      const next = window.rows();
+      const rows = [...next.children];
+      if (operation === 'remove first') rows[0].remove();
+      if (operation === 'filter even rows')
+        rows.forEach((row, i) => {
+          if (i % 2 === 0) row.remove();
+        });
+      if (operation === 'rotate left') next.append(rows[0]);
+      if (operation === 'rotate right') next.prepend(rows.at(-1));
+      if (operation === 'rotate left by 50') next.append(...rows.slice(0, 50));
+      if (operation === 'rotate right by 50') next.prepend(...rows.slice(-50));
+      if (operation === 'prepend' || operation === 'append') {
+        const more = rows.slice(0, 100).map((row) => {
+          const copy = row.cloneNode(true);
+          copy.id = `new-${row.id}`;
+          return copy;
+        });
+        next[operation](...more);
+      }
+      const expected = next.innerHTML;
+      const observer = new MutationObserver(() => {});
+      observer.observe(list, { childList: true });
+      window.patch(next);
+      const writes = observer.takeRecords();
+      observer.disconnect();
+      return {
+        correct:
+          list.innerHTML === expected &&
+          [...list.children].every((row) => !original.has(row.id) || original.get(row.id) === row),
+        removed: writes.reduce((n, r) => n + r.removedNodes.length, 0),
+        added: writes.reduce((n, r) => n + r.addedNodes.length, 0),
+      };
+    }, operation);
+    expect(counts).toEqual({ correct: true, removed, added });
+  });
+}
+
+for (const count of [0, 100]) {
+  test(`adding ${count} rows before 500 existing rows bounds key lookups`, async ({ page }) => {
+    const reads = await page.evaluate((count) => {
+      const next = window.rows();
+      for (let i = 0; i < count; i++) {
+        const row = document.createElement('div');
+        row.id = `new-${i}`;
+        next.prepend(row);
+      }
+      const original = Element.prototype.getAttribute;
+      let reads = 0;
+      Element.prototype.getAttribute = function (name) {
+        if (name === 'id') reads++;
+        return original.call(this, name);
+      };
+      try {
+        window.patch(next);
+      } finally {
+        Element.prototype.getAttribute = original;
+      }
+      return reads;
+    }, count);
+    // Allow several passes over both trees. A per-insert scan alone takes 50,000 reads.
+    console.log(`${count} new rows before 500 existing rows: ${reads} ID reads`);
+    expect(reads).toBeLessThan(count ? 10000 : 10);
+  });
+}
+
+for (const directive of ['text', 'html', 'attr:title', 'attr', 'class:active']) {
+  test(`data-${directive}: changing the selected row only writes the old and new selection`, async ({ page }) => {
+    const counts = await page.evaluate(async (directive) => {
+      const { createSigmx } = await import('/dist/kernel/index.js');
+      const { all } = await import('/dist/presets/all.js');
+      const app = createSigmx({ autoStart: false, plugins: all });
+      const list = document.querySelector('main');
+      app.$.active = 0;
+      for (const [i, row] of [...list.children].entries())
+        row.setAttribute(
+          `data-${directive}`,
+          directive === 'class:active'
+            ? `$active === ${i}`
+            : directive === 'attr'
+              ? `{title: $active === ${i} ? 'selected' : 'available'}`
+              : `$active === ${i} ? 'selected' : 'available'`,
+        );
+      app.apply(list);
+      const observer = new MutationObserver(() => {});
+      observer.observe(list, { attributes: true, childList: true, characterData: true, subtree: true });
+      app.$.active = 40;
+      const records = observer.takeRecords();
+      observer.disconnect();
+      const changed = [
+        ...new Set(records.map((r) => (r.target.parentElement === list ? r.target : r.target.parentElement).id)),
+      ].sort();
+      const selected = [...list.children]
+        .filter((row) =>
+          directive === 'text' || directive === 'html'
+            ? row.textContent === 'selected'
+            : directive.startsWith('attr')
+              ? row.title === 'selected'
+              : row.classList.contains('active'),
+        )
+        .map((row) => row.id);
+      app.destroy();
+      return { changed, selected };
+    }, directive);
+    expect(counts).toEqual({ changed: ['row-0', 'row-40'], selected: ['row-40'] });
+  });
+}
+
+for (const directive of ['text', 'html']) {
+  test(`replaying a server template does not rebuild 500 unchanged data-${directive} outputs`, async ({ page }) => {
+    const result = await page.evaluate(async (directive) => {
+      const { createSigmx } = await import('/dist/kernel/index.js');
+      const { all } = await import('/dist/presets/all.js');
+      const app = createSigmx({ autoStart: false, plugins: all });
+      const list = document.querySelector('main');
+      app.$.label = directive === 'text' ? 'Current' : '<b>Current</b>';
+      for (const row of list.children) row.setAttribute(`data-${directive}`, '$label');
+      const next = list.cloneNode(true);
+      app.apply(list);
+      const observer = new MutationObserver(() => {});
+      observer.observe(list, { childList: true, characterData: true, subtree: true });
+      window.patch(next);
+      const writes = observer.takeRecords().length;
+      observer.disconnect();
+      const correct = [...list.children].every((row) => row.innerHTML === app.$.label);
+      app.destroy();
+      return { writes, correct };
+    }, directive);
+    expect(result).toEqual({ writes: 0, correct: true });
+  });
+}
+
+test('deleting a keyed wrapper keeps the focused field connected throughout the move', async ({ page }) => {
+  const result = await page.evaluate(() => {
+    const list = document.querySelector('main');
+    list.innerHTML = '<section id="old"><input id="draft"></section>';
+    const field = list.querySelector('input');
+    field.focus();
+    field.value = 'unfinished';
+    let blurs = 0;
+    field.addEventListener('blur', () => blurs++);
+    const next = document.createElement('main');
+    next.innerHTML = '<input id="draft">';
+    window.patch(next);
+    return [document.activeElement === field, field.value, blurs];
+  });
+  expect(result).toEqual([true, 'unfinished', 0]);
+});
+
+test('server rerenders preserve edits inside data-html and release the children when it is removed', async ({
+  page,
+}) => {
+  const state = await page.evaluate(async () => {
+    const { createSigmx } = await import('/dist/kernel/index.js');
+    const { all } = await import('/dist/presets/all.js');
+    const app = createSigmx({ autoStart: false, plugins: all });
+    const list = document.querySelector('main');
+    list.innerHTML = '<section data-html="$markup"></section>';
+    const next = list.cloneNode(true);
+    app.$.markup = '<input value="initial">';
+    app.apply(list);
+    const field = list.querySelector('input');
+    field.value = 'edit';
+    window.patch(next);
+    const same = list.querySelector('input') === field;
+    next.innerHTML = '<section>server</section>';
+    window.patch(next);
+    const text = list.textContent;
+    app.destroy();
+    return [same, field.value, text];
+  });
+  expect(state).toEqual([true, 'edit', 'server']);
+});

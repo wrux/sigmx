@@ -32,7 +32,7 @@ SIGMX_CROSS_BROWSER=1 npm run test:browser
 ```
 
 - `npm run test:browser -- accessibility.spec` exercises the shipped standalone with a keyboard, checks form labels, focus, status updates and reduced motion, and runs axe-core on a closed and expanded form. Chromium also checks the native accessibility tree. For interaction changes, verify announcements with a screen reader as well.
-- `npm run test:browser -- performance.spec --workers=1` checks actual DOM writes, row identity and scroll position. Chromium counts layout passes across eight rotations of 500 rows. The median time is diagnostic. Compare runs on the same machine and browser. Avoid elapsed-time assertions on shared CI runners.
+- `npm run test:browser -- performance.spec --workers=1` checks DOM writes, ID reads, row identity, scroll position and signal updates. The list cases count moved rows separately from insertions and deletions. The signal cases check which rows changed when a selection moves. Chromium counts layout passes across eight rotations of 500 rows. The median time is diagnostic. Compare runs on the same machine and browser. Avoid elapsed-time assertions on shared CI runners.
 
 ## Where things live
 
