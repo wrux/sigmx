@@ -13,5 +13,14 @@ export default defineConfig({
     reuseExistingServer: !process.env.CI,
     timeout: 30_000,
   },
-  projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
+  // SIGMX_CROSS_BROWSER=1 npm run test:browser
+  projects: [
+    { name: 'chromium', use: { browserName: 'chromium' } },
+    ...(process.env.SIGMX_CROSS_BROWSER === '1'
+      ? [
+          { name: 'firefox', use: { browserName: 'firefox' } },
+          { name: 'webkit', use: { browserName: 'webkit' } },
+        ]
+      : []),
+  ],
 });

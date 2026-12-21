@@ -116,3 +116,37 @@ test('parseFields splits key and value and joins repeated keys', () => {
     flag: '',
   });
 });
+
+for (const [name, newline] of [
+  ['LF', '\n'],
+  ['CRLF', '\r\n'],
+  ['CR', '\r'],
+]) {
+  test(`streamed patches with ${name} boundaries decode correctly one byte at a time`, async () => {
+    const text = [
+      ': heartbeat',
+      'id: 17',
+      'event: sigmx-patch-elements',
+      'data: selector #status',
+      'data: mode inner',
+      'data: elements <b>café 🚀</b>',
+      '',
+      'event: sigmx-patch-signals',
+      'data: signals {"label":"更新"}',
+      '',
+      '',
+    ].join(newline);
+    const body = new ReadableStream({
+      start(controller) {
+        for (const byte of new TextEncoder().encode(text)) controller.enqueue(Uint8Array.of(byte));
+        controller.close();
+      },
+    });
+    const events = [];
+    await readEvents(body, (e) => events.push([e.id, e.event, parseFields(e.data)]));
+    assert.deepEqual(events, [
+      ['17', 'sigmx-patch-elements', { selector: '#status', mode: 'inner', elements: '<b>café 🚀</b>' }],
+      ['17', 'sigmx-patch-signals', { signals: '{"label":"更新"}' }],
+    ]);
+  });
+}

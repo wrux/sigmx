@@ -271,3 +271,126 @@ test('@delete sends signals in the query like GET, without a body', async (t) =>
   assert.deepEqual(JSON.parse(new URL(calls[0].url).searchParams.get('sigmx')), { id: 7 });
   assert.equal(calls[0].body, null);
 });
+
+for (const order of [
+  [0, 1, 2],
+  [2, 1, 0],
+  [1, 2, 0],
+]) {
+  test(`overlapping requests finishing in order ${order.join(',')} keep the indicator until the last response`, async (t) => {
+    const pending = [];
+    const requests = mockFetch(t, () => new Promise((resolve) => pending.push(resolve)));
+    const events = lastEvent(t, 'sigmx-fetch');
+    const { render, $, errors } = app(t);
+    const button = await render(
+      `<button data-indicator:busy data-on:click="@get('/parallel',{abort:'none'})"></button>`,
+    );
+    for (let i = 0; i < 3; i++) button.click();
+    await until(() => pending.length === 3);
+    assert.ok(requests.every((r) => !r.signal.aborted));
+    for (const [index, id] of order.entries()) {
+      pending[id](jsonResponse({ latest: id }));
+      await until(() => events.filter((e) => e.type === 'finished').length === index + 1);
+      assert.equal($.latest, id);
+      assert.equal($.busy, index < 2);
+    }
+    assert.deepEqual(errors, []);
+  });
+}
+
+test('replacing a stream during dispatch stops later patches already buffered in the same chunk', async (t) => {
+  const stream = streamResponse();
+  let finish;
+  const pending = new Promise((resolve) => {
+    finish = resolve;
+  });
+  const requests = mockFetch(t, (_, i) => (i === 1 ? stream.response : pending));
+  const events = lastEvent(t, 'sigmx-fetch');
+  const { render, sigmx, $, errors } = app(t);
+  const button = await render(`<button data-on:click="@get('/replace')"></button>`);
+  sigmx.use(handler({ name: 'refresh', handle: () => button.click() }));
+  $.text = 'original';
+  button.click();
+  stream.send(event('sigmx-refresh', ['now true']) + event('sigmx-patch-signals', ['signals {"text":"stale"}']));
+  stream.close();
+  await until(() => events.some((e) => e.type === 'finished'));
+  const during = $.text;
+  finish(jsonResponse({ text: 'current' }));
+  await until(() => events.filter((e) => e.type === 'finished').length === 2);
+  assert.equal(requests[0].signal.aborted, true);
+  assert.equal(during, 'original');
+  assert.equal($.text, 'current');
+  assert.deepEqual(errors, []);
+});
+
+test('moving the requesting button keeps its request and a later removal cancels it', async (t) => {
+  const requests = mockFetch(
+    t,
+    (req) => new Promise((_, reject) => req.signal.addEventListener('abort', () => reject(req.signal.reason))),
+  );
+  const events = lastEvent(t, 'sigmx-fetch');
+  const { render, sigmx, $, errors } = app(t);
+  const button = `<button id="load" data-on:click="@get('/move')"></button>`;
+  const root = await render(`<main id="page" data-indicator:busy>${button}</main>`);
+  root.firstElementChild.click();
+  await until(() => requests.length === 1);
+  const patch = (elements) =>
+    sigmx.runtime.handle('sigmx-patch-elements', { selector: '#page', mode: 'inner', elements });
+  patch(`<section>${button}</section>`);
+  await tick();
+  assert.equal($.busy, true);
+  assert.equal(requests[0].signal.aborted, false);
+  patch('');
+  await until(() => events.some((e) => e.type === 'finished'));
+  assert.equal(requests[0].signal.aborted, true);
+  assert.equal($.busy, false);
+  assert.deepEqual(errors, []);
+});
+
+for (const [type, body, expected] of [
+  ['Text/HTML; charset=UTF-8', '<p id="target">updated</p>', 'updated'],
+  ['Application/JSON; charset=utf-8', '{"status":"updated"}', 'updated'],
+  ['text/plain', '<p id="target">ignored</p>', 'original'],
+]) {
+  test(`response routing for ${type}`, async (t) => {
+    mockFetch(t, () => new native.Response(body, { headers: { 'Content-Type': type } }));
+    const events = lastEvent(t, 'sigmx-fetch');
+    const { render, $ } = app(t);
+    $.status = 'original';
+    const root = await render(
+      `<main><p id="target">original</p><button data-on:click="@get('/type')"></button></main>`,
+    );
+    root.querySelector('button').click();
+    await until(() => events.some((e) => e.type === 'finished'));
+    assert.equal(type.includes('JSON') ? $.status : root.querySelector('p').textContent, expected);
+  });
+}
+
+test('a streamed list of server updates can be replayed without losing a draft or duplicating listeners', async (t) => {
+  const stream = streamResponse();
+  mockFetch(t, () => stream.response);
+  const { render, $, errors } = app(t);
+  const fetches = lastEvent(t, 'sigmx-fetch');
+  const controls = '<input id="note" value="original"><button id="count" data-on:click="$clicks++">count</button>';
+  const root = await render(
+    `<main><section id="panel">${controls}</section><button id="load" data-on:click="@get('/updates')">load</button></main>`,
+  );
+  const input = root.querySelector('#note');
+  input.value = 'local';
+  $.clicks = 0;
+  root.querySelector('#load').click();
+  for (let i = 1; i <= 100; i++) {
+    stream.send(event('sigmx-patch-elements', ['selector #panel', 'mode inner', `elements ${controls}<b>${i}</b>`]));
+    stream.send(event('sigmx-patch-signals', [`signals {"revision":${i}}`]));
+  }
+  stream.close();
+  await until(() => fetches.some((e) => e.type === 'finished'));
+  await tick();
+  assert.equal($.revision, 100);
+  assert.equal(root.querySelector('b').textContent, '100');
+  assert.ok(root.querySelector('#note') === input);
+  assert.equal(input.value, 'local');
+  root.querySelector('#count').click();
+  assert.equal($.clicks, 1);
+  assert.deepEqual(errors, []);
+});
