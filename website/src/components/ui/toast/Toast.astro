@@ -52,6 +52,8 @@ const show = [
   id={id}
   aria-label="Notifications"
   {...{ [`data-on:${id}__window`]: show }}
+  data-on:focusin="if (!el.contains(evt.relatedTarget)) el.returnFocus = evt.relatedTarget"
+  data-on:focusout="if (!el.contains(evt.relatedTarget)) el.returnFocus = null"
   data-on:keydown__window="evt.altKey && evt.code == 'KeyT' && el.querySelector('li:last-child button')?.focus()"
   class="pointer-events-none fixed right-4 bottom-4 z-50 w-[min(22rem,calc(100vw-2rem))]"
 >
@@ -61,9 +63,11 @@ const show = [
       data-tone="info"
       data-remove-me={`${duration}ms`}
       data-init="@announce(el.querySelector('[data-toast-text]').innerText.split('\n').filter(Boolean).join('. '), el.dataset.tone == 'bad' ? 'assertive' : 'polite')"
+      data-on:focusin="el.removeAttribute('data-remove-me')"
+      data-on:focusout="el.setAttribute('data-remove-me', el.style.getPropertyValue('--life'))"
       data-on:keydown="evt.key == 'Escape' && el.querySelector('button').click()"
       style={`--life: ${duration}ms`}
-      class="group pointer-events-auto relative flex items-start gap-3 overflow-hidden rounded-xl border border-line-strong bg-raised p-4 pr-3 shadow-card [filter:opacity(0)] [transition:opacity_300ms,translate_300ms_ease-out,filter_300ms_calc(var(--life)_-_300ms)] starting:translate-y-3 starting:opacity-0 starting:[filter:opacity(1)] motion-reduce:[filter:none] motion-reduce:transition-none"
+      class="group pointer-events-auto relative flex items-start gap-3 overflow-hidden rounded-xl border border-line-strong bg-raised p-4 pr-3 shadow-card [filter:opacity(0)] [transition:opacity_300ms,translate_300ms_ease-out,filter_300ms_calc(var(--life)_-_300ms)] starting:translate-y-3 starting:opacity-0 starting:[filter:opacity(1)] focus-within:[filter:none] focus-within:transition-none motion-reduce:[filter:none] motion-reduce:transition-none"
     >
       <span class="grid size-8 shrink-0 place-items-center rounded-full bg-accent/15 text-accent group-data-[tone=bad]:bg-bad/15 group-data-[tone=bad]:text-bad group-data-[tone=good]:bg-good/15 group-data-[tone=good]:text-good" aria-hidden="true">
         <svg class="size-4 group-data-[tone=bad]:hidden group-data-[tone=good]:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round"><path d="M12 11v5m0-8h.01"/></svg>
@@ -77,14 +81,15 @@ const show = [
       <button
         type="button"
         aria-label="Dismiss"
-        data-on:click="const li = el.closest('li'); (li.previousElementSibling ?? li.nextElementSibling)?.querySelector('button')?.focus(); li.remove()"
+        data-attr:aria-label="'Dismiss ' + el.closest('li').querySelector('[data-toast-title]').textContent"
+        data-on:click="const li = el.closest('li'), next = li.previousElementSibling ?? li.nextElementSibling; if (document.activeElement === el) (next?.querySelector('button') ?? li.closest('section').returnFocus)?.focus(); li.remove()"
         class="grid size-7 shrink-0 place-items-center rounded-md text-faint transition-colors hover:bg-panel hover:text-bright"
       >
         <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
       <span
         aria-hidden="true"
-        class="absolute inset-x-0 bottom-0 h-0.5 origin-left scale-x-0 bg-accent/60 [transition:scale_var(--life)_linear] group-data-[tone=bad]:bg-bad/60 group-data-[tone=good]:bg-good/60 starting:scale-x-100 motion-reduce:hidden"
+        class="absolute inset-x-0 bottom-0 h-0.5 origin-left scale-x-0 bg-accent/60 [transition:scale_var(--life)_linear] group-data-[tone=bad]:bg-bad/60 group-data-[tone=good]:bg-good/60 starting:scale-x-100 group-focus-within:scale-x-100 group-focus-within:transition-none motion-reduce:hidden"
       ></span>
     </li>
   </template>

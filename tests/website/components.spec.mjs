@@ -1,6 +1,7 @@
 // Alpine UI interactions, exercised against the actual Sigmx Astro examples.
 import { createRequire } from 'node:module';
 import { expect, test } from '@playwright/test';
+import { accessibleNodes, expectAnnouncement } from '../accessibility.mjs';
 
 async function visit(page, component) {
   await page.route('**/*', (route) =>
@@ -273,7 +274,10 @@ test('filter sheet exposes the active count and restores focus after submit and 
   await expect(trigger).toHaveAccessibleName('Filters');
 });
 
-test('toasts announce priority without stealing focus and support keyboard dismissal', async ({ page }) => {
+test('toasts announce priority without stealing focus and support keyboard dismissal', async ({
+  page,
+  browserName,
+}) => {
   await visit(page, 'toast');
   const toast = page.locator('#toasts li');
   for (const [action, priority, content] of [
@@ -284,6 +288,10 @@ test('toasts announce priority without stealing focus and support keyboard dismi
     await button.press('Enter');
     await expect(page.locator(`[data-announce="${priority}"][aria-live="${priority}"]`)).toHaveText(content);
     await expect(button).toBeFocused();
+    if (browserName === 'chromium') {
+      const role = priority === 'assertive' ? 'alert' : 'status';
+      expectAnnouncement(await accessibleNodes(page), role, priority, content);
+    }
   }
   await page.keyboard.press('Alt+t');
   await expect(toast.last().getByRole('button', { name: 'Dismiss' })).toBeFocused();
@@ -311,7 +319,6 @@ test('keyboard navigation keeps the active city visible when wrapping past the s
   page,
   browserName,
 }) => {
-  const session = browserName === 'chromium' ? await page.context().newCDPSession(page) : null;
   await visit(page, 'combobox');
   const input = page.getByRole('combobox', { name: 'City' });
   await input.focus();
@@ -324,12 +331,12 @@ test('keyboard navigation keeps the active city visible when wrapping past the s
     const option = page.getByRole('option', { name: city, exact: true });
     await expect(input).toHaveAttribute('aria-activedescendant', await option.getAttribute('id'));
     await expect(option).toBeInViewport({ ratio: 0.95 });
-    if (session) {
-      const { nodes } = await session.send('Accessibility.getFullAXTree');
-      const field = nodes.find((n) => !n.ignored && n.role.value === 'combobox' && n.name.value === 'City');
+    if (browserName === 'chromium') {
+      const nodes = await accessibleNodes(page);
+      const field = nodes.find((n) => n.role.value === 'combobox' && n.name.value === 'City');
       const active = field.properties.find((p) => p.name === 'activedescendant');
       const id = active?.value.relatedNodes[0]?.backendDOMNodeId;
-      const target = nodes.find((n) => !n.ignored && n.role.value === 'option' && n.backendDOMNodeId === id);
+      const target = nodes.find((n) => n.role.value === 'option' && n.backendDOMNodeId === id);
       expect(target?.name.value).toBe(city);
     }
     await expect(input).toBeFocused();
@@ -401,4 +408,64 @@ test('closing a filtered city list with its button discards the draft and highli
   await expect(input).toHaveAttribute('aria-expanded', 'true');
   await expect(input).not.toHaveAttribute('aria-activedescendant', /.+/);
   await expect(page.getByRole('option', { name: 'Vienna' })).toBeVisible();
+});
+
+test('a toast keeps its keyboard focus until the reader leaves, then expires', async ({ page }) => {
+  await page.clock.install();
+  await visit(page, 'toast');
+  const save = page.getByRole('button', { name: 'Save changes', exact: true });
+  await save.press('Enter');
+  const toast = page.locator('#toasts li');
+  await expect(toast).toHaveCount(1);
+  await page.keyboard.press('Alt+t');
+  await expect(toast.locator('button')).toBeFocused();
+  await page.clock.fastForward(7000);
+  await expect(toast.locator('button')).toBeFocused();
+  await save.focus();
+  await page.clock.fastForward(4000);
+  await expect(toast).toHaveCount(1);
+  await page.clock.fastForward(3000);
+  await expect(toast).toHaveCount(0);
+  await expect(save).toBeFocused();
+});
+
+test('dismissing the last notification returns to the control that invoked the shortcut', async ({ page }) => {
+  await visit(page, 'toast');
+  await page.getByRole('button', { name: 'Save changes', exact: true }).press('Enter');
+  const origin = page.getByRole('button', { name: 'Send invite', exact: true });
+  await origin.focus();
+  await page.keyboard.press('Alt+t');
+  const dismiss = page.locator('#toasts li button');
+  await expect(dismiss).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dismiss).toHaveCount(0);
+  await expect(origin).toBeFocused();
+});
+
+test('stacked notifications identify the message each button dismisses', async ({ page }) => {
+  await visit(page, 'toast');
+  for (const name of ['Save changes', 'Upload file']) {
+    await page.getByRole('button', { name, exact: true }).press('Enter');
+  }
+  const buttons = page.locator('#toasts li button');
+  await expect(buttons.first()).toHaveAccessibleName('Dismiss Changes saved');
+  await expect(buttons.last()).toHaveAccessibleName('Dismiss Upload failed');
+  await page.keyboard.press('Alt+t');
+  await page.keyboard.press('Space');
+  await expect(buttons).toHaveCount(1);
+  await expect(buttons.first()).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Upload file', exact: true })).toBeFocused();
+});
+
+test('a focused toast stays legible with motion enabled', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await visit(page, 'toast');
+  await page.getByRole('button', { name: 'Save changes', exact: true }).press('Enter');
+  const toast = page.locator('#toasts li');
+  await expect(toast).toHaveCount(1);
+  await page.keyboard.press('Alt+t');
+  await expect(toast.locator('button')).toBeFocused();
+  await expect(toast).toHaveCSS('filter', 'none');
+  await expect(toast).toHaveCSS('opacity', '1');
 });

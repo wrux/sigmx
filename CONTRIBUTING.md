@@ -62,6 +62,14 @@ SIGMX_CROSS_BROWSER=1 npm run test:browser
 - To check build-time plugin selection separately, run `npm run test:mutation -- stryker.scan.config.mjs` after building. Inspect `test-results/scan-mutation.json`. The scanner tests killed 176 of 187 mutations (94.12%) with no timeouts. Six survivors relax metadata checks on built-ins that currently all export plugin objects. Two omit direct boost dependencies that its HTTP actions also include. Two relax quote stripping for argument names that are already valid identifiers. One adds an unknown default export that selection ignores.
 - Before a release, repeat the generated runs with fresh seeds, review the race and cleanup cases and compare performance on the same machine. A longer browser soak and manual screen reader checks still need separate verification.
 
+### Screen reader release check
+
+Serve the built docs with `python3 -m http.server 8772 --bind 127.0.0.1 --directory website/dist/client`. Use a screen reader with a browser you support. Record the revision, OS, browser and reader versions, keys used and what you heard. Playwright checks the browser’s accessibility tree. Actual speech needs a listening pass.
+
+- At [Toast](http://127.0.0.1:8772/ui/toast/), activate **Save changes** twice, waiting for speech to finish each time. Listen for one confirmation per activation. **Upload file** should announce the error without moving focus. Press Alt+T, wait longer than six seconds and check the focused dismiss button still identifies the error. Dismiss the remaining messages and check focus returns to the initiating control.
+- At [Combobox](http://127.0.0.1:8772/ui/combobox/), focus **City** and press Up then Down. Listen for Vienna then Amsterdam while focus stays on the field. Type `ber`, press Down and Enter, and check that Berlin is selected.
+- At [Dialog](http://127.0.0.1:8772/ui/dialog/), open **Delete project**. Check the title, description and initially focused cancel button. Confirm background controls are unavailable while the modal is open and Escape returns to the opener.
+
 ## Where things live
 
 ```

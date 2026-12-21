@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { accessibleNodes, expectAnnouncement } from '../accessibility.mjs';
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/registry.html', (route) =>
@@ -193,20 +194,6 @@ test('focus moves to a non-editable error summary and preserves normal tab order
   await page.keyboard.press('Shift+Tab');
   await expect(page.locator('#previous')).toBeFocused();
 });
-
-async function accessibleNodes(page) {
-  const session = await page.context().newCDPSession(page);
-  const { nodes } = await session.send('Accessibility.getFullAXTree');
-  return nodes.filter((node) => !node.ignored);
-}
-
-function expectAnnouncement(nodes, role, priority, message) {
-  const region = nodes.find((node) => node.role.value === role);
-  expect(region?.properties).toContainEqual(
-    expect.objectContaining({ name: 'live', value: expect.objectContaining({ value: priority }) }),
-  );
-  expect(nodes.some((node) => region.childIds.includes(node.nodeId) && node.name.value === message)).toBe(true);
-}
 
 for (const transition of ['stay open', 'open', 'close']) {
   test(`announcements reach the active live region while dialogs ${transition}`, async ({ page, browserName }) => {
