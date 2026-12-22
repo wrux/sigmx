@@ -69,19 +69,20 @@
     "test:sandbox": "npm --prefix tests/sandbox ci && npm --prefix tests/sandbox test"
   },
   "dependencies": {
-    "@sigmx/astro": "^0.3.0"
+    "@sigmx/astro": "^0.3.0 || ^1.0.0"
   },
   "devDependencies": {
     "@types/node": "^22.20.1",
     "astro": "^7.4.13",
     "emdash": "^1.6.0",
     "sigmx": "file:../..",
-    "typescript": "^5.9.0"
+    "typescript": "^5.9.0",
+    "@sigmx/astro": "file:../astro"
   },
   "peerDependencies": {
     "astro": "^6.0.0 || ^7.0.0",
     "emdash": "^1.0.0",
-    "sigmx": "^0.3.0"
+    "sigmx": "^0.3.0 || ^1.0.0"
   },
   "peerDependenciesMeta": {
     "emdash": {

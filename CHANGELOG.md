@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 1.0.0 (2026-12-22)
+
+**The first stable release of sigmx.** The [stability guide](https://sigmx.dev/docs/project/stability/) documents the public API, including attribute syntax, signal paths, browser events and the wire protocol. Breaking changes to those surfaces require a major version and a migration note.
+
+Upgrade `sigmx` and whichever of `@sigmx/astro` and `@sigmx/hono` you use together. Both SDKs now require `sigmx@^1.0.0`. The EmDash integration remains unpublished.
+
+The compact standalone contains 40 plugins in 13,493 bytes Brotli. The full standalone contains 50 plugins in 14,136 bytes Brotli. Lean proofs and comparisons with the compiled runtime run during development and CI and add no bytes to either bundle.
+
+### Behaviour changes and fixes
+
 - `data-boost` now respects the document’s base URL and default target. As with native forms, GET submissions replace the action’s query string and POST submissions keep it. Put parameters that should survive a GET submission in hidden inputs.
 
 - When a morph removes `open` from a dialog, it now closes the dialog through the browser’s native API. A hidden modal can no longer block interaction with the page after that patch.

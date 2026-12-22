@@ -32,6 +32,6 @@ The browser runtime throws bare numbers instead of messages to keep the client s
 
 Cite a page by the `URL:` line it opens with. Cite the project as:
 
-> Bonnyman, C. *sigmx* (version 0.3.0) [software]. MIT licence. https://github.com/wrux/sigmx
+> Bonnyman, C. *sigmx* (version 1.0.0) [software]. MIT licence. https://github.com/wrux/sigmx
 
 taking the version from the `Version` line in `/llms.txt`, which always matches the published package. The repository has a `CITATION.cff` with the same details, which GitHub shows as "Cite this repository". The name is always written in lowercase: sigmx.

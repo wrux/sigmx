@@ -32,7 +32,7 @@ Everything beyond the **5.1 KB** core is a plugin, and the build reads your mark
 </div>
 ```
 
-> **Status: an experiment, nearly 1.0.** sigmx is a personal exploration of what a hypermedia framework looks like when it starts from a tiny, plugin-based core and lets the build do the heavy lifting. It draws on [htmx](https://htmx.org) (the server sends HTML, the browser swaps it in), [Alpine.js](https://alpinejs.dev) (declarative attributes with a little reactivity) and [Datastar](https://data-star.dev) (which fused the two, and whose attribute syntax sigmx keeps). The code is original, the public surface follows semantic versioning, and it has not yet run in production. Try it, break it, and [open an issue](https://github.com/wrux/sigmx/issues) with what you find.
+> **sigmx 1.0** uses a small plugin-based core and lets the build do the heavy lifting. It draws on [htmx](https://htmx.org) (the server sends HTML, the browser swaps it in), [Alpine.js](https://alpinejs.dev) (declarative attributes with a little reactivity) and [Datastar](https://data-star.dev) (which fused the two, and whose attribute syntax sigmx keeps). The code is original, the public surface follows semantic versioning, and it has not yet run in production. Try it, break it, and [open an issue](https://github.com/wrux/sigmx/issues) with what you find.
 
 ## Why sigmx
 
