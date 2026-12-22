@@ -13,3 +13,18 @@ Run `npm run build`, then `SIGMX_CROSS_BROWSER=1 npm run test:browser -- compat/
 | Expressions and security | [CSP](csp.spec.mjs), [security](../security.spec.mjs) and [bundles](../bundles.spec.mjs) check script policy, precompiled expressions and shipped builds. |
 | Accessibility and text | [Accessibility](../accessibility.spec.mjs), [registry](../registry.spec.mjs) and [text](../text.spec.mjs) check modal boundaries, focus, announcements, motion preferences, multilingual text and input composition. |
 | Performance | [Performance](../performance.spec.mjs) and [endurance](../endurance.spec.mjs) measure layout work and check for retained nodes, listeners, subscriptions and timers. |
+
+## Shared browser scenarios
+
+Each named test pairs a specific example with a shared assertion helper. Run a single example with Playwright's `-g` filter. The [bundled fixture](bundled.mjs) builds the kernel and full preset from `dist` in memory once per worker. Each case still gets an isolated browser context.
+
+| Suite | What it verifies |
+|---|---|
+| [Submission](submission.spec.mjs) | Query parameters, URL-encoded bodies and multipart bytes preserve field order, inclusion and encoding. |
+| [Model lifecycle](model-lifecycle.spec.mjs) | Controls seed missing values, update silently from state and stop writing after replacement. |
+| [Event routing](event-routing.spec.mjs) | Filters, propagation, delegation, global listeners and shadow boundaries behave correctly across removal and reinsertion. |
+| [Grouped rows](grouped-rows.spec.mjs) | Moving keyed rows between lists preserves focus, selection, drafts and identity while refreshing handlers. |
+| [Response contexts](response-context.spec.mjs) | Multi-node HTML patches preserve sibling order, dispose old listeners and activate new ones exactly once. |
+| [Trigger requests](trigger-requests.spec.mjs) | Event payloads survive asynchronous requests, retries, HTML updates and streams. Removing the owner cancels late writes. |
+
+The request suites intercept fetch in the page to control response timing. Use [Requests](requests.spec.mjs) for browser network routing and [Navigation](../navigation.spec.mjs) for history and redirects.
