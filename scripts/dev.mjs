@@ -19,7 +19,7 @@ const sse = (res, legacy = false) => {
     'content-type': 'text/event-stream',
     'cache-control': 'no-cache',
   });
-  const p = legacy ? 'datastar-' : 'sigmx-';
+  const p = legacy ? 'legacy-' : 'sigmx-';
   const ev = (name, lines, id) =>
     res.write(`${id ? `id: ${id}\n` : ''}event: ${p}${name}\n${lines.map((l) => `data: ${l}`).join('\n')}\n\n`);
   return ev;

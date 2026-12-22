@@ -31,7 +31,25 @@ jobs:
       - run: npm run lint
       - run: npm run check
       - run: npm test
-      - run: npm run size
+        if: matrix.node == 20
+      - run: npm run test:coverage
+        if: matrix.node == 22
+      - run: npm run test:package
+      - run: npm run size -- --check
+      - run: npm run test:mutation
+        if: matrix.node == 22 && github.event_name == 'pull_request'
+      - run: npm run test:mutation -- stryker.scan.config.mjs
+        if: matrix.node == 22 && github.event_name == 'pull_request'
+      - run: npm run test:mutation -- stryker.forms.config.mjs
+        if: matrix.node == 22 && github.event_name == 'pull_request'
+      - uses: actions/upload-artifact@v4
+        if: matrix.node == 22 && github.event_name == 'pull_request'
+        with:
+          name: core-mutations
+          path: |
+            test-results/mutation.json
+            test-results/scan-mutation.json
+            test-results/forms-mutation.json
 
   sdks:
     name: sdks
@@ -52,61 +70,24 @@ jobs:
         working-directory: sdks/astro
         run: |
           npm ci
-          npm test
+          npm run build
       - name: hono
         working-directory: sdks/hono
         run: |
           npm ci
-          npm test
+          npm run build
       - name: emdash
         working-directory: sdks/emdash
         run: |
           npm ci
-          npm test
+          npm run build
+      - run: npm run test:coverage:sdks
+      - run: npm run test:package -- --sdks
       # A sandboxed plugin built from @sigmx/emdash/plugin, run in a Worker Loader isolate behind
       # EmDash's production route dispatcher (@emdash-cms/plugin-test).
       - name: emdash sandbox
         working-directory: sdks/emdash
         run: npm run test:sandbox
-
-  rust:
-    name: rust sdk
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      # The crate embeds the client, so the JavaScript build comes first.
-      - run: npm run build
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: wasm32-unknown-unknown
-          components: rustfmt, clippy
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: sdks/rust
-      - name: fmt, clippy, tests
-        working-directory: sdks/rust
-        run: |
-          cargo fmt --all --check
-          cargo clippy --all-features --all-targets -- -D warnings
-          cargo test --all-features
-          cargo build --example axum --features axum,client
-      - name: wasm32
-        working-directory: sdks/rust
-        run: |
-          cargo check --target wasm32-unknown-unknown --features axum,worker,scan
-          cargo check -p sigmx-example-worker --target wasm32-unknown-unknown
-      - name: worker example asset step
-        working-directory: sdks/rust/examples/worker
-        run: |
-          cargo run --manifest-path assetc/Cargo.toml
-          test -f public/sigmx.js && grep -q createSigmx public/sigmx.js
-          # Per-module imports, never the barrel: the selection must be what ships.
-          ! grep -q 'plugins/index.js' public/sigmx.js
 
   browser:
     name: browser
@@ -119,8 +100,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run test:browser
+        env:
+          SIGMX_CROSS_BROWSER: '1'
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -150,11 +133,20 @@ jobs:
         run: |
           npm ci
           npm run build
+      - run: echo "SIGMX_UI_FIXTURES=$(mktemp -d)" >> "$GITHUB_ENV"
       - name: build the site
         working-directory: website
         run: |
           pnpm install --frozen-lockfile
           pnpm run build
+      - name: Render Twig previews and check initial form values
+        run: |
+          composer --working-dir="$SIGMX_UI_FIXTURES" require twig/twig:3.32.1 --no-interaction --no-plugins --no-scripts --no-progress
+          php tests/website/twig.php "$SIGMX_UI_FIXTURES/vendor/autoload.php"
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run test:website
+        env:
+          SIGMX_CROSS_BROWSER: "1"
 
   examples:
     name: examples
@@ -179,12 +171,20 @@ jobs:
       # Each example installs its published dependencies from its lockfile, then the packages built
       # from this checkout are linked over them (without touching the lockfile), so the examples are
       # tested against the code in the pull request rather than the last release.
+      - name: Build Express against the local runtime
+        working-directory: examples/express
+        run: |
+          npm ci
+          npm install --no-save ../..
+          npm run build
+          node --check server.js
       - name: vite
         working-directory: examples/vite
         run: |
           npm ci
           npm install --no-save ../..
           npm run build
+          npm run check
       - name: astro
         working-directory: examples/astro
         run: |
@@ -198,6 +198,16 @@ jobs:
           npm install --no-save ../.. ../../sdks/hono
           npm run build
           npm run check
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run test:examples -- --workers=3 --retries=0
+        env:
+          SIGMX_CROSS_BROWSER: '1'
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: example-browser-report
+          path: playwright-report
+          retention-days: 7
       # @sigmx/emdash is not on npm yet: the lockfile already points at ../../sdks/emdash, which
       # .npmrc installs as a packed copy. The end-to-end test seeds its own database, runs
       # `astro dev`, and edits a post through the admin API to drive live content.
@@ -209,10 +219,3 @@ jobs:
           npm run build
           npm run typecheck
           npm run test:e2e
-      - name: express
-        working-directory: examples/express
-        run: |
-          npm ci
-          npm install --no-save ../..
-          npm run build
-          node --check server.js

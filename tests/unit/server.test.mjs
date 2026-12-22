@@ -102,3 +102,32 @@ test('markup helpers accept anything that renders to a string', async () => {
   );
   assert.equal(await html(node).text(), '<p id="x">\n  hi\n</p>');
 });
+
+test('signal removal respects ancestors in either order and requests decode consistently', async () => {
+  const { readFileSync } = await import('node:fs');
+  const cases = JSON.parse(readFileSync(new URL('../signals.json', import.meta.url), 'utf8'));
+  for (const { paths, patch } of cases.removals) {
+    for (const order of [paths, [...paths].reverse()]) {
+      const original = [...order];
+      assert.deepEqual(JSON.parse(removeSignals(order).lines[0].slice(8)), patch);
+      assert.deepEqual(order, original);
+    }
+  }
+  for (const { method, query = '', type, body, expected } of cases.requests) {
+    const req = new Request(`https://test.invalid/?${query}`, {
+      method,
+      body,
+      headers: type ? { 'content-type': type } : {},
+    });
+    assert.deepEqual(await readSignals(req), expected);
+  }
+});
+
+test('cancelling the response before the SSE producer starts skips its work', async () => {
+  let starts = 0;
+  const response = sseStream(() => {
+    starts++;
+  });
+  await response.body.cancel();
+  assert.equal(starts, 0);
+});

@@ -68,14 +68,18 @@ after(() => {
 async function readUntil(res, re, ms = 15_000) {
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
   let text = '';
-  const end = Date.now() + ms;
-  while (!re.test(text) && Date.now() < end) {
-    const next = await Promise.race([reader.read(), wait(end - Date.now()).then(() => ({ done: true }))]);
-    if (next.done) break;
-    text += next.value;
+  const timer = setTimeout(() => reader.cancel().catch(() => {}), ms);
+  try {
+    while (!re.test(text)) {
+      const next = await reader.read();
+      if (next.done) break;
+      text += next.value;
+    }
+    return text;
+  } finally {
+    clearTimeout(timer);
+    await reader.cancel().catch(() => {});
   }
-  await reader.cancel().catch(() => {});
-  return text;
 }
 
 /** Sign in as the dev admin (astro dev only) and call EmDash's admin API. */

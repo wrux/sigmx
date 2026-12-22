@@ -9,7 +9,7 @@
 import { action, handler } from 'sigmx';
 
 const focusable =
-  'a[href], area[href], button, input, select, textarea, iframe, summary, [contenteditable], [tabindex]';
+  'a[href], area[href], button, input, select, textarea, iframe, summary, [contenteditable]:not([contenteditable="false" i]), [tabindex]';
 
 /** Focus `target` (an element or a selector). Returns the element, or null if there was none. */
 export const moveFocus = (target: string | Element | null | undefined): HTMLElement | null => {

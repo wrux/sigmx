@@ -1,3 +1,5 @@
+import { expand } from './lib/objects.js';
+
 export const SIGNALS_KEY = 'sigmx';
 export const EVENT_PATCH_ELEMENTS = 'sigmx-patch-elements';
 export const EVENT_PATCH_SIGNALS = 'sigmx-patch-signals';
@@ -63,12 +65,13 @@ export const patchSignals = (signals: Record<string, unknown> | string, o: Patch
 
 export const removeSignals = (paths: string[], o: EventOptions = {}): ServerEvent => {
   const patch: Record<string, any> = {};
-  for (const p of paths) {
-    const keys = p.split('.');
-    const last = keys.pop() as string;
-    let cur = patch;
-    for (const k of keys) cur = cur[k] ??= {};
-    cur[last] = null;
+  const removed = new Set(paths);
+  // A child must never turn an ancestor's removal back into a partial patch.
+  outer: for (const path of removed) {
+    for (let i = path.indexOf('.'); i >= 0; i = path.indexOf('.', i + 1)) {
+      if (removed.has(path.slice(0, i))) continue outer;
+    }
+    expand(patch, path, null);
   }
   return patchSignals(patch, o);
 };
@@ -95,12 +98,12 @@ const oneLine = (s: string) => s.replace(/[\r\n]+/g, ' ');
 export const formatEvent = (e: ServerEvent): string =>
   `${[
     e.id !== undefined && `id: ${oneLine(e.id)}`,
-    e.retry !== undefined && `retry: ${e.retry}`,
+    e.retry !== undefined && Number.isSafeInteger(e.retry) && e.retry >= 0 && `retry: ${e.retry}`,
     `event: ${oneLine(e.event)}`,
     ...e.lines.flatMap((l) => {
       const i = l.indexOf(' ');
-      const key = i < 0 ? l : l.slice(0, i);
-      return (i < 0 ? [''] : l.slice(i + 1).split(/\r?\n/)).map((v) => `data: ${key}${i < 0 ? '' : ` ${v}`}`);
+      const key = oneLine(i < 0 ? l : l.slice(0, i));
+      return (i < 0 ? [''] : l.slice(i + 1).split(/\r\n?|\n/)).map((v) => `data: ${key}${i < 0 ? '' : ` ${v}`}`);
     }),
   ]
     .filter(Boolean)
@@ -121,10 +124,9 @@ export class SigmxStream {
         this.open = false;
       },
     });
-    this.response = new Response(body, {
-      ...init,
-      headers: { ...SSE_HEADERS, ...(init.headers as Record<string, string>) },
-    });
+    const headers = new Headers(init.headers);
+    for (const [key, value] of Object.entries(SSE_HEADERS)) if (!headers.has(key)) headers.set(key, value);
+    this.response = new Response(body, { ...init, headers });
   }
   get closed(): boolean {
     return !this.open;
@@ -170,7 +172,9 @@ export const sse = (...events: ServerEvent[]): Response =>
 export const sseStream = (fn: (stream: SigmxStream) => Promise<void> | void, init?: ResponseInit): Response => {
   const stream = new SigmxStream(init);
   Promise.resolve()
-    .then(() => fn(stream))
+    .then(() => {
+      if (!stream.closed) return fn(stream);
+    })
     .then(
       () => stream.close(),
       (e) => {
@@ -228,9 +232,9 @@ export class SignalsError extends Error {
 
 /** Form fields as an object; a repeated name becomes an array. */
 export const fieldsToObject = (entries: Iterable<[string, unknown]>): Record<string, any> => {
-  const out: Record<string, any> = {};
+  const out: Record<string, any> = Object.create(null);
   for (const [k, v] of entries) out[k] = k in out ? ([] as unknown[]).concat(out[k], v) : v;
-  return out;
+  return { ...out };
 };
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -244,7 +248,7 @@ export async function readSignals<T>(request: Request, schema: StandardSchema<T>
 export async function readSignals(request: Request, schema?: StandardSchema<any>): Promise<any> {
   let raw: unknown;
   const method = request.method.toUpperCase();
-  const type = request.headers.get('content-type') ?? '';
+  const type = request.headers.get('content-type')?.toLowerCase() ?? '';
   try {
     if (method === 'GET' || method === 'DELETE') {
       const params = new URL(request.url).searchParams;
@@ -258,8 +262,8 @@ export async function readSignals(request: Request, schema?: StandardSchema<any>
     } else {
       raw = {};
     }
-  } catch (e) {
-    throw new SignalsError(`could not parse signals: ${(e as Error).message}`, [], 400);
+  } catch {
+    throw new SignalsError('could not parse signals', [], 400);
   }
   if (!isObject(raw)) throw new SignalsError('signals must be an object', [], 400);
   return validateSignals(raw, schema);

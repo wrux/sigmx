@@ -17,7 +17,7 @@ const tick = (ms=0) => new Promise(r => setTimeout(r, ms))
 const until = async (fn, ms=8000) => { const t0 = performance.now(); while (!fn()) { if (performance.now() - t0 > ms) throw new Error('timeout waiting'); await tick(25) } }
 const t = async (name, fn) => { const li = document.createElement('li'); li.textContent = name; out.append(li); try { await fn(); li.className='ok'; results.push({name, ok:true}) } catch (e) { li.className='fail'; li.textContent += ` — ${e.message}`; results.push({name, ok:false, error:e.message}) } }
 const errors = []
-const app = createSigmx({ plugins: all, autoStart: false, eventPrefix: ['sigmx-', 'datastar-'], onError: (e) => errors.push(String(e?.message ?? e)) })
+const app = createSigmx({ plugins: all, autoStart: false, eventPrefix: ['sigmx-', 'legacy-'], onError: (e) => errors.push(String(e?.message ?? e)) })
 app.apply(stage)
 const html = (s) => { stage.innerHTML = s; return stage.firstElementChild }
 

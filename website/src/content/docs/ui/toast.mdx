@@ -34,7 +34,7 @@ A notification region fixed to the bottom-right corner. Each toast slides in, sh
 | prop | | |
 |---|---|---|
 | `id` | required | the region's id, and the name of the event that raises a toast |
-| `duration` | `6000` | how long each toast stays, in milliseconds |
+| `duration` | `6000` | how long each toast stays, in milliseconds. Focusing the dismiss button stops the timer. Leaving it restarts the full duration. |
 | `buttons` | none | buttons that raise a toast, each `{ label, title, message?, tone? }`; for trying it out |
 
 `tone` is `info` (the default), `good` or `bad`. It sets the icon and colour, and a `bad` toast is announced assertively, interrupting whatever the screen reader is saying.
@@ -69,7 +69,7 @@ A signal patch is a poor fit for this: the store skips a write that does not cha
 | key | |
 |---|---|
 | <kbd>Alt</kbd> <kbd>T</kbd> | moves focus to the newest toast's dismiss button |
-| <kbd>Enter</kbd> or <kbd>Space</kbd> on dismiss | removes the toast and moves focus to the one above it, if any |
+| <kbd>Enter</kbd> or <kbd>Space</kbd> on dismiss | removes the toast and focuses the toast above it, or the one below if it was first. Dismissing the last toast returns focus to the control you came from. |
 | <kbd>Escape</kbd> in a toast | dismisses it the same way |
 | <kbd>Tab</kbd> | moves between the toasts' dismiss buttons |
 

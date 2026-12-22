@@ -18,6 +18,7 @@ import {
   removeSignals,
   type SchemaIssue,
   type ServerEvent,
+  SignalsError as ServerSignalsError,
   SIGNALS_KEY,
   SSE_HEADERS,
   type StandardSchema,
@@ -83,13 +84,29 @@ export interface SigmxJsonOptions extends PatchSignalsOptions {
 
 /** A live event stream. Every write is awaited so backpressure and disconnects are respected. */
 export class SigmxStream {
-  constructor(private readonly api: SSEStreamingApi) {}
+  private readonly pending = new Set<() => void>();
+  constructor(
+    private readonly api: SSEStreamingApi,
+    signal?: AbortSignal,
+  ) {
+    api.onAbort(() => this.cleanup());
+    // Some hosts signal request abort before cancelling the response body.
+    if (signal?.aborted) api.abort();
+    else if (signal) {
+      const abort = () => api.abort();
+      signal.addEventListener('abort', abort);
+      this.pending.add(() => signal.removeEventListener('abort', abort));
+    }
+  }
+  private cleanup(): void {
+    for (const finish of this.pending) finish();
+    this.pending.clear();
+  }
   get closed(): boolean {
     return this.api.closed || this.api.aborted;
   }
-  send(event: ServerEvent): Promise<void> {
-    if (this.closed) return Promise.resolve();
-    return this.api.writeSSE({ event: event.event, data: event.lines.join('\n'), id: event.id, retry: event.retry });
+  async send(event: ServerEvent): Promise<void> {
+    if (!this.closed) await this.api.write(formatEvent(event));
   }
   patchElements(html: Markup, o?: PatchElementsOptions): Promise<void> {
     return this.send(patchElements(html, o));
@@ -107,13 +124,23 @@ export class SigmxStream {
     return this.send(executeScript(script, o));
   }
   /** Wait, resolving early if the client disconnects. */
-  sleep(ms: number): Promise<unknown> {
-    return this.api.sleep(ms);
+  sleep(ms: number): Promise<void> {
+    if (this.closed) return Promise.resolve();
+    return new Promise((resolve) => {
+      const finish = () => {
+        clearTimeout(timer);
+        this.pending.delete(finish);
+        resolve();
+      };
+      const timer = setTimeout(finish, ms);
+      this.pending.add(finish);
+    });
   }
   onAbort(fn: () => void | Promise<void>): void {
     this.api.onAbort(fn);
   }
   close(): Promise<void> {
+    this.cleanup();
     return this.api.close();
   }
 }
@@ -145,7 +172,7 @@ declare module 'hono' {
 const readSignals = async (c: Context, schema?: StandardSchema<any>): Promise<any> => {
   let raw: unknown;
   const method = c.req.method.toUpperCase();
-  const type = c.req.header('content-type') ?? '';
+  const type = c.req.header('content-type')?.toLowerCase() ?? '';
   try {
     if (method === 'GET' || method === 'DELETE') {
       const q = c.req.query(SIGNALS_KEY);
@@ -160,16 +187,16 @@ const readSignals = async (c: Context, schema?: StandardSchema<any>): Promise<an
     } else {
       raw = {};
     }
-  } catch (e) {
-    throw new SignalsError(`could not parse signals: ${(e as Error).message}`, [], 400);
+  } catch {
+    throw new SignalsError('could not parse signals', [], 400);
   }
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw))
     throw new SignalsError('signals must be an object', [], 400);
   try {
     return await validateSignals(raw, schema);
   } catch (e) {
-    const err = e as { message: string; issues?: ReadonlyArray<SchemaIssue> };
-    throw new SignalsError(err.message, err.issues ?? [], 422);
+    if (e instanceof ServerSignalsError) throw new SignalsError(e.message, e.issues, e.status);
+    throw e;
   }
 };
 
@@ -188,7 +215,12 @@ const contextFor = (c: Context): SigmxContext => ({
   events: (...events) => c.body(events.map(formatEvent).join(''), 200, SSE_HEADERS),
   stream: (fn) =>
     streamSSE(c, async (api) => {
-      await fn(new SigmxStream(api));
+      const stream = new SigmxStream(api, c.req.raw.signal);
+      try {
+        if (!stream.closed) await fn(stream);
+      } finally {
+        if (!stream.closed) await stream.close();
+      }
     }),
 });
 

@@ -11,7 +11,7 @@ import Demo from '../../../components/Demo.astro'
 import Dialog from '../../../components/registry/demos/Dialog.astro'
 import demoSrc from '../../../components/registry/demos/Dialog.astro?raw'
 
-A modal built on the native `<dialog>` element, so focus trapping, Escape and returning focus to the opener are the browser's. The plugin adds openers, backdrop clicks, close buttons and a loading state that is put back on close.
+A native `<dialog>` traps focus and handles Escape. When closing leaves focus on the page body, sigmx returns it to the opener. The plugin adds openers, backdrop clicks, close buttons and a loading state that is put back on close.
 
 <Add name="dialog" />
 
@@ -36,6 +36,8 @@ A modal built on the native `<dialog>` element, so focus trapping, Escape and re
 | `data-dialog-body` | an element inside | its contents at mount are restored when the dialog closes |
 
 On a link, a click with a modifier key or the middle button is left alone so "open in a new tab" still works, and a plain click is kept from navigating. The opener's own `data-on:click` does any fetching; the server's response morphs into `#tour-body` while the dialog shows its loading state. A click on the backdrop closes the dialog, but a click on the dialog's own padding does not. A modal makes the page behind it inert but still lets it scroll under the backdrop; add [`data-scroll-lock`](/registry/scroll-lock/) to the dialog to hold it still. A modal centres itself with `margin: auto`; if your CSS reset sets every element's margin to 0, give the dialog `margin: auto` back.
+
+Removing a dialog opened by `data-dialog-open` or destroying its sigmx instance closes the modal and restores the loading state. If focus falls back to the page body, the plugin tries to focus the opener. An update can move focus elsewhere without the plugin overriding it.
 
 ## Source
 

@@ -17,7 +17,7 @@
 {% set empty = empty|default('No matches') %}
 {% set key = '_' ~ id|replace({'-': '_'}) %}
 {% set k = '$' ~ key %}
-{% set chosen = options|filter(o => value is defined and o.value == value)|first %}
+{% set chosen = options|filter(o => value is defined and o.value is same as(value))|first %}
 
 {# What the field's text matches: every option until the user types. #}
 {% set match = "!" ~ k ~ ".typed || el.dataset.label.toLowerCase().includes(" ~ k ~ ".q.trim().toLowerCase())" %}
@@ -26,14 +26,14 @@
 {% set settle = "if (!" ~ k ~ ".q.trim()) " ~ k ~ ".value = " ~ k ~ ".label = ''; " ~ k ~ ".q = " ~ k ~ ".label; " ~ k ~ ".typed = " ~ k ~ ".open = false; " ~ k ~ ".active = ''" %}
 {% set pick = k ~ ".value = o.dataset.value; " ~ k ~ ".label = " ~ k ~ ".q = o.dataset.label; " ~ k ~ ".typed = " ~ k ~ ".open = false; " ~ k ~ ".active = ''" %}
 {% set keydown = [
-  "const opts = [..." ~ options_ ~ "], at = opts.findIndex((o) => o.id === " ~ k ~ ".active);",
+  "if (evt.isComposing) return; const opts = [..." ~ options_ ~ "], at = opts.findIndex((o) => o.id === " ~ k ~ ".active);",
   "if (evt.key === 'ArrowDown' || evt.key === 'ArrowUp') {",
   "evt.preventDefault(); const down = evt.key === 'ArrowDown';",
   "let i = " ~ k ~ ".open ? (at < 0 && !down ? 0 : at) + (down ? 1 : -1) : opts.findIndex((o) => o.dataset.value === " ~ k ~ ".value);",
   "if (!" ~ k ~ ".open && i < 0) i = down ? 0 : -1;",
   "const o = opts.at(i % opts.length); " ~ k ~ ".open = true; " ~ k ~ ".active = o?.id ?? ''; o?.scrollIntoView({ block: 'nearest' })",
   "} else if (evt.key === 'Enter' && " ~ k ~ ".open) {",
-  "evt.preventDefault(); const o = opts[at] ?? (" ~ k ~ ".typed ? opts[0] : null); if (o) { " ~ pick ~ " } else " ~ k ~ ".open = false",
+  "evt.preventDefault(); const o = opts[at] ?? opts[0]; if (o) { " ~ pick ~ " } else { " ~ settle ~ " }",
   "} else if (evt.key === 'Escape') {",
   "if (" ~ k ~ ".open) { evt.preventDefault(); " ~ settle ~ " } else if (" ~ k ~ ".q) { evt.preventDefault(); " ~ k ~ ".q = ''; " ~ settle ~ " }",
   "}",
@@ -57,6 +57,8 @@
       aria-controls="{{ id }}-list"
       placeholder="{{ placeholder }}"
       value="{{ chosen ? chosen.label : '' }}"
+      data-initial="{{ value ?? '' }}"
+      data-on:reset__window="if (evt.target === el.form) setTimeout(() => { if (!evt.defaultPrevented && el.isConnected && evt.target === el.form) { {{ k }}.value = el.dataset.initial; {{ k }}.label = {{ k }}.q = el.defaultValue; {{ k }}.typed = {{ k }}.open = false; {{ k }}.active = '' } })"
       data-bind="{{ key }}.q"
       data-attr:aria-expanded="{{ k }}.open ? 'true' : 'false'"
       data-attr:aria-activedescendant="{{ k }}.open && {{ k }}.active ? {{ k }}.active : null"
@@ -64,7 +66,7 @@
       data-on:click="{{ k }}.open = true"
       data-on:keydown="{{ keydown }}"
       data-on:blur="{{ settle }}"
-      class="w-full rounded-lg border border-line-strong bg-bg py-2 pr-9 pl-9 text-sm text-ink transition-[border-color,box-shadow] placeholder:text-faint hover:border-faint focus:border-accent focus:shadow-[0_0_0_3px_var(--color-accent-low)] focus:outline-none"
+      class="w-full rounded-lg border border-line-strong bg-bg py-2 pr-9 pl-9 text-sm text-ink transition-[border-color,box-shadow] placeholder:text-muted hover:border-faint focus:border-accent focus:shadow-[0_0_0_3px_var(--color-accent-low)] focus:outline-none"
     >
     <button
       type="button"
@@ -72,7 +74,7 @@
       aria-label="Show all {{ label|lower }}"
       aria-controls="{{ id }}-list"
       data-on:mousedown="evt.preventDefault()"
-      data-on:click="{{ k }}.typed = false; {{ k }}.open = !{{ k }}.open; document.getElementById('{{ id }}-input').focus()"
+      data-on:click="if ({{ k }}.open) { {{ settle }} } else {{ k }}.open = true; document.getElementById('{{ id }}-input').focus()"
       class="absolute top-1/2 right-1.5 grid size-7 -translate-y-1/2 cursor-pointer place-items-center rounded-md text-muted transition-colors hover:bg-raised hover:text-bright"
     >
       <svg class="size-4 transition-transform duration-200 motion-reduce:transition-none" data-class="{ 'rotate-180': {{ k }}.open }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
@@ -93,7 +95,7 @@
       <li
         id="{{ id }}-opt-{{ loop.index0 }}"
         role="option"
-        aria-selected="{{ value is defined and o.value == value ? 'true' : 'false' }}"
+        aria-selected="{{ value is defined and o.value is same as(value) ? 'true' : 'false' }}"
         data-value="{{ o.value }}"
         data-label="{{ o.label }}"
         data-attr:hidden="!({{ match }})"

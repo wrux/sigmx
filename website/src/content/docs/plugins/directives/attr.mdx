@@ -42,6 +42,8 @@ data-attr="{ title: $tip, hidden: !$show, 'data-count': $n }"
 
 ## Values
 
+For `aria-*` attributes, booleans write the strings `"true"` and `"false"`. Use `null` or `undefined` to remove the attribute.
+
 Numbers and strings are written as they are, which suits `aria-*` attributes, `href`, `src`, `title` and data attributes.
 
 <Live title="aria-expanded, title, data-*" html={`
@@ -52,7 +54,7 @@ Numbers and strings are written as they are, which suits `aria-*` attributes, `h
 
 ## Object form
 
-One attribute holds many keys. Attribute names that need quoting go in quotes.
+One attribute holds many keys. When a key disappears from the object, the directive removes the corresponding attribute. Attribute names that need quoting go in quotes.
 
 <Live title="several attributes at once" html={`
 <div data-signals="{ tip: 'a tooltip', show: true, lang: 'en' }">

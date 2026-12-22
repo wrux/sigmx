@@ -1,6 +1,6 @@
 ---
 title: "CLI"
-description: "npx sigmx scan: every flag, what the generated module looks like, and the Rust binary's equivalents."
+description: "npx sigmx scan: every flag and what the generated module looks like."
 sidebar: { order: 3 }
 ---
 
@@ -93,24 +93,6 @@ npx sigmx scan src --out /tmp/sigmx-plugins.js && diff -q /tmp/sigmx-plugins.js 
 ```
 
 The same selection is available in Node as `scanProject()` from `sigmx/vite`, which returns `{ plugins, reasons, unused, files }`, and as `selectPlugins(sources, { prefixes, always, custom })` from `sigmx/scan`, which takes source strings and touches no file system.
-
-## The Rust binary
-
-The `sigmx` crate ships the same scanner for projects without Node: `cargo install sigmx --features cli`. Its `scan` command matches the JavaScript one and adds `entry`, which writes a complete entry module (`createSigmx` call included) importing from the unpacked client. Details and the crate API are on the [Rust SDK](/docs/sdks/rust/) page.
-
-| npm `sigmx scan` | Rust `sigmx scan` / `sigmx entry` | notes |
-|---|---|---|
-| `paths...` | `paths...` | Rust defaults to `src`, `templates` and `index.html`, and skips `target` as well as `node_modules` |
-| `--out FILE` | `--out FILE` | Rust resolves it against `--root` and creates the directory |
-| `--always a,b` | `--always a,b` | same |
-| `--custom name=path` | `--custom name=path[:kind:name]` | Rust can declare the kind and directive name when the file is not in the usual shape |
-| `--prefix data-,hx-` | `--prefix data-,hx-` | same |
-| (fixed) | `--ext .rs,.html` | Rust scans `.rs`, `.tera`, `.jinja`, `.liquid` and the JavaScript list by default |
-| (cwd) | `--root DIR` | project root |
-| imports from `sigmx/plugins` | `--from ./vendor/sigmx` or `--from sigmx` | a directory from `sigmx client unpack`, or a package name |
-| | `entry` only: `--preset all\|essentials\|minimal`, `--plugin name=specifier`, `--event-prefix`, `--expose NAME\|none` | build the entry from a preset instead of a scan; register extra plugins regardless; runtime options |
-
-Both print the selection to stderr; Rust's line is `sigmx: 13 plugins (…); 37 unused; 4 files scanned`.
 
 ## sigmx add
 

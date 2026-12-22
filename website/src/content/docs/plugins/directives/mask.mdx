@@ -60,7 +60,9 @@ With `__dynamic` the mask is an expression and re-applies whenever a signal it r
 
 ## Notes
 
-The mask formats the value on every `input` event and dispatches a new `input` event when it changed, so `data-bind` on the same element sees the formatted text. `applyMask(mask, raw)` is exported from `sigmx/plugins` for use in JavaScript, for example to format server data the same way.
+During IME composition, the mask leaves the candidate text and selection alone. When composition ends, it applies the latest pattern.
+
+Outside composition, the mask formats the value on every `input` event. It dispatches a new `input` event when it changed, so `data-bind` on the same element sees the formatted text. `applyMask(mask, raw)` is exported from `sigmx/plugins` for use in JavaScript, for example to format server data the same way.
 
 ## Register
 

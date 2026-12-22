@@ -22,14 +22,14 @@ test('defaults inject the boot script on every page and add no vite plugins', ()
 });
 
 test('auto mode and precompile register vite plugins rooted at the project', () => {
-  const { injected, updates } = run({ plugins: 'auto', precompile: true, prefix: 'hx-' });
+  const { injected, updates } = run({ plugins: 'auto', precompile: true, prefix: 'app-' });
   assert.equal(updates.length, 1);
   const plugins = updates[0].vite.plugins;
   assert.equal(plugins.length, 2);
   for (const p of plugins) assert.match(p.name, /sigmx/);
   assert.match(injected[0].src, /virtual:sigmx-plugins/);
   assert.match(injected[0].src, /virtual:sigmx-expressions/);
-  assert.match(injected[0].src, /"hx-"/);
+  assert.match(injected[0].src, /"app-"/);
 });
 
 test('inject: false injects nothing; entrypoint injects an import instead', () => {
@@ -91,4 +91,80 @@ test('build:done writes one table per set of expressions and links each page to 
   assert.match(readFileSync(join(root, 'dist', '_astro', link[1]), 'utf8'), /"\$a"/);
   assert.doesNotMatch(readFileSync(join(root, 'dist', '_astro', link[1]), 'utf8'), /"\$b"/);
   assert.match(logs[0], /2 tables for 2 pages/);
+});
+
+test('the client entrypoint exposes the runtime and both plugin presets', async () => {
+  const { all, minimal, plugins, createSigmx } = await import('../dist/client.js');
+  assert.equal(typeof createSigmx, 'function');
+  assert.ok(minimal.includes(plugins.text));
+  assert.ok(all.includes(plugins.httpGet));
+});
+
+test('page tables support encoded project paths, custom plugins and repeated builds', async (t) => {
+  const { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { pathToFileURL } = await import('node:url');
+  const root = mkdtempSync(join(tmpdir(), 'sigmx 日本語 '));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const out = join(root, 'dist');
+  mkdirSync(out);
+  writeFileSync(join(root, 'custom.ts'), "export const label = attribute({ name:'label' })");
+  writeFileSync(join(root, 'template.txt'), '<span data-label="$名前"></span>');
+  const hooks = sigmx({
+    precompile: { include: ['template.txt'], extensions: ['.txt'], custom: { label: 'custom.ts' }, dir: false },
+  }).hooks;
+  hooks['astro:config:setup']({ config: { root: pathToFileURL(`${root}/`) }, updateConfig() {}, injectScript() {} });
+  hooks['astro:config:done']({ config: { base: '/docs/', build: { assets: '/static/' } } });
+  const build = () => hooks['astro:build:done']({ dir: pathToFileURL(`${out}/`), logger: { info() {} } });
+  build();
+  assert.deepEqual(readdirSync(out), []);
+  const page = join(out, 'fragment.html');
+  writeFileSync(page, '<b data-text="$b"></b>');
+  build();
+  const html = readFileSync(page, 'utf8');
+  assert.match(html, /^<link .*href="\/docs\/static\//);
+  const [file] = readdirSync(join(out, 'static'));
+  assert.match(readFileSync(join(out, 'static', file), 'utf8'), /名前/);
+  build();
+  assert.equal(readFileSync(page, 'utf8'), html);
+});
+
+test('whole-site tables, disabled injection and custom entries skip the per-page writer', () => {
+  for (const options of [
+    { precompile: { perPage: false } },
+    { precompile: true, inject: false },
+    { precompile: true, entrypoint: 'app.ts' },
+  ]) {
+    const hooks = sigmx(options).hooks;
+    hooks['astro:config:setup']({ config: { root: 'file:///tmp/site/' }, injectScript() {}, updateConfig() {} });
+    hooks['astro:build:done']({ dir: new URL('https://unused.invalid/'), logger: { info: assert.fail } });
+  }
+});
+
+test('precompilation inherits custom plugins and the discovery directory from auto mode', async (t) => {
+  const { mkdtempSync, writeFileSync, mkdirSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { pathToFileURL } = await import('node:url');
+  const root = mkdtempSync(join(tmpdir(), 'sigmx-auto-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, 'plugins'));
+  writeFileSync(join(root, 'a.ts'), "export const alpha = attribute({name:'alpha'})");
+  writeFileSync(join(root, 'plugins', 'b.ts'), "export const beta = attribute({name:'beta'})");
+  writeFileSync(join(root, 'index.html'), '<i data-alpha="$a" data-beta="$b"></i>');
+  let vite;
+  sigmx({ plugins: 'auto', precompile: true, auto: { custom: { alpha: 'a.ts' }, dir: 'plugins' } }).hooks[
+    'astro:config:setup'
+  ]({
+    config: { root: pathToFileURL(`${root}/`) },
+    injectScript() {},
+    updateConfig(c) {
+      vite = c.vite;
+    },
+  });
+  const plugin = vite.plugins.find((p) => p.name === 'sigmx-precompile');
+  const code = plugin.load(plugin.resolveId('virtual:sigmx-expressions'));
+  assert.match(code, /\$a/);
+  assert.match(code, /\$b/);
 });

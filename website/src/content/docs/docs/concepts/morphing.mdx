@@ -12,7 +12,9 @@ When HTML arrives with mode `outer` (the default) or `inner`, sigmx does not rep
 
 ## Identity by id
 
-An element whose `id` appears in both the old and the new tree is kept, wherever it ends up. It may be reordered or even moved out of a removed ancestor, and it keeps everything the browser attached to it: focus, selection, typed input values, scroll position, playing media, third-party widgets.
+When an element keeps its `id` and tag name, sigmx can reuse it even if its old parent disappears. This lets typed values, selection, scroll position and third-party widgets survive a reorder.
+
+If moving a node drops keyboard focus back to the page body, sigmx restores focus to the original control, including controls inside open shadow roots. If you patch an element inside a shadow root directly, sigmx checks focus in that root, even when it is closed. If your patch handler focuses another element, such as a validation summary, focus stays there.
 
 Elements without an id are matched positionally by tag name.
 
@@ -22,7 +24,9 @@ Each `<li>` has an id, so the notes you type survive every patch even though the
 
 ## Form state
 
-Typed values are only overwritten when the server's `value`, `checked` or `selected` **attribute** changed between the old and new markup. A re-render with the same default leaves the user's edits alone; a genuine change from the server wins.
+A re-render with the same default keeps the user's edits. If the server changes the `value`, `checked` or `selected` attribute, the new default wins.
+
+The browser can also adjust a live value when the server changes an input's type or limits. For example, lowering a slider's maximum to 50 can bring an edit of 80 down to 50. The bound signal follows the browser's value. Switching from text to number also updates the signal from a string to a number even if the digits stay the same.
 
 ## Opting out
 

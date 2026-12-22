@@ -19,7 +19,7 @@ $socket.send('ping')                             // strings are sent as they are
 $socket.close()
 ```
 
-The URL is resolved against the page and `http(s)` becomes `ws(s)`. The returned object has `send`, `close` and the raw `socket`; store it in a signal to use it from other elements. The socket closes when the element that opened it unmounts.
+The URL is resolved against the page and `http(s)` becomes `ws(s)`. The returned object has `send`, `close` and the raw `socket`; store it in a signal to use it from other elements. The socket closes when the element that opened it unmounts. Closing the socket inside a `sigmx-server-event` listener skips the pending handler and any remaining blocks in that message.
 
 ## Message format
 

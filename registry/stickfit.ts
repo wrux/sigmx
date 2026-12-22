@@ -15,15 +15,19 @@ export const stickfit = attribute({
   value: 'forbidden',
   mount(ctx) {
     const el = ctx.el as HTMLElement;
-    const gap = Number.parseFloat(ctx.mods.get('gap')?.[0] ?? '') || 24;
+    const value = Number.parseFloat(ctx.mods.get('gap')?.[0] ?? '');
+    const gap = Number.isFinite(value) ? value : 24;
     // An inline `top` the author wrote is theirs: put it back before each measure, never erase it.
     const own = el.style.top;
+    const priority = el.style.getPropertyPriority('top');
+    const restore = () => el.style.setProperty('top', own, priority);
     const fit = () => {
-      el.style.top = own;
+      restore();
       const style = getComputedStyle(el);
       if (style.position !== 'sticky') return;
       const top = Number.parseFloat(style.top) || 0;
-      if (el.offsetHeight + top + gap > innerHeight) el.style.top = `${innerHeight - el.offsetHeight - gap}px`;
+      const limit = innerHeight - el.offsetHeight - gap;
+      if (top > limit) el.style.setProperty('top', `${limit}px`, priority);
     };
     fit();
     const sizes = new ResizeObserver(fit);
@@ -31,7 +35,7 @@ export const stickfit = attribute({
     ctx.listen(window, 'resize', fit, { passive: true });
     return () => {
       sizes.disconnect();
-      el.style.top = own;
+      restore();
     };
   },
 });

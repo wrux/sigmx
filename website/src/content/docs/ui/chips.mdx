@@ -49,6 +49,7 @@ Each change is announced through a polite live region ("Added hypermedia", "Remo
 
 - **Adding.** The field has no `data-bind`; its `input` handler reads `el.value` directly. When the value holds a comma it splits there, adds every new piece and keeps the text after the last comma in the field. That one path covers typing a comma, pasting a list and mobile keyboards, whose `keydown` events do not say which key was pressed. <kbd>Enter</kbd> appends a comma and sends the same `input` event.
 - **Removing.** The remove buttons are markup inside `data-html`, so they carry no listeners of their own. A single `data-on:click` on the box finds the button with `evt.target.closest('[data-remove]')` and filters that index out. A click anywhere else in the box focuses the field, the way a text input would.
+- **Resetting.** A form reset restores the tags from `data-initial` and clears the live announcement. If you call `form.reset()` in a script, wait until the next task before reading `FormData` so the hidden inputs have been rebuilt.
 - **Escaping.** Chips are typed by the user and rendered as markup, so the render expression escapes `&`, `<`, `>` and `"` before using a value.
 
 ## With the server

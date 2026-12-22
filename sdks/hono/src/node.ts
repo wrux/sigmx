@@ -38,16 +38,16 @@ export const serveClient = (o: ServeClientOptions = {}): Handler => {
       const body = await readFile(file, 'utf8');
       const etag = `"${createHash('sha1').update(body).digest('base64url').slice(0, 16)}"`;
       return { body, etag };
-    })();
+    })().catch((error) => {
+      cached = undefined;
+      throw error;
+    });
     return cached;
   };
   return async (c) => {
     const { body, etag } = await load();
-    if (c.req.header('if-none-match') === etag) return c.body(null, 304);
-    return c.body(body, 200, {
-      'content-type': 'text/javascript; charset=utf-8',
-      etag,
-      'cache-control': `public, max-age=${o.maxAge ?? 3600}`,
-    });
+    const headers = { etag, 'cache-control': `public, max-age=${o.maxAge ?? 3600}` };
+    if (c.req.header('if-none-match') === etag) return c.body(null, 304, headers);
+    return c.body(body, 200, { ...headers, 'content-type': 'text/javascript; charset=utf-8' });
   };
 };

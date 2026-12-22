@@ -49,8 +49,11 @@
 
 /* A few short class names keep the markup about the data-* attributes rather than the styling. */
 @layer components {
+  main {
+    @apply wrap-anywhere;
+  }
   .card {
-    @apply grid gap-4 rounded-[14px] border border-line bg-panel p-6 shadow-card;
+    @apply grid grid-cols-1 gap-4 rounded-[14px] border border-line bg-panel p-[min(1.5rem,5vw)] shadow-card;
   }
   .card-head {
     @apply flex flex-wrap items-center justify-between gap-x-3 gap-y-1;
@@ -62,16 +65,16 @@
     @apply rounded-md border border-line px-1.5 py-0.5 font-mono text-[0.7rem] text-muted;
   }
   .row {
-    @apply flex items-center gap-3;
+    @apply flex flex-wrap items-center gap-[min(0.75rem,3vw)];
   }
   .btn {
-    @apply inline-flex shrink-0 cursor-pointer items-center justify-center rounded-lg bg-accent px-4 py-2 font-bold text-on-accent transition hover:enabled:-translate-y-px hover:enabled:shadow-[0_6px_16px_-8px_var(--color-accent)] disabled:cursor-not-allowed disabled:opacity-45;
+    @apply inline-flex max-w-full shrink-0 cursor-pointer items-center justify-center rounded-lg bg-accent px-4 py-2 font-bold text-on-accent transition hover:enabled:-translate-y-px hover:enabled:shadow-[0_6px_16px_-8px_var(--color-accent)] disabled:cursor-not-allowed disabled:opacity-45;
   }
   .btn-round {
-    @apply inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line text-lg text-bright transition hover:border-line-strong hover:bg-raised;
+    @apply inline-flex size-[max(40px,1.5em)] shrink-0 cursor-pointer items-center justify-center rounded-full border border-line text-lg text-bright transition hover:border-line-strong hover:bg-raised;
   }
   .field {
-    @apply w-full rounded-[10px] border border-line bg-bg px-3 py-2.5 text-ink transition placeholder:text-faint focus:border-accent focus:shadow-[0_0_0_3px_var(--color-accent-low)] focus:outline-none;
+    @apply w-full min-w-0 flex-[1_1_10rem] rounded-[10px] border border-line bg-bg px-3 py-2.5 text-ink transition placeholder:text-muted focus:border-accent focus:shadow-[0_0_0_3px_var(--color-accent-low)] focus:outline-none;
   }
   .hint {
     @apply text-sm text-muted;

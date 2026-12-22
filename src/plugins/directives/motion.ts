@@ -1,6 +1,9 @@
 // Shared by the motion directives (animate, collapse, transition); not a plugin itself.
 import type { Ctx } from '../../kernel/contracts.js';
 import { toMs } from '../../kernel/index.js';
+import { render } from '../def.js';
+
+export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
  * Calls `run(value, ms)` whenever the mapped expression value changes. The first call gets 0 ms, so the
@@ -8,20 +11,20 @@ import { toMs } from '../../kernel/index.js';
  * `prefers-reduced-motion: reduce`.
  */
 export const onChange = <T>(
-  { mods, evaluate, effect }: Ctx,
+  ctx: Ctx,
   ms: number,
   map: (v: any) => T,
-  run: (v: T, ms: number) => void,
+  run: (v: T, ms: number, replay?: boolean) => void,
 ) => {
-  const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : toMs(mods.get('duration'), ms);
-  let d = 0;
+  const duration = toMs(ctx.mods.get('duration'), ms);
   let last: T | undefined;
-  effect(() => {
-    const v = map(evaluate());
-    if (v === last) return; // a dependency changed but the outcome did not: leave the element alone
+  render(ctx, (result, replay) => {
+    const v = map(result);
+    if (!replay && v === last) return;
+    // Reapply settled state after a server patch. Check the current OS preference on each change.
+    const animate = !replay && last !== undefined && !reducedMotion();
     last = v;
-    run(v, d);
-    d = duration;
+    run(v, animate ? duration : 0, replay);
   });
 };
 
@@ -39,17 +42,30 @@ export const flip = (
   end: (open: boolean) => void,
 ) => {
   const el = ctx.el;
+  let inert = el.hasAttribute('inert');
   let anim: Animation | undefined;
-  ctx.cleanup(() => anim?.cancel());
-  onChange(ctx, ms, Boolean, (open, duration) => {
-    const k = duration && (el.animate as unknown) && frames(open); // only measured when it will animate
+  const cancel = () => {
     anim?.cancel();
+    anim = undefined;
+  };
+  ctx.cleanup(() => {
+    cancel();
+    el.toggleAttribute('inert', inert);
+  });
+  onChange(ctx, ms, Boolean, (open, duration, replay) => {
+    if (replay) inert = el.hasAttribute('inert');
+    // Keyboard access tracks the requested state, even during a long animation.
+    el.toggleAttribute('inert', inert || !open);
+    const k = duration && (el.animate as unknown) && frames(open); // only measured when it will animate
+    cancel();
     if (!k) return end(open);
     anim = el.animate(k as Keyframe[], { duration, easing, fill: 'forwards' });
     // `finished` resolves with the animation itself; a cancelled one rejects, and was replaced or unmounted.
     anim.finished.then(
       (a) => {
-        a.cancel();
+        // A finish reaction can already be queued when the animation is replaced.
+        if (anim !== a) return;
+        cancel();
         end(open);
       },
       () => {},

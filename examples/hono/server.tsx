@@ -36,12 +36,11 @@ app.post('/api/subscribe', async (c) => {
 
 app.get('/api/progress', (c) =>
   c.var.sigmx.stream(async (s) => {
-    await s.patchSignals({ running: true, progress: 0 });
+    await s.patchSignals({ progress: 0 });
     for (let step = 1; step <= 10 && !s.closed; step++) {
       await s.sleep(150);
       await s.patchSignals({ progress: step * 10 });
     }
-    await s.patchSignals({ running: false });
   }),
 );
 

@@ -2,9 +2,11 @@ export type Mods = Map<string, string[]>;
 type Fn = (...args: any[]) => void;
 
 /** '300ms' → 300, '2s' → 2000, '150' → 150; `__x.1.5s` arrives split on the dot and is joined back first. */
-export const toMs = (args: string[] | undefined, fallback = 0): number => {
-  for (const a of args?.length ? [args.join('.'), ...args] : []) {
-    const m = /^(\d+(?:\.\d+)?)(ms|s)?$/.exec(a);
+export const toMs = (args: string[] = [], fallback = 0): number => {
+  const duration = /^(\d+(?:\.\d+)?)(ms|s)?$/;
+  for (const [i, a] of args.entries()) {
+    // A decimal can sit between flags, e.g. noleading.0.25s.trailing.
+    const m = duration.exec(`${a}.${args[i + 1]}`) ?? duration.exec(a);
     if (m) return +m[1] * (m[2] === 's' ? 1000 : 1);
   }
   return fallback;
@@ -21,9 +23,10 @@ const limit = (fn: Fn, ms: number, leading: boolean, trailing: boolean, restart:
   let timer: ReturnType<typeof setTimeout> | undefined;
   let last: any[] | undefined;
   const fire = () => {
+    const args = last;
     timer = undefined;
-    if (trailing && last) fn(...last);
     last = undefined;
+    if (trailing && args) fn(...args);
   };
   const limited: Limited = (...args) => {
     if (timer) {
@@ -34,9 +37,9 @@ const limit = (fn: Fn, ms: number, leading: boolean, trailing: boolean, restart:
       }
       return;
     }
+    timer = setTimeout(fire, ms);
     if (leading) fn(...args);
     else last = args;
-    timer = setTimeout(fire, ms);
   };
   limited.cancel = () => {
     clearTimeout(timer);

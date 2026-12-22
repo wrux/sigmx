@@ -36,17 +36,6 @@ const max = Math.ceil(Math.max(...rows.map((r) => r.size)) / 2048) * 2048;
 const pctOf = (n: number) => `${((n / max) * 100).toFixed(3)}%`;
 const ticks = Array.from({ length: Math.floor(max / step) + 1 }, (_, i) => i * step);
 
-const lib = (n: string) => compare.libraries.find((l: any) => l.name === n)?.brotli ?? 0;
-const pct = (a: number, b: number) => Math.round((1 - a / b) * 100);
-const vsHtmx = pct(everything, lib('htmx'));
-const vsDatastar = pct(everything, lib('Datastar'));
-const datastarLine =
-  vsDatastar >= 2
-    ? `${vsDatastar}% smaller than Datastar`
-    : vsDatastar <= -2
-      ? `${-vsDatastar}% larger than Datastar`
-      : 'within 2% of Datastar';
-
 // Bar fills, shared by the legend and the plot.
 const fill = {
   core: 'bg-accent',
@@ -55,15 +44,14 @@ const fill = {
 };
 const seg = 'h-[1.15rem] flex-none group-hover:brightness-112 max-[52rem]:h-[0.8rem]';
 const swatch = 'mr-2 inline-block size-3 rounded-[2px] align-[-0.08em]';
-const axis = 'absolute -top-[1.35rem] font-mono text-[0.68rem] leading-normal font-normal text-faint';
+const axis = 'absolute -top-[1.35rem] font-mono text-[0.68rem] leading-normal font-normal text-muted';
 ---
 <Section id="size" title="Every kilobyte, counted.">
   <Fragment slot="lede">
-    The default standalone build packs 40 plugins into just {kb(compact)} KB Brotli; auto mode can make your app
-    smaller by bundling only the plugins your markup uses. Every size here is Brotli-compressed the way a CDN serves
-    it. The solid part of each sigmx bar is the core;
-    everything after it is plugins, and you only ship the ones you register. All {sizes.perPlugin.length} of them
-    together, including the Alpine and htmx extensions, come to {vsHtmx}% less than htmx alone and {datastarLine}.
+    The default standalone build includes 40 plugins in {kb(compact)} KB Brotli.
+    All {sizes.perPlugin.length} plugins together take {kb(everything)} KB.
+    Auto mode bundles only the plugins your markup uses.
+    Each sigmx bar shows the core and the additional size of the plugins separately.
   </Fragment>
 
   <figure class:list={['[--label-w:15rem] max-[52rem]:[--label-w:0rem]', figure]}>
@@ -145,7 +133,8 @@ const axis = 'absolute -top-[1.35rem] font-mono text-[0.68rem] leading-normal fo
   </figure>
 
   <Note>
-    Measured {compare.measuredAt}: {compare.libraries.map((l: any) => `${l.name} ${l.version} (${l.note})`).join(', ')},
-    with <code>npm run size</code> and <code>npm run compare</code> at brotli quality 11. Per-plugin figures and every preset are in <a href="/docs/tooling/bundle-sizes/">bundle sizes</a>.
+    We measured sigmx on {sizes.measuredAt} and the other libraries on {compare.measuredAt} using Brotli quality 11.
+    The comparison includes {compare.libraries.map((l: any) => `${l.name} ${l.version} (${l.note})`).join(', ')}.
+    See <a href="/docs/tooling/bundle-sizes/">bundle sizes</a> for individual plugins and presets.
   </Note>
 </Section>

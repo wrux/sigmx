@@ -15,7 +15,7 @@
 #}
 {% set placeholder = placeholder|default('Choose…') %}
 {% set key = '_' ~ id|replace({'-': '_'}) %}
-{% set chosen = options|filter(o => value is defined and o.value == value)|first %}
+{% set chosen = options|filter(o => value is defined and o.value is same as(value))|first %}
 
 <div
   class="relative w-full max-w-64"
@@ -45,12 +45,13 @@
     id="{{ id }}-panel"
     role="radiogroup"
     aria-labelledby="{{ id }}-label"
+    data-on:reset__window="if (evt.target === el.closest('form')) setTimeout(() => { if (!evt.defaultPrevented && el.isConnected && evt.target === el.closest('form')) { ${{ key }}.label = el.querySelector(':checked')?.dataset.label ?? '' } })"
     data-on:change="${{ key }}.label = evt.target.dataset.label"
     class="absolute inset-x-0 top-[calc(100%+0.375rem)] z-10 hidden max-h-64 -translate-y-1 overflow-y-auto rounded-xl border border-line-strong bg-panel p-1 opacity-0 shadow-card transition-[opacity,translate,display] transition-discrete duration-150 data-open:block data-open:translate-y-0 data-open:opacity-100 starting:data-open:-translate-y-1 starting:data-open:opacity-0 motion-reduce:transition-none"
   >
     {% for o in options %}
       <label class="relative flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-soft transition-colors select-none hover:bg-raised hover:text-bright has-checked:text-bright has-focus-visible:bg-raised has-focus-visible:text-bright has-focus-visible:ring-1 has-focus-visible:ring-accent/60">
-        <input type="radio" name="{{ name }}" value="{{ o.value }}" data-label="{{ o.label }}" {% if value is defined and o.value == value %}checked{% endif %} class="peer sr-only">
+        <input type="radio" name="{{ name }}" value="{{ o.value }}" data-label="{{ o.label }}" {% if value is defined and o.value is same as(value) %}checked{% endif %} class="peer sr-only">
         <span class="flex-1 truncate">{{ o.label }}</span>
         <svg class="size-4 shrink-0 text-accent opacity-0 peer-checked:opacity-100" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
       </label>

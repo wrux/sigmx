@@ -1,7 +1,7 @@
 import type { Runtime } from '../kernel/index.js';
 
 export type ServerEvent = { event: string; data: string; id?: string; retry?: number };
-type StreamState = { id?: string; retry?: number };
+export type StreamState = { id?: string; retry?: number };
 
 /**
  * Parse one blank-line-delimited block of `field: value` lines (the SSE wire format) and pass it to
@@ -16,7 +16,7 @@ export const parseBlock = (block: string, state: StreamState, onEvent: (e: Serve
     const [, field, v] = /^([^:]*):? ?(.*)/s.exec(l) as RegExpExecArray;
     if (field === 'data') data.push(v);
     else if (field === 'event') event = v;
-    else if (field === 'id') state.id = v;
+    else if (field === 'id' && !v.includes('\0')) state.id = v;
     else if (field === 'retry' && /^\d+$/.test(v)) state.retry = +v;
   }
   if (data.length) onEvent({ event: event || 'message', data: data.join('\n'), id: state.id, retry: state.retry });
@@ -25,22 +25,27 @@ export const parseBlock = (block: string, state: StreamState, onEvent: (e: Serve
 export const readEvents = async (
   body: ReadableStream<BufferSource>,
   onEvent: (e: ServerEvent) => void,
+  state: StreamState = {},
+  signal?: AbortSignal,
 ): Promise<void> => {
-  const reader = body.pipeThrough(new TextDecoderStream()).getReader();
-  const state: StreamState = {};
-  const sep = /\r?\n\r?\n/g;
+  const reader = body.pipeThrough(new TextDecoderStream(), { signal }).getReader();
+  const dispatch = (block: string) => {
+    // A previous event in the same chunk may have cancelled this request.
+    signal?.throwIfAborted();
+    parseBlock(block, state, onEvent);
+  };
+  let trailingCR = false;
   let buffer = '';
   for (;;) {
     const { value, done } = await reader.read();
-    // Resume the separator search just before the new text: no rescanning of a large partial
-    // event. A negative lastIndex counts as 0.
-    sep.lastIndex = buffer.length - 3;
-    if (done) return parseBlock(buffer, state, onEvent);
-    buffer += value;
-    // biome-ignore lint/suspicious/noAssignInExpressions: the smallest form of an exec loop that resets lastIndex
-    for (let m: RegExpExecArray | null; (m = sep.exec(buffer)); sep.lastIndex = 0) {
-      parseBlock(buffer.slice(0, m.index), state, onEvent);
-      buffer = buffer.slice(m.index + m[0].length);
+    if (done) return dispatch(buffer);
+    // Normalise only the new chunk. CRLF can straddle reads.
+    const start = buffer.length - 1;
+    buffer += (trailingCR ? value.replace(/^\n/, '') : value).replace(/\r\n?/g, '\n');
+    trailingCR = value.endsWith('\r');
+    for (let i = buffer.indexOf('\n\n', start); i >= 0; i = buffer.indexOf('\n\n')) {
+      dispatch(buffer.slice(0, i));
+      buffer = buffer.slice(i + 2);
     }
   }
 };
@@ -56,8 +61,8 @@ export const parseFields = (data: string): Record<string, string> => {
 };
 
 /** Hand a server event to the page: announced as `server-event`, then run by its handler. */
-export const route = (runtime: Runtime, el: Element, e: ServerEvent) => {
+export const route = (runtime: Runtime, el: Element, e: ServerEvent, active: () => boolean) => {
   const data = parseFields(e.data);
   runtime.emit('server-event', { el, event: e.event, data });
-  runtime.handle(e.event, data);
+  if (active()) runtime.handle(e.event, data);
 };

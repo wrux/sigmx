@@ -1,6 +1,8 @@
 // Members prefixed with `_` are internal and get mangled by the build.
 
+/** @internal */
 interface Tracker {
+  _dead?: boolean;
   _deps: Map<Signal<any>, number>;
   _invalidate(): void;
 }
@@ -9,19 +11,24 @@ let active: Tracker | undefined;
 let owner: Effect | undefined;
 let depth = 0;
 let flushing = false;
+let pending = false;
 const queue = new Set<Effect>();
 const settled = new Set<() => void>();
 
 export class Signal<T> {
+  /** @internal */
   declare _v: T;
+  /** @internal */
   _ver = 0;
+  /** @internal */
   _subs = new Set<Tracker>();
   // Optional so a computed can call `super()`: its value is unset until the first read.
   constructor(v?: T) {
     this._v = v as T;
   }
   get value(): T {
-    if (active) {
+    // A nested run can restore a tracker that was disposed while suspended.
+    if (active && !active._dead) {
       active._deps.set(this, this._ver);
       this._subs.add(active);
     }
@@ -40,7 +47,7 @@ export class Signal<T> {
   bump(): void {
     this._ver++;
     for (const s of this._subs) s._invalidate();
-    flush(); // a no-op inside a batch or a running flush
+    flush();
   }
 }
 
@@ -77,16 +84,22 @@ const stale = (t: Tracker): boolean => {
   return false;
 };
 
-export class Computed<T> extends Signal<T> implements Tracker {
+export class Computed<T> extends Signal<T> {
+  /** @internal */
   declare _fn: () => T;
+  /** @internal */
   _deps = new Map<Signal<any>, number>();
+  /** @internal */
   _dirty = true;
-  /** The last run threw: `_v` holds what it threw, and every read rethrows it until a dependency changes. */
+  /** @internal */
+  declare _dead?: boolean;
+  /** @internal The last run threw. Every read rethrows `_v` until a dependency changes. */
   declare _bad?: boolean;
   constructor(fn: () => T) {
     super();
     this._fn = fn;
   }
+  /** @internal */
   _refresh(): void {
     if (!this._dirty) return;
     this._dirty = false;
@@ -112,9 +125,10 @@ export class Computed<T> extends Signal<T> implements Tracker {
     if (this._bad) throw v;
     return v;
   }
-  override set value(_: T) {
+  override set value(_: never) {
     throw new Error('1'); // a computed is read-only
   }
+  /** @internal */
   _invalidate(): void {
     if (!this._dirty) {
       this._dirty = true;
@@ -123,6 +137,7 @@ export class Computed<T> extends Signal<T> implements Tracker {
   }
   /** Unsubscribe from every dependency; the computed is no longer recalculated. Public: the store calls it. */
   dispose(): void {
+    this._dead = true;
     release(this);
     this._dirty = false;
   }
@@ -142,7 +157,7 @@ class Effect implements Tracker {
     this._dead || queue.add(this);
   }
   _exec(): void {
-    if (this._dead) return;
+    // Only a new effect or one taken directly from the queue runs. Disposal removes it.
     const prevOwner = owner;
     owner = this;
     depth++;
@@ -167,7 +182,6 @@ class Effect implements Tracker {
   _dispose(): void {
     this._dead = true;
     release(this);
-    if (active === this) active = undefined; // disposed from inside its own run: stop subscribing
     this._drop();
     queue.delete(this);
   }
@@ -176,16 +190,28 @@ class Effect implements Tracker {
 export const signal = <T>(value: T): Signal<T> => new Signal(value);
 export const computed = <T>(fn: () => T): Computed<T> => new Computed(fn);
 
+// Failed effects and batches can still have queued writes. Deliver them without
+// letting a secondary reader failure replace the original exception.
+const fail = (err: unknown): never => {
+  if (pending) {
+    try {
+      flush();
+    } catch {}
+  }
+  throw err;
+};
+
 /** Create, run and return the disposer of an effect, owned by `parent` when there is one. */
 const make = (fn: () => void, onError?: (e: unknown) => void, parent?: Effect): (() => void) => {
+  if (parent?._dead) return () => {};
   const e = new Effect(fn, onError);
   parent?._kids.add(e);
   try {
     e._exec();
-    flush();
+    if (pending) flush();
   } catch (err) {
     e._dispose(); // a first run that throws (or loops) without a handler leaves nothing subscribed
-    throw err;
+    return fail(err);
   }
   return () => e._dispose();
 };
@@ -204,12 +230,16 @@ export const rootEffect = (fn: () => void, onError?: (e: unknown) => void): (() 
 
 export const batch = <R>(fn: () => R): R => {
   depth++;
+  let result: R;
   try {
-    return fn();
-  } finally {
+    result = fn();
+  } catch (err) {
     depth--;
-    flush();
+    return fail(err);
   }
+  depth--;
+  if (pending) flush();
+  return result;
 };
 
 export const untracked = <R>(fn: () => R): R => tracking(undefined, fn);
@@ -219,8 +249,26 @@ export const onSettled = (fn: () => void): (() => void) => {
   return () => settled.delete(fn);
 };
 
+/** Deliver the whole notification before propagating the first failure, even a thrown undefined. */
+export const notify = <T>(listeners: Set<(value: T) => void>, value: T, thrown?: [unknown]): void => {
+  for (const fn of listeners) {
+    try {
+      fn(value);
+    } catch (err) {
+      thrown ??= [err];
+    }
+  }
+  if (thrown) throw thrown[0];
+};
+
 export const flush = (): void => {
-  if (flushing || depth) return;
+  if (flushing) return;
+  // A read-only observer batch must not retrigger DOM writes from onSettled.
+  if (depth) {
+    pending = true;
+    return;
+  }
+  pending = false;
   flushing = true;
   let thrown: [unknown] | undefined; // boxed: an effect may throw undefined
   try {
@@ -244,6 +292,5 @@ export const flush = (): void => {
   } finally {
     flushing = false;
   }
-  for (const fn of settled) fn();
-  if (thrown) throw thrown[0];
+  notify(settled, undefined, thrown);
 };

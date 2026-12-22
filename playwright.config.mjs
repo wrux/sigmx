@@ -5,7 +5,7 @@ export default defineConfig({
   testMatch: /.*\.spec\.mjs/,
   fullyParallel: false,
   retries: process.env.CI ? 1 : 0,
-  reporter: process.env.CI ? 'github' : 'list',
+  reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: { baseURL: 'http://127.0.0.1:8765', headless: true },
   webServer: {
     command: 'node scripts/dev.mjs',
@@ -13,5 +13,14 @@ export default defineConfig({
     reuseExistingServer: !process.env.CI,
     timeout: 30_000,
   },
-  projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
+  // SIGMX_CROSS_BROWSER=1 npm run test:browser
+  projects: [
+    { name: 'chromium', use: { browserName: 'chromium' } },
+    ...(process.env.SIGMX_CROSS_BROWSER === '1'
+      ? [
+          { name: 'firefox', use: { browserName: 'firefox' } },
+          { name: 'webkit', use: { browserName: 'webkit' } },
+        ]
+      : []),
+  ],
 });

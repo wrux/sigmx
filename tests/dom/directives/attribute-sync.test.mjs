@@ -25,3 +25,18 @@ test('attr keys are recased to kebab, and __case overrides it', async (t) => {
   assert.equal(el.getAttribute('aria-label'), 'x');
   assert.equal(el.getAttribute('data-foo-bar'), 'x');
 });
+
+test('switching attribute maps clears obsolete ARIA and disabled states', async (t) => {
+  const { $, render, errors } = app(t);
+  $.attrs = { disabled: true, 'aria-busy': true };
+  const button = await render('<button title="Save" data-attr="$attrs">Save</button>');
+  assert.equal(button.disabled, true);
+  $.attrs = { 'aria-pressed': false };
+  assert.equal(button.disabled, false);
+  assert.equal(button.hasAttribute('aria-busy'), false);
+  assert.equal(button.getAttribute('aria-pressed'), 'false');
+  $.attrs = null;
+  assert.equal(button.hasAttribute('aria-pressed'), false);
+  assert.equal(button.title, 'Save');
+  assert.deepEqual(errors, []);
+});

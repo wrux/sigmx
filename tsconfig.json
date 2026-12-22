@@ -10,6 +10,7 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
     "declaration": true,
+    "stripInternal": true,
     "emitDeclarationOnly": true,
     "rootDir": "src",
     "outDir": "dist",

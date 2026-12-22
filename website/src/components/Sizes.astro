@@ -19,4 +19,4 @@ const fmt = (n: number) => (plugins ? `${n} B` : kb(n));
     ))}
   </tbody>
 </table>
-<p class="muted">Measured {sizes.measuredAt} with esbuild (minify, mangle internals), brotli quality 11 and gzip level 9. Regenerate with <code>npm run size -- --json website/src/data/sizes.json</code>.</p>
+<p class="muted">Measured {sizes.measuredAt} with esbuild (minify, mangle internals), brotli quality 11 and gzip level 9. Regenerate with <code>npm --prefix website run sizes</code>.</p>

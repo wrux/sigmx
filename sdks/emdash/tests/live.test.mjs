@@ -21,13 +21,17 @@ const reader = (res) => {
   let text = '';
   return {
     async until(re, ms = 1000) {
-      const end = Date.now() + ms;
-      while (!re.test(text) && Date.now() < end) {
-        const next = await Promise.race([r.read(), wait(end - Date.now()).then(() => ({ timeout: true }))]);
-        if (next.done || next.timeout) break;
-        text += next.value;
+      const timer = setTimeout(() => r.cancel().catch(() => {}), ms);
+      try {
+        while (!re.test(text)) {
+          const next = await r.read();
+          if (next.done) break;
+          text += next.value;
+        }
+        return text;
+      } finally {
+        clearTimeout(timer);
       }
-      return text;
     },
     cancel: () => r.cancel(),
   };
@@ -255,33 +259,36 @@ test('liveContent sends keep-alive comments and survives a render that throws', 
   }
 });
 
-test('every open stream gets the change, and one stream never runs two renders at once', async () => {
-  const log = [];
-  const open = (name, ms) =>
-    reader(
-      liveContent({
-        request: new Request('http://site/live'),
-        debounce: 5,
-        render: async ({ changes }) => {
-          log.push(`${name} start ${changes.length}`);
-          await wait(ms);
-          log.push(`${name} end`);
-        },
-      }),
-    );
-  const a = open('a', 40);
-  const b = open('b', 0);
-  await a.until(/: open/);
-  await b.until(/: open/);
-  emitContentChange({ kind: 'save', collection: 'posts', id: '1' });
-  await wait(20); // a is still rendering the first change
-  emitContentChange({ kind: 'publish', collection: 'posts', id: '1' });
-  await wait(120);
-  const forA = log.filter((l) => l.startsWith('a'));
-  assert.deepEqual(forA, ['a start 1', 'a end', 'a start 1', 'a end'], 'the second render waits for the first');
-  assert.equal(log.filter((l) => l === 'b start 1').length, 2);
-  await a.cancel();
-  await b.cancel();
+test('every open stream gets the change, and one stream never runs two renders at once', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const gate = Promise.withResolvers();
+  const open = (slow) => {
+    const log = [];
+    const response = liveContent({
+      request: new Request('http://site/live'),
+      debounce: 5,
+      render: async ({ changes: [{ kind }] }) => {
+        log.push(`start ${kind}`);
+        if (slow && kind === 'save') await gate.promise;
+        log.push(`end ${kind}`);
+      },
+    });
+    t.after(() => response.body.cancel());
+    return log;
+  };
+  const slow = open(true);
+  const fast = open(false);
+  for (const kind of ['save', 'publish']) {
+    emitContentChange({ kind, collection: 'posts', id: '1' });
+    t.mock.timers.tick(5);
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+  const expected = ['start save', 'end save', 'start publish', 'end publish'];
+  assert.deepEqual(slow, ['start save']);
+  assert.deepEqual(fast, expected);
+  gate.resolve();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(slow, expected);
 });
 
 test('a function filter sees every change', async () => {
@@ -299,4 +306,169 @@ test('a function filter sees every change', async () => {
   await wait(30);
   assert.deepEqual(seen, ['keep']);
   await body.cancel();
+});
+
+test('already aborted requests never start a live render', async () => {
+  const controller = new AbortController();
+  controller.abort();
+  let calls = 0;
+  const response = liveContent({
+    request: new Request('http://site/', { signal: controller.signal }),
+    initial: true,
+    render: () => calls++,
+  });
+  const reader = response.body.getReader();
+  try {
+    assert.equal((await reader.read()).done, true);
+    assert.equal(calls, 0);
+  } finally {
+    await reader.cancel();
+  }
+});
+
+test('cancelling queued changes drops the timer and releases the request listener', async (t) => {
+  const request = new Request('http://site/');
+  const remove = t.mock.method(request.signal, 'removeEventListener');
+  let calls = 0;
+  const response = liveContent({ request, debounce: 10, render: () => calls++ });
+  emitContentChange({ kind: 'save', collection: 'posts' });
+  await response.body.cancel();
+  await wait(20);
+  assert.equal(calls, 0);
+  assert.ok(remove.mock.calls.some((c) => c.arguments[0] === 'abort'));
+});
+
+test('late writes and queued renders are ignored after disconnect', async () => {
+  const controller = new AbortController();
+  let release;
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  let calls = 0,
+    writer;
+  const response = liveContent({
+    request: new Request('http://site/', { signal: controller.signal }),
+    initial: true,
+    debounce: 0,
+    render: async ({ stream }) => {
+      calls++;
+      writer = stream;
+      await gate;
+      stream.patchSignals({ late: true });
+    },
+  });
+  emitContentChange({ kind: 'save', collection: 'posts' });
+  await wait(10);
+  controller.abort();
+  release();
+  await wait(5);
+  assert.equal(writer.closed, true);
+  assert.equal(calls, 1);
+  assert.equal(await response.text(), ': open\n\n');
+});
+
+test('a disconnect during enqueue closes the subscription exactly once', async (t) => {
+  const ac = new AbortController();
+  const request = new Request('http://site/', { signal: ac.signal });
+  const remove = t.mock.method(request.signal, 'removeEventListener');
+  const response = liveContent({ request, debounce: 0, render: ({ stream }) => stream.patchSignals({ x: 1 }) });
+  const r = response.body.getReader();
+  await r.read();
+  t.mock.method(ReadableStreamDefaultController.prototype, 'enqueue', () => {
+    ac.abort();
+    throw new TypeError('stream closed');
+  });
+  emitContentChange({ kind: 'save', collection: 'posts', id: '1', at: Date.now() });
+  assert.equal((await r.read()).done, true);
+  assert.equal(remove.mock.calls.filter((c) => c.arguments[0] === 'abort').length, 1);
+});
+
+test('edits spanning 100 debounce windows during a slow render produce one ordered follow-up', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const calls = [];
+  const gate = Promise.withResolvers();
+  const response = liveContent({
+    request: new Request('http://site/live'),
+    initial: true,
+    debounce: 5,
+    render: async ({ changes }) => {
+      calls.push(changes.map((c) => c.id));
+      if (calls.length === 1) await gate.promise;
+    },
+  });
+  t.after(() => response.body.cancel());
+  await new Promise((resolve) => setImmediate(resolve));
+  const ids = Array.from({ length: 100 }, (_, i) => String(i));
+  for (const id of ids) {
+    emitContentChange({ kind: 'save', collection: 'posts', id });
+    t.mock.timers.tick(5);
+  }
+  assert.deepEqual(calls, [[]]);
+  gate.resolve();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(calls.length, 2);
+  assert.deepEqual(calls[1], ids);
+});
+
+test('a slow reader does not accumulate keep-alive comments ahead of content', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval', 'setTimeout'] });
+  const response = liveContent({
+    request: new Request('http://site/live'),
+    heartbeat: 10,
+    debounce: 1,
+    render: ({ stream }) => stream.patchSignals({ ready: true }),
+  });
+  const r = response.body.getReader();
+  t.after(() => r.cancel());
+  t.mock.timers.tick(1000);
+  emitContentChange({ kind: 'save', collection: 'posts', id: '1' });
+  t.mock.timers.tick(1);
+  await new Promise((resolve) => setImmediate(resolve));
+  const read = async () => new TextDecoder().decode((await r.read()).value);
+  assert.equal(await read(), ': open\n\n');
+  assert.match(await read(), /signals {"ready":true}/);
+  t.mock.timers.tick(10);
+  assert.equal(await read(), ': keep-alive\n\n');
+});
+
+test('finishing a render early preserves the remaining debounce window', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const gate = Promise.withResolvers();
+  const batches = [];
+  const response = liveContent({
+    request: new Request('http://site/live'),
+    initial: true,
+    debounce: 10,
+    render: async ({ changes }) => {
+      batches.push(changes.map((c) => c.kind));
+      if (!changes.length) await gate.promise;
+    },
+  });
+  t.after(() => response.body.cancel());
+  await new Promise((resolve) => setImmediate(resolve));
+  emitContentChange({ kind: 'save', collection: 'posts', id: '1' });
+  t.mock.timers.tick(9);
+  gate.resolve();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(batches, [[]]);
+  emitContentChange({ kind: 'publish', collection: 'posts', id: '1' });
+  t.mock.timers.tick(1);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(batches, [[], ['save', 'publish']]);
+});
+
+test('a filter that disconnects its own stream cannot leave a debounce timer behind', async (t) => {
+  const ac = new AbortController();
+  const res = liveContent({
+    request: new Request('http://site/live', { signal: ac.signal }),
+    filter: () => {
+      ac.abort();
+      return true;
+    },
+    render: assert.fail,
+  });
+  const schedule = t.mock.method(globalThis, 'setTimeout');
+  emitContentChange({ kind: 'save', collection: 'posts', id: '1' });
+  assert.equal(schedule.mock.callCount(), 0);
+  assert.equal(await res.text(), ': open\n\n');
 });

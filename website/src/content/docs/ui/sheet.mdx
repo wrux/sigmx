@@ -77,11 +77,11 @@ A side panel built on the native `<dialog>`, pinned to the right edge at full he
 
 ## The active filter count
 
-The badge on the button counts the filters that are on. It is a browser-only signal named after the id (`_filters_count` here), set on every `change` from the form's own data, so an "Any" option with an empty value does not count. The server renders the starting number from the options it marks `checked`, and **Clear all** puts every group back to its empty choice.
+The badge on the button counts the filters that are on. It is a browser-only signal named after the id (`_filters_count` here), updated from the form data on every `change` and after a form reset, so an "Any" option with an empty value does not count. The server renders the starting number from the options it marks `checked`, and **Clear all** puts every group back to its empty choice.
 
 ## With the server
 
-The form uses `method="dialog"`, so submitting it closes the sheet without a page load, after `action` has run. Point `action` at the results with the form's fields as the query:
+With no action, `method="dialog"` closes the sheet on submit. When you supply an action, sigmx prevents the native submission. The dialog listens for the same submit event as it bubbles up and closes once the action starts, without waiting for the response. Point `action` at the results with the form's fields as the query:
 
 ```html
 data-on:submit="@get('/products', { contentType: 'form' })"

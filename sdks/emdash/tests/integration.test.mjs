@@ -112,3 +112,9 @@ test('precompile with the admin guard still writes per-page tables and links eac
   assert.match(plugin.load(plugin.resolveId('virtual:sigmx-emdash-boot')), /link\[data-sigmx-expressions\]/);
   assert.match(logs[0], /2 tables for 2 pages/);
 });
+
+test('the client can be imported without booting and the virtual module ignores unrelated IDs', async () => {
+  const client = await import('../dist/client.js');
+  assert.equal(typeof client.createSigmx, 'function');
+  assert.equal(bootPlugin(run().updates).load('unrelated'), undefined);
+});

@@ -30,7 +30,7 @@ $total = $items.reduce((sum, i) => sum + i.price, 0)
 
 ## Statements and return values
 
-Directives that need a value (`text`, `show`, `class`, `computed`, …) evaluate the expression and use the value of the **last statement**. Directives that run code (`on`, `init`, `effect`, …) run the body as statements.
+Directives that need a value (`text`, `show`, `class`, `computed`, …) evaluate the expression and use the value of the **last expression**. A trailing semicolon or comment leaves that value unchanged. Directives that run code (`on`, `init`, `effect`, …) run the body as statements.
 
 ```html
 <span data-text="$a = 1; $b = 2; $a + $b"></span>   <!-- 3 -->

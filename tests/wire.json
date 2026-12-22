@@ -1,0 +1,14 @@
+[
+  {
+    "event": "更新",
+    "id": "東京📝",
+    "lines": ["text مرحبًا\rไทย\r\n日本語\n中文", "flag"],
+    "wire": "id: 東京📝\nevent: 更新\ndata: text مرحبًا\ndata: text ไทย\ndata: text 日本語\ndata: text 中文\ndata: flag\n\n"
+  },
+  {
+    "event": "a\rb",
+    "id": "1\r\n2",
+    "lines": ["label é\n\n👩🏽‍💻\r", "blank "],
+    "wire": "id: 1 2\nevent: a b\ndata: label é\ndata: label \ndata: label 👩🏽‍💻\ndata: label \ndata: blank \n\n"
+  }
+]

@@ -1,5 +1,7 @@
 // Build-time expression compiler. Not for the browser: import it from a Vite/Astro plugin.
-// It emits the very same strict-mode bodies the runtime compiles, keyed by source text.
+// It emits the very same strict-mode bodies the runtime compiles, keyed by source and directive arguments.
+import { characterEntities } from 'character-entities';
+import { characterEntitiesLegacy } from 'character-entities-legacy';
 import { compileBody, functionCompiler } from './compile.js';
 import { expressionKey } from './precompiled.js';
 
@@ -9,7 +11,7 @@ export const generateTable = (items: Extracted[]): string => {
   const seen = new Set<string>();
   const lines: string[] = [];
   for (const { src, params } of items) {
-    const key = expressionKey(src);
+    const key = expressionKey(src, params);
     if (seen.has(key)) continue;
     seen.add(key);
     let body: string;
@@ -18,30 +20,27 @@ export const generateTable = (items: Extracted[]): string => {
     } catch {
       continue; // leave it to the runtime fallback (or fail there)
     }
-    lines.push(`  ${JSON.stringify(key)}: function($, __a, ${params.join(', ')}) { ${body} },`);
+    lines.push(`  [${JSON.stringify(key)}]: function($, __a, ${params.join(', ')}) { ${body} },`);
   }
-  return `export const table = {\n${lines.join('\n')}\n}\n`;
+  // This marker survives Astro's Object.assign without becoming an expression key.
+  return `export const table = {\n  [Symbol.for("sigmx.args")]: true,\n${lines.join('\n')}\n}\n`;
 };
 
-const entities: Record<string, string> = {
-  '&quot;': '"',
-  '&#39;': "'",
-  '&apos;': "'",
-  '&lt;': '<',
-  '&gt;': '>',
-  '&amp;': '&',
-};
+const legacy = new Set(characterEntitiesLegacy);
+// HTML numeric references in the C1 range use the legacy Windows-1252 mapping.
+const c1 = '€\u0081‚ƒ„…†‡ˆ‰Š‹Œ\u008dŽ\u008f\u0090‘’“”•–—˜™š›œ\u009džŸ';
 const decode = (s: string) =>
-  s.replace(/&(?:quot|apos|lt|gt|amp|#\d+|#x[\da-f]+);/gi, (m) =>
-    m[1] === '#'
-      ? String.fromCodePoint(
-          Number.parseInt(
-            m[2] === 'x' || m[2] === 'X' ? m.slice(3, -1) : m.slice(2, -1),
-            m[2] === 'x' || m[2] === 'X' ? 16 : 10,
-          ),
-        )
-      : (entities[m.toLowerCase()] ?? m),
-  );
+  s
+    .replace(/\r\n?/g, '\n')
+    .replace(/\0/g, '\ufffd')
+    // In attributes only legacy names can omit ';', and never before '=' or an ASCII alphanumeric.
+    .replace(/&(?:#\d+;?|#[xX][\da-fA-F]+;?|([a-zA-Z][a-zA-Z0-9]*)(;|(?![=a-zA-Z0-9])))/g, (m, name, semi) => {
+      if (name)
+        return (semi || legacy.has(name)) && Object.hasOwn(characterEntities, name) ? characterEntities[name] : m;
+      const n = m[2].toLowerCase() === 'x' ? Number.parseInt(m.slice(3), 16) : Number.parseInt(m.slice(2), 10);
+      if (!n || n > 0x10ffff || (n >= 0xd800 && n <= 0xdfff)) return '\ufffd';
+      return c1[n - 128] ?? String.fromCodePoint(n);
+    });
 
 export type PluginMeta = { name: string; args?: string[]; literal?: boolean };
 
@@ -57,10 +56,10 @@ export const extractExpressions = (
 ): Extracted[] => {
   const byName = new Map(plugins.map((p) => [p.name, p]));
   const out: Extracted[] = [];
-  const re = /([a-z][\w-]*(?::[^\s="'<>]+)?(?:__[^\s="'<>]+)*)=(?:"([^"]*)"|'([^']*)')/g;
+  const re = /([a-z][\w-]*(?::[^\s="'<>]+)?(?:__[^\s="'<>]+)*)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
   for (const m of source.matchAll(re)) {
-    const attr = m[1];
-    const value = decode(m[2] ?? m[3] ?? '');
+    const attr = m[1].toLowerCase();
+    const value = decode(m[2] ?? m[3]);
     const prefix = prefixes.find((p) => attr.startsWith(p));
     if (!prefix || !value.trim()) continue;
     const [head, ...mods] = attr.slice(prefix.length).split('__');

@@ -82,23 +82,24 @@ JSX attribute names may contain colons but not dots, so a modifier with an argum
 ```ts
 app.get('/api/progress', (c) =>
   c.var.sigmx.stream(async (s) => {
-    await s.patchSignals({ running: true, progress: 0 })
+    await s.patchSignals({ progress: 0 })
     for (let step = 1; step <= 10 && !s.closed; step++) {
       await s.sleep(150)
       await s.patchSignals({ progress: step * 10 })
     }
-    await s.patchSignals({ running: false })
   }),
 )
 ```
 
-The stream is built on Hono's `streamSSE`: every write is awaited, `closed` turns true when the client disconnects, `sleep` resolves early on disconnect, and the response ends when the callback returns. It has `patchElements`, `patchSignals`, `removeElements`, `removeSignals`, `executeScript` and `onAbort`.
+The [Hono example](https://github.com/wrux/sigmx/blob/main/examples/hono/components.tsx) tracks the request with [`data-indicator`](/plugins/directives/indicator/). This lets the Start button reject repeat clicks before the first event arrives and accept retries even if the stream ends early. The button uses `aria-disabled` to keep keyboard focus, so its click handler checks the indicator before calling `@get`.
+
+The stream uses Hono's `streamSSE`. Await each write so a slow reader can keep up. If the request aborts or the client cancels the response, `closed` becomes true and `onAbort` callbacks run. Returning from the producer or calling `close()` ends the response normally. In either case, pending `sleep()` calls resolve early, so check `closed` before starting more work.
 
 ## Serving the client
 
 `serveClient()` reads the compact 40-plugin `sigmx.standalone.js` from the installed `sigmx` package and serves it with an ETag and a one-hour `cache-control`. To serve all 50 plugins, set `file: 'sigmx.standalone.all.js'`. It lives in `@sigmx/hono/node` because it needs a filesystem; on Workers, bundle the client into your app instead. Options: `file` to serve another file from sigmx's `dist`, `maxAge` to change the cache lifetime.
 
-Pass `path` to serve a bundle you built instead, with the same ETag and caching: `serveClient({ path: 'public/sigmx.js' })`. The Hono example does this with `sigmxAuto()` from `sigmx/vite`, so only the plugins its components use ship (14 plugins, 9.3 KB brotli instead of 11.8 KB for everything).
+Pass `path` to serve a bundle you built instead, with the same ETag and caching: `serveClient({ path: 'public/sigmx.js' })`. The Hono example does this with `sigmxAuto()` from `sigmx/vite`, so only the plugins its components use ship (14 plugins, 10.8 KB brotli instead of 12.9 KB for everything).
 
 ## Example
 

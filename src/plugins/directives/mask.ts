@@ -14,7 +14,7 @@ export const applyMask = (mask: string, raw: string): string => {
     if (slot) out += raw[i++];
     else {
       out += m; // a literal is written, and the user's own copy of it skipped
-      if (raw[i] === m) i++;
+      if (raw.startsWith(m, i)) i += m.length;
     }
   }
   return out;
@@ -26,16 +26,27 @@ export const applyMask = (mask: string, raw: string): string => {
  */
 export const mask = dir('mask', 38, ({ el: input, evaluate, listen, effect }: Ctx & { el: HTMLInputElement }) => {
   let pattern = '';
+  let composing = false;
   const format = () => {
+    if (composing) return;
     const v = input.value;
     const next = applyMask(pattern, v);
     if (next !== v) {
       const pos = input.selectionStart;
       input.value = next;
+      if (input.value === v) return; // Browsers may strip a literal, e.g. a newline.
       if (pos !== null && pos < v.length) input.setSelectionRange(pos, pos);
       input.dispatchEvent(new Event('input', { bubbles: true })); // let `bind` see the formatted value
     }
   };
+  // Rewriting a live IME candidate cancels composition, even on a pattern change.
+  listen(input, 'compositionstart', () => {
+    composing = true;
+  });
+  listen(input, 'compositionend', () => {
+    composing = false;
+    format();
+  });
   listen(input, 'input', format);
   // Literal by default; with `__dynamic` the value is an expression and the mask follows its signals.
   effect(() => {

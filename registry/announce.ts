@@ -13,7 +13,19 @@ import { action, handler } from 'sigmx';
 export type Politeness = 'polite' | 'assertive';
 
 const region = (politeness: Politeness): HTMLElement => {
-  const found = document.querySelector<HTMLElement>(`[data-announce="${politeness}"]`);
+  // A native modal makes the rest of the document inert, including layout live regions.
+  // Each open shadow root exposes the next focus target. Keep the deepest
+  // enclosing modal, even if focus continues into a component inside it.
+  let modal: Element | null = null;
+  for (let el = document.activeElement; el; el = el.shadowRoot?.activeElement ?? null)
+    modal = el.closest('dialog:modal') ?? modal;
+  const root = modal ?? document.querySelector('dialog:modal') ?? document.body;
+  const found = [...root.querySelectorAll<HTMLElement>(`[data-announce="${politeness}"]`)].find(
+    // A modal escapes inherited inertness, but its own inactive descendants stay excluded.
+    (el) =>
+      !root.contains(el.closest('dialog:not([open]), [hidden], [inert], [aria-hidden="true" i]')) &&
+      el.checkVisibility?.({ visibilityProperty: true }) !== false,
+  );
   if (found) return found;
   const el = document.createElement('div');
   el.setAttribute('data-announce', politeness);
@@ -21,24 +33,37 @@ const region = (politeness: Politeness): HTMLElement => {
   el.setAttribute('aria-live', politeness);
   el.setAttribute('aria-atomic', 'true');
   el.style.cssText =
-    'position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0';
-  document.body.append(el);
+    'display:block;position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0';
+  root.append(el);
   return el;
 };
 
-const timers = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
+const timers = new Map<Politeness, ReturnType<typeof setTimeout>>();
 
-/** Announce `message`. Returns the live region it was written to. */
+/** Queue an announcement and return the initial live region. */
 export const say = (message: string, politeness: Politeness = 'polite'): HTMLElement => {
-  const el = region(politeness === 'assertive' ? 'assertive' : 'polite');
-  clearTimeout(timers.get(el));
+  const mode = politeness === 'assertive' ? 'assertive' : 'polite';
+  const el = region(mode);
+  clearTimeout(timers.get(mode));
   el.textContent = '';
-  // Some screen readers ignore a change made in the same frame as the clear; 50 ms is enough.
+  const deliver = (first: boolean) => {
+    const current = region(mode);
+    // Allow one more clear frame after a dialog transition or morph. Continuous
+    // replacements must not keep a timer alive indefinitely.
+    if (first && current !== el) {
+      current.textContent = '';
+      timers.set(
+        mode,
+        setTimeout(() => deliver(false), 50),
+      );
+    } else {
+      timers.delete(mode);
+      current.textContent = message;
+    }
+  };
   timers.set(
-    el,
-    setTimeout(() => {
-      el.textContent = message;
-    }, 50),
+    mode,
+    setTimeout(() => deliver(true), 50),
   );
   return el;
 };

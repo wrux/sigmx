@@ -7,7 +7,7 @@ sidebar: {"order": 1}
 import Live from '../../../../components/Live.astro'
 import Cost from '../../../../components/Cost.astro'
 
-Send a request carrying your signals and apply the response. Each function returns a promise that resolves when the response has been fully applied, so `.then(…)` runs after the page changed. It resolves with `{ url, status, redirected }` describing the final response (or `undefined` when an invalid form stopped the request); the `finished` fetch event carries the same fields.
+Send a request carrying your signals and apply the response. Each function returns a promise that resolves when the response has been fully applied, so `.then(…)` runs after the page changed. It resolves with `{ url, status, redirected }` describing the final response (or `undefined` when validation stops the request or it is cancelled); the `finished` fetch event carries the same fields.
 
 ## Syntax
 
@@ -33,6 +33,8 @@ Send a request carrying your signals and apply the response. Each function retur
 | `abort` | `'replace'` | `'replace'` cancels an earlier request with the same method and URL; `'none'` lets them overlap |
 | `reconnect` | `false` | reconnect after a stream ends normally, sending `Last-Event-ID` |
 | `retry` | `{ attempts: 5, interval: 1000, factor: 2, max: 30000, onStatusError: false }` | backoff for network errors; `onStatusError: true` also retries 4xx and 5xx |
+
+An interrupted event stream counts as a network error, even if the server already sent a successful status. With `reconnect: true`, a clean end resets the retry counter and delay before reconnecting. The next request resumes from the most recent event ID.
 
 ## Responses
 
@@ -81,6 +83,8 @@ A long-running job streams progress: signals and elements update as each event l
 
 `contentType: 'form'` sends the form's fields instead of signals, respects the browser's validity checks (invalid forms call `reportValidity()` and do not send) and honours `enctype`.
 
+URL-encoded forms send file names and normalize line breaks to CRLF. To upload file contents with `@post`, set `enctype="multipart/form-data"` on the form. If you specify a `selector`, only a submit button belonging to the selected form can change its validation or encoding.
+
 <Live title="@post with contentType: 'form'" html={`
 <form data-on:submit="@post('/api/form', { contentType: 'form' })">
   <div class="row"><input name="email" type="email" required placeholder="you@example.com"> <input name="message" required minlength="5" placeholder="a message (5+ chars)"> <button>Send</button></div>
@@ -114,7 +118,7 @@ The usual way to keep a signal off the wire is to name it with a leading `_` (`_
 
 ## Replacing and overlapping requests
 
-A second request to the same URL cancels the first by default. `abort: 'none'` lets both run.
+Within one sigmx instance, a second request with the same method and URL cancels the first by default. Separate instances can fetch the same endpoint independently. `abort: 'none'` lets both run.
 
 <Live title="abort: 'replace' vs 'none'" html={`
 <div data-signals="{ log: [] }" data-on:sigmx-fetch="$log = [...$log.slice(-5), evt.detail.type + (evt.detail.status ? ' ' + evt.detail.status : '')]">

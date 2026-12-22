@@ -3,9 +3,12 @@ import { dir } from '../def.js';
 
 export const onRaf = dir('on-raf', 22, ({ mods, evaluate, cleanup }) => {
   const run = withTiming(() => evaluate(), mods, cleanup);
-  let id = requestAnimationFrame(function tick() {
+  let id: number | undefined = requestAnimationFrame(function tick() {
     run();
-    id = requestAnimationFrame(tick);
+    if (id !== undefined) id = requestAnimationFrame(tick);
   });
-  return () => cancelAnimationFrame(id);
+  return () => {
+    cancelAnimationFrame(id as number);
+    id = undefined;
+  };
 });

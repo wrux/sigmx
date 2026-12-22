@@ -62,7 +62,20 @@ test('cleanup() returns an unregister function; debounced handlers are cancelled
   assert.equal($.hits, 0, 'a pending trailing call died with the element');
 });
 
-test('__debounce.1.5s and __threshold.0.5 parse as decimals', async (t) => {
+test('a decimal debounce window survives additional modifier arguments', async (t) => {
+  const { $, render } = app(t);
+  $.hits = 0;
+  const button = await render('<button data-on:click__debounce.1.5s.leading="$hits++"></button>');
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  button.click();
+  button.click();
+  t.mock.timers.tick(1499);
+  assert.equal($.hits, 1);
+  t.mock.timers.tick(1);
+  assert.equal($.hits, 2);
+});
+
+test('__threshold.0.5 parses as a decimal', async (t) => {
   const observers = [];
   const original = globalThis.IntersectionObserver;
   t.after(() => (globalThis.IntersectionObserver = original));
@@ -284,8 +297,10 @@ test('@ws accepts CRLF blocks and ignores binary frames', async (t) => {
   const sockets = [];
   const original = globalThis.WebSocket;
   t.after(() => (globalThis.WebSocket = original));
-  globalThis.WebSocket = class {
+  globalThis.WebSocket = class extends EventTarget {
+    readyState = 1;
     constructor() {
+      super();
       sockets.push(this);
     }
     close() {}

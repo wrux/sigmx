@@ -78,3 +78,97 @@ test('patch-elements updates a full document response', async (t) => {
   assert.equal(document.head.querySelector('title')?.textContent, 'New title');
   assert.equal(document.body.querySelector('#page')?.textContent, 'new');
 });
+
+for (const [mode, expected] of [
+  ['append', 'old12'],
+  ['prepend', '21old'],
+  ['before', '12old'],
+  ['after', 'old21'],
+  ['inner', '2'],
+  ['outer', '2'],
+  ['replace', '2'],
+]) {
+  test(`repeated ${mode} patches reach every selector match in order`, async (t) => {
+    const { sigmx, render, errors } = app(t);
+    const root = await render(
+      '<main><section><p class="slot">old</p></section><section><p class="slot">old</p></section></main>',
+    );
+    for (const n of [1, 2]) {
+      const elements = mode === 'outer' || mode === 'replace' ? `<p class="slot">${n}</p>` : `<b>${n}</b>`;
+      handle(sigmx, 'patch-elements', { mode, selector: '.slot', elements });
+    }
+    assert.deepEqual(
+      [...root.children].map((section) => section.textContent),
+      [expected, expected],
+    );
+    assert.deepEqual(errors, []);
+  });
+}
+
+for (const mode of ['outer', 'replace']) {
+  test(`selectorless ${mode} handles three adjacent targets and skips a missing id`, async (t) => {
+    const { sigmx, render } = app(t);
+    const root = await render('<main><p id="a">a</p><p id="b">b</p><p id="c">c</p></main>');
+    const old = [...root.children];
+    handle(sigmx, 'patch-elements', {
+      mode,
+      elements: '<p id="a">1</p><p id="b">2</p><p id="c">3</p><p id="missing">4</p>',
+    });
+    assert.equal(root.textContent, '123');
+    assert.deepEqual(
+      [...root.children].map((node, i) => node === old[i]),
+      Array(3).fill(mode === 'outer'),
+    );
+  });
+}
+
+for (const elements of [
+  '<!-- </body> --><b>new</b>',
+  '<textarea>literal </html></textarea>',
+  '<p title="</head>">new</p>',
+]) {
+  test(`closing tag text in a fragment cannot replace the page: ${elements}`, async (t) => {
+    const original = [...document.body.childNodes];
+    t.after(() => document.body.replaceChildren(...original));
+    const { sigmx, render } = app(t);
+    const root = await render('<main><aside>untouched</aside><div id="slot">old</div></main>');
+    const slot = root.lastElementChild;
+    const expected = document.createElement('div');
+    expected.innerHTML = elements;
+    handle(sigmx, 'patch-elements', { mode: 'inner', selector: '#slot', elements });
+    assert.ok(root.isConnected, 'fragment replaced the page');
+    assert.equal(root.firstElementChild.textContent, 'untouched');
+    assert.equal(slot.innerHTML, expected.innerHTML);
+  });
+}
+
+test('replaying an identical server patch mounts a click directive only once', async (t) => {
+  const { sigmx, $, render, errors } = app(t);
+  $.count = 0;
+  const root = await render('<div id="host"></div>');
+  for (let i = 0; i < 5; i++) {
+    handle(sigmx, 'patch-elements', {
+      selector: '#host',
+      mode: 'inner',
+      elements: '<button id="btn" data-on:click="$count++">go</button>',
+    });
+    await tick();
+  }
+  root.firstElementChild.click();
+  assert.equal($.count, 1);
+  assert.deepEqual(errors, []);
+});
+
+test('selection notifications track the field shape and value across whole and partial patches', async (t) => {
+  const { sigmx, $, render } = app(t);
+  const el = await render('<select id="lang" data-bind:lang><option selected>A</option></select>');
+  const seen = [];
+  el.addEventListener('sigmx-prop-change', () => seen.push(Array.isArray($.lang) ? [...$.lang] : $.lang));
+  const patch = (mode, elements, selector = '#lang') => handle(sigmx, 'patch-elements', { selector, mode, elements });
+  patch('outer', '<select id="lang" multiple data-bind:lang><option selected>A</option></select>');
+  patch('inner', '<option id="a" selected>B</option>');
+  patch('append', '<option selected>C</option>');
+  patch('append', '<option>D</option>');
+  patch('remove', '', '#a');
+  assert.deepEqual(seen, [['A'], ['B'], ['B', 'C'], ['C']]);
+});

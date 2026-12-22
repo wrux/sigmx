@@ -2,6 +2,137 @@
 
 ## Unreleased
 
+- `data-boost` now respects the document’s base URL and default target. As with native forms, GET submissions replace the action’s query string and POST submissions keep it. Put parameters that should survive a GET submission in hidden inputs.
+
+- When a morph removes `open` from a dialog, it now closes the dialog through the browser’s native API. A hidden modal can no longer block interaction with the page after that patch.
+
+- Back and Forward now restore the right page when a morph replaces a `data-boost` container. Sibling and nested containers issue one history request per Sigmx instance.
+
+- Named form controls no longer mask DOM methods during directive discovery, listener registration, cleanup, form submission or DOM patches. Signal objects now render as `[object Object]` during string conversion.
+
+- The dialog plugin restores focus after a pointer opening when the browser leaves focus on the page body.
+
+- URL-encoded forms now send file names and normalize line breaks like native UTF-8 forms. When a request selects another form, the original submit button no longer overrides validation or causes a `NotFoundError`.
+
+- Patching inside a shadow root now restores keyboard focus when the browser moves an editor using `insertBefore`. Form controls named `getRootNode` or `contains` no longer interfere with this check.
+
+- Clicks inside a menu in an open shadow root no longer trigger its `__outside` listener or consume `__once`.
+
+- If a file read fails or is aborted, `data-bind` now clears the current selection's signal to `[]` and calls `onError` once. A zero-byte file still succeeds. Late failures from old selections are ignored.
+
+- The announce plugin now delivers live updates to the focused modal inside open shadow roots, including when a nested dialog opens while a message is pending.
+
+- A reset button or `form.reset()` now resynchronizes bound signals with the form, including checkbox groups, external controls and cleared files. Cancelled resets leave signals alone.
+
+- A server patch that clamps a slider or switches a field between text and number now updates its bound signal even when the default value stays the same.
+
+- Masks consume emoji literals correctly and avoid recursive input events when the browser strips a separator or whitespace.
+
+- `data-mask` waits for IME composition to finish before formatting input, even if a dynamic pattern changes mid-composition.
+
+- Disclosure menus respect focus changes and teardown during opening. A server patch that closes or removes a panel before the scheduled focus move also clears the trigger’s expanded state.
+
+- Division after `$count++`, `$count--` or a property such as `item.in` now resolves signal and action operands. Regular expression literals used as divisors keep their original text.
+
+- Trailing semicolons preserve expression values. The compiler skips semicolons inside literals and nested code, avoiding repeated compilation attempts and spurious syntax errors under nonce CSP.
+
+- Expression comments now preserve token boundaries and JavaScript line breaks. An unterminated block comment rejects the expression before any of it runs.
+
+- Dynamically inserted directives now trigger the configured fallback or report error 6 when a newly generated expression table lacks a required argument binding.
+
+- Precompiled expressions keep directive arguments distinct when several directives use the same source text. Rebuild expression tables to pick up the fix. The new runtime still reads older tables.
+
+- Precompiled expressions now match browser decoding of HTML named character references, including case-sensitive names, multi-code-point values and legacy forms without a semicolon.
+
+- The CLI and Vite now honor `always` for explicitly mapped custom plugins whose metadata cannot be read, including re-exports and factory-created plugins.
+
+- Auto mode selects custom plugins independently when their JavaScript export names match built-ins. Both can now ship together without duplicate imports.
+
+- Auto mode discovers custom exports containing `$`, skips unused exports with names like `toString` and generates valid modules for plugins exported as `plugins` or `report`.
+
+- Announcements skip CSS-hidden live regions. Inside a native modal on an inert page, announcements reuse the dialog’s live regions and disclosure keyboard navigation skips only inactive items.
+
+- Astro, Hono and EmDash SDK builds clear obsolete JavaScript and declaration files before packaging.
+
+- The dialog registry plugin releases its modal on teardown, restores the loading state for reinsertion and returns lost focus to the opener.
+
+- Signal writes and removal patches ignore empty path segments. An empty key could previously clear the whole store.
+
+- Failed event-stream reads now count toward the retry limit even when the response headers succeeded. Cancelling during an event also stops later blocks in the same chunk from advancing the resume ID.
+
+- EmDash live streams combine edits that arrive during a slow render into one ordered follow-up batch and skip keep-alive comments while output is queued.
+
+- Cancelling an SSE response before its producer starts now skips that work. Hono streams stop on request abort as well as response cancellation, and release outstanding sleeps and listeners when the stream ends.
+
+- Hono's `serveClient` retries after a failed bundle read and includes the ETag and cache policy on 304 responses.
+
+- TypeScript now rejects writes to computed values. Published declarations hide internal signal and morph fields renamed by the build.
+
+- Select bindings follow server changes to `multiple` and direct patches to options and groups. Moving a selected option or group between fields updates both bindings. Multi-select updates convert each selected value once and write only the options that change.
+
+- Pending file reads no longer overwrite newer selections or publish after a reset, rebind or unmount.
+
+- Escape closes an open disclosure inside a modal without dismissing the dialog. Disclosures leave keyboard input alone during text composition and when a child control has handled the key.
+
+- DOM patches respect focus moved to another control by a handler and restore keyboard focus inside open shadow roots after a fallback move.
+
+- Scoped and dotted patches respect computed parents and preserve existing leaves under `ifMissing`, including for server updates.
+
+- Array writes skip unchanged entries, preventing feedback loops when effects sort an ordered list. A failed truncation still reports removed rows. Frozen function entries retain their identity.
+
+- Reordering nested arrays no longer rescans the entire list for each move. Restoring a directly assigned array signal discards stale row membership after detached edits.
+
+- Edits to shared array rows now update every list that still contains them in the same store. Computed array views refresh without adding computed paths to patches.
+
+- Scrollspy restores the current link after server patches and follows links and sections that appear, disappear or change targets.
+
+- Scrollspy centers links in both text directions, respects reduced motion, reads page padding once per update and ignores late callbacks after teardown. Stickfit honors a zero gap and preserves inline `top` priority.
+
+- Screen-reader announcements follow native modal transitions and live-region replacements during the delivery delay.
+
+- Nested dialogs keep their own close controls and loading states. Scroll locks restore independent overflow settings and inline priorities. Focus can move to a non-editable error summary.
+
+- Read-only effects and batches skip unnecessary flushes, preventing feedback loops when settled callbacks update the DOM. Failed batches and effects deliver pending writes, and a throwing listener no longer skips other callbacks or masks an earlier error.
+
+- Teardown now batches changes so outgoing readers stop before computed values disappear. Removing an older binding leaves a newer computed value at the same path intact.
+- Automatic plugin selection and precompilation now recognize uppercase HTML attributes. Precompilation accepts spaces around the equals sign and normalizes line endings and numeric character references like the browser.
+
+- Disposed effects and computed values no longer subscribe again when nested code returns. A stopped effect cannot start a new child effect.
+
+- Disclosure menus skip hidden and disabled items, and preserve native keyboard navigation in editable fields.
+
+- Registry plugins now preserve focus after rapid disclosure navigation, ignore delayed close events on reopened dialogs and restore the previous scroll-lock gap.
+
+- Mutating a removed array or row no longer emits obsolete signal patches. Editing a row retained across a list replacement now publishes the current list once, including after a spread copy.
+
+- WebSockets stop applying patches as soon as they start closing, including during event dispatch. Closed sockets release their message handler and unmount callback.
+
+- Decimal delays now work alongside modifier flags. For example, `__debounce.1.5s.leading` waits 1,500 ms after the last call.
+
+- Repeated mutations now mount a directive once with its final expression. Initial rendering observes replacement content and skips discarded markup.
+- Fixed cleanup during mount and after asynchronous work. One failing disposer no longer prevents other disposers from running. Reentrant throttles, debounces and frame callbacks now respect cancellation. Queued intersections respect unmount and `__once`.
+
+- Boosted navigation ignores stale responses and skips history entries for cancelled, invalid or failed requests. Separate sigmx instances can fetch the same URL independently.
+- Cancelled streams release readers, failed attempts release response bodies, and 304 responses finish without a retry. Form requests respect submitter validation and encoding overrides.
+
+- Keyboard access now follows opening and closing panels immediately. Stale fade callbacks can no longer hide a reopened panel. Scrolling honours reduced motion.
+- Attribute maps now remove stale keys, including ARIA states. Removing a style map restores inline values. Unchanged class and style maps skip redundant DOM writes.
+
+- Fixed overlapping signal removals so removing a parent and a child always removes the whole parent.
+- Fixed Astro builds from project paths containing spaces or non-ASCII characters.
+- Made Hono live and fixed event framing consistent. Hono and EmDash now release pending timers or request listeners on disconnect and avoid echoing malformed request data.
+- Hono now recognises mixed-case JSON media types.
+
+- Fixed Unicode signal names, multilingual input bindings and fragment navigation. Invalid numeric HTML references no longer crash precompilation. Unterminated template literals now fail compilation.
+- Kept stream values inside their event for CR, LF and CRLF in the server helpers. Reconnects now respect UTF-8 IDs, ID resets and ID-only blocks. Cancellation clears the pending retry timer.
+- Isolated expression caches by compiler, restricted precompiled lookups to own entries, and applied reserved signal path checks consistently. Input parse errors no longer echo request data.
+- Reduced DOM moves for individual keyed row promotions, demotions and swaps. Fixed early tracking events being dropped before the provider loads.
+
+- Reduced DOM writes when filtering or rotating keyed lists. Replaying identical HTML skips the key lookup, and adding keyed rows avoids scanning every sibling for each insertion.
+- Unchanged `data-text` and `data-html` bindings keep their rendered children across parent patches, including edits to controls inside them. Re-evaluating the same scalar result skips the redundant DOM write.
+- Fixed keyboard access to closed `data-collapse` panels. They now become inert until opened. Motion directives check the current reduced-motion preference on each change and restore their state after a server patch.
+- Fixed boolean `data-attr:aria-*` values. They now write `"true"` and `"false"`. Use `null` or `undefined` to remove an ARIA attribute.
+- Batched scroll position reads during morphs so moving a long list avoids a separate browser layout for every row.
 - Added: `@sigmx/emdash`, sigmx for [EmDash](https://github.com/emdash-cms/emdash) sites (not yet published).
   - The `@sigmx/astro` integration with an `exclude` option that keeps the client out of EmDash's admin.
   - `@sigmx/emdash/render` renders the theme's Astro components as patches: `componentPatch()`, `componentResponse()` and `renderComponent()`, through Astro's container API.
@@ -12,7 +143,7 @@
 
 ## 0.3.0 (2026-11-29)
 
-Released together: `sigmx` 0.3.0, `@sigmx/astro` 0.3.0 and `@sigmx/hono` 0.3.0 (both SDKs now need `sigmx` ^0.3.0), and the first release of the Rust crate, `sigmx` 0.3.0 on crates.io. Upgrading from 0.2: read the **Removed** and **Changed** entries below; the rest are fixes and additions.
+Released together: `sigmx` 0.3.0, `@sigmx/astro` 0.3.0 and `@sigmx/hono` 0.3.0 (both SDKs now need `sigmx` ^0.3.0). Upgrading from 0.2: read the **Removed** and **Changed** entries below; the rest are fixes and additions.
 
 **A measured size and correctness pass.** Every change below was made against a recorded baseline (`scripts/size.mjs --compare`, and the new `scripts/bench.mjs` for speed). The script-tag build with all 50 plugins is 10,536 bytes brotli (was 11,801) and 28,001 raw (was 32,257); the core is 4,375 (was 4,659) and 9,933 raw (was 10,891), 3,713 with precompiled expressions (was 3,910); the essentials preset is 8,429 (was 9,226) and the minimal preset 5,007 (was 5,255). That includes about 70 bytes paid for the fixes below. Terser, swc and oxc were compared on the script-tag build and land within 40 bytes of each other, and the terser options that looked like savings were tested against the whole suite with every module put through them: `booleans_as_integers` turns `false` into `0` in values pages see (`data-indicator`, `@dispatch`), and `unsafe_comps` only flips four comparisons and ends up 4 bytes larger, so the build pipeline is unchanged.
 
@@ -42,9 +173,6 @@ Released together: `sigmx` 0.3.0, `@sigmx/astro` 0.3.0 and `@sigmx/hono` 0.3.0 (
 - Fixed: the docs' `.ex .btn.ghost` buttons were unreadable in light mode (a theme override forced white text), the checkout wizard overflowed at phone widths, and `Live` snippets lost their indentation (MDX strips it from multi-line props; the component re-indents from the tag structure).
 - Fixed: the precompiler's uppercase-key lint no longer flags attribute names quoted inside backticks in Markdown prose.
 - Source comments no longer describe modifiers removed in 0.2.0.
-- Rust SDK: entries and plugin modules generated for an unpacked tree (`Source::Dir`) import each selected built-in from its own module instead of the `plugins/index.js` barrel. The barrel re-exports every plugin, so bundlers that do not tree-shake re-exports (swc_bundler, used by Rust asset steps) shipped all of them whatever the scan selected, and a browser loading the entry unbundled fetched all 65 modules; measured on a real project, 22 selected plugins went from 47 kB (16 kB brotli) to 38 kB (13 kB brotli). The generated plugin table now records each built-in's module (`BuiltinMeta::module`, `PluginMeta::module`). `Source::Package` still imports from `sigmx/plugins`, which is side-effect free for Vite and esbuild. Also silences an unused-import warning in `sigmx::http` for consumers without the `client` feature.
-
-**A Rust SDK.** `sdks/rust` is the `sigmx` crate: the protocol with no dependencies (`Event`, `PatchElements`, `PatchSignals`, `ExecuteScript`, `html`/`json`/`sse` responses), `read_signals` for the query parameter, JSON body and form cases, and feature-gated integrations for axum 0.8 (`ReadSignals`, `IsSigmxRequest`, `IntoResponse` for every builder, `Sse` with fixed, stream, channel and future-driven bodies, `serve_client`), Cloudflare Workers (`sigmx::worker`) and anything on the `http` crate. None of it needs tokio, so it builds for `wasm32-unknown-unknown`. The crate embeds the client of its own version (`sigmx::client`: the script-tag build and the ES module tree, `write_standalone`, `write_esm`) and carries auto mode as a Rust scanner (`sigmx::scan`, same rules as `sigmx/scan`, plus `.rs` and template extensions), so a Rust project without Node can ship the client from its own build step, with its own plugins scanned (`CustomPlugin`, metadata parsed or declared, `always`), added to any entry (`Entry::plugin`) or registered from appended code (`Entry::append`); `cargo install sigmx --features cli` gives `sigmx client standalone|unpack`, `sigmx scan` and `sigmx entry`. The API mirrors the Datastar Rust SDK where the two overlap (`prelude`, `PatchElements::new(html).into()`, `Display` for the wire format, `ElementPatchMode`), so a migration is mostly the two request strings. `npm run build` now writes the embedded copy (`scripts/rust-client.mjs`); CI runs fmt, clippy, the tests, the wasm32 checks and the Worker example's asset step. Examples: a native axum server (`cargo run --example axum`) and a complete Worker with a cargo-only asset step (`sdks/rust/examples/worker`).
 
 ## 0.2.0 (2026-09-06)
 

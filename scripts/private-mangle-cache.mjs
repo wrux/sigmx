@@ -1,7 +1,7 @@
 // esbuild's default private-property names, tuned for the standalone bundle's Brotli output.
 export const privateMangleCache = {
   _bad: 'd', // Computed, disjoint from Effect._onError.
-  _dead: 't',
+  _dead: 'a', // Read on every tracker, including Computed, so it must not alias Signal._v.
   _deps: 'e',
   _dirty: 'f',
   _dispose: 'n',

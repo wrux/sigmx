@@ -93,7 +93,7 @@ const markCls =
 const row =
   'm-0 gap-[0.9rem] whitespace-nowrap in-[.play]:animate-print in-[.play]:[animation-delay:var(--t)] in-[.armed:not(.play)]:invisible motion-reduce:in-[.play]:animate-none motion-reduce:in-[.armed:not(.play)]:visible';
 const line = `${row} flex min-h-[1.95em]`;
-const tag = 'flex-[0_0_3.25rem] text-[#6f756b]';
+const tag = 'flex-[0_0_3.25rem] text-muted';
 const pane = 'min-w-0 overflow-hidden rounded-[0.8rem] border border-line bg-panel text-soft';
 const bar =
   'm-0 flex min-h-10 items-center gap-[0.9rem] border-b border-[#222722] bg-panel-bar px-4 font-mono text-[0.68rem] leading-normal text-muted';
@@ -112,22 +112,20 @@ const marked = lines
         (m) => `<mark class="${markCls}" data-p="${p.export}" style="--t:${delayOf.get(p.export)}">${m}</mark>`,
       );
     }
-    return `<span class="block whitespace-pre"><i class="mr-4 inline-block w-7 text-right text-[#454b45] not-italic">${i + 1}</i>${html}</span>`;
+    return `<span class="block whitespace-pre"><i aria-hidden="true" class="mr-4 inline-block w-7 text-right text-muted not-italic">${i + 1}</i>${html}</span>`;
   })
   .join('');
 ---
 <Section id="auto" title="You write the markup. The scanner writes the bundle.">
   <Fragment slot="lede">
-    Auto mode reads your source the way a CSS framework scans for class names. Every attribute and action it finds
-    drops its plugin into the bundle, along with the plugins that one needs; the other
-    {sizes.perPlugin.length - sel.plugins.length} never leave the bundler. Nothing to maintain, nothing to forget,
-    nothing shipped by accident.
+    Auto mode scans your markup for attributes and actions. It bundles the plugins they use and their dependencies.
+    In this example, the other {sizes.perPlugin.length - sel.plugins.length} plugins stay out of the bundle.
   </Fragment>
 
   <div class:list={['run grid grid-cols-2 items-stretch gap-4 max-[60rem]:grid-cols-1', figure]}>
     <div class={pane}>
       <p class={bar}><span class="flex gap-[0.35rem]" aria-hidden="true"><i class={dot}></i><i class={dot}></i><i class={dot}></i></span>src/pages/subscribe.html</p>
-      <pre class="m-0 overflow-x-auto bg-transparent pt-[1.1rem] pr-5 pb-5 pl-2 font-mono text-[0.74rem] leading-[1.95] text-muted"><code class="block" set:html={marked} /></pre>
+      <pre tabindex="0" role="region" aria-label="Subscription form source" class="m-0 overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent bg-transparent pt-[1.1rem] pr-5 pb-5 pl-2 font-mono text-[0.74rem] leading-[1.95] text-muted"><code class="block" set:html={marked} /></pre>
     </div>
 
     <div class:list={['term', pane]} role="log" aria-label="Build output">
@@ -141,11 +139,11 @@ const marked = lines
                 <b class="font-medium text-accent">$</b> sigmx build --auto
               </p>
             );
-          if (r.kind === 'read') return <p class:list={[line, 'text-[#6f756b]']} style={t}>{r.text}</p>;
+          if (r.kind === 'read') return <p class:list={[line, 'text-muted']} style={t}>{r.text}</p>;
           if (r.kind === 'gap') return <p class:list={[row, 'flex min-h-[0.9em]']} style={t} aria-hidden="true"></p>;
           if (r.kind === 'skip')
             return (
-              <p class:list={[line, 'text-[#6f756b]']} style={t}>
+              <p class:list={[line, 'text-muted']} style={t}>
                 <span class={tag}>skip</span>
                 <span class="overflow-hidden text-ellipsis">
                   {skipped.length} plugins: {skipped.slice(0, 4).join(', ')} and {skipped.length - 4} more
@@ -174,7 +172,7 @@ const marked = lines
               <span class:list={['overflow-hidden text-ellipsis', r.kind === 'found' ? 'text-ink' : 'text-[#b9bdb0]']}>
                 {r.name}
               </span>
-              <span class="text-[#6f756b] max-[30rem]:hidden">{r.where}</span>
+              <span class="text-muted max-[30rem]:hidden">{r.where}</span>
               <span class="text-right text-[#a7ad9c] tabular-nums">{r.bytes}</span>
             </p>
           );
@@ -185,8 +183,7 @@ const marked = lines
 
   <Note>
     Sizes per line are each plugin measured on its own; together they compress to the total at the end. The same
-    scanner runs as a CLI for any build, a Vite plugin for any framework, an Astro integration, and inside the Rust crate
-    for projects without Node. Turn on precompilation as well and every expression becomes a real function in a table, so
+    scanner runs as a CLI for any build, a Vite plugin for any framework, and an Astro integration. Turn on precompilation as well and every expression becomes a real function in a table, so
     the runtime compiler leaves the bundle and a strict Content-Security-Policy needs no exceptions. <a href="/docs/tooling/auto-mode/">How auto mode works</a>.
   </Note>
 </Section>

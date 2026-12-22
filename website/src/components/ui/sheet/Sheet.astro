@@ -3,7 +3,7 @@
 // <dialog> opened as a modal, so the page behind is inert, Escape closes it and focus goes back to
 // the button; the registry's dialog plugin wires the opener, the close button and backdrop clicks,
 // and its scroll-lock plugin keeps the page behind from scrolling while the sheet is open.
-// The form uses method="dialog", so submitting it closes the sheet after `action` has run.
+// A form action prevents native submission. Close on the bubbling submit event in that case.
 interface Option {
   label: string;
   /** Submitted value; an empty value (an "Any" radio) does not count as an active filter. */
@@ -40,6 +40,7 @@ const {
 
 // The number of active filters, for the badge on the button: browser-only, so it starts with `_`.
 const count = `_${id.replace(/-/g, '_')}_count`;
+const recount = `$${count} = [...new FormData(el).values()].filter(Boolean).length`;
 const active = groups.flatMap((g) => g.options).filter((o) => o.checked && o.value).length;
 ---
 <button
@@ -64,13 +65,15 @@ const active = groups.flatMap((g) => g.options).filter((o) => o.checked && o.val
   id={id}
   data-dialog
   data-scroll-lock
+  data-on:submit={action ? 'el.close()' : undefined}
   aria-labelledby={`${id}-title`}
   aria-describedby={description ? `${id}-description` : undefined}
   class="m-0 ml-auto h-dvh max-h-none w-[min(24rem,calc(100vw-3rem))] max-w-none flex-col border-l border-line-strong bg-panel p-0 text-ink shadow-card translate-x-full transition-[translate,display,overlay] transition-discrete duration-300 ease-out open:flex open:translate-x-0 starting:open:translate-x-full motion-reduce:transition-none backdrop:bg-black/60 backdrop:backdrop-blur-sm"
 >
   <form
     method="dialog"
-    data-on:change={`${'$' + count} = [...new FormData(el).values()].filter(Boolean).length`}
+    data-on:change={recount}
+    data-on:reset={`setTimeout(() => { if (!evt.defaultPrevented && el.isConnected) { ${recount} } })`}
     data-on:submit={action}
     class="flex min-h-0 flex-1 flex-col"
   >
@@ -117,7 +120,7 @@ const active = groups.flatMap((g) => g.options).filter((o) => o.checked && o.val
     <footer class="flex gap-2 border-t border-line bg-bg/40 px-6 py-4">
       <button
         type="button"
-        data-on:click={`for (const i of el.form.elements) i.checked = !i.value; ${'$' + count} = 0`}
+        data-on:click={`for (const i of el.closest('dialog').querySelectorAll('input')) i.checked = !i.value; ${'$' + count} = 0`}
         class="rounded-lg border border-line px-4 py-2 text-sm font-medium text-soft transition-colors hover:bg-raised"
       >
         Clear all

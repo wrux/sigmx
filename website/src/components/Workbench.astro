@@ -46,29 +46,38 @@ const githubFor = `[${files.map((f) => JSON.stringify(github(f.path ?? home))).j
 >
   <!-- Code -->
   <section aria-label={`${name} source`} class:list={['flex min-h-0 min-w-0 flex-col border-line', stacked ? 'order-2 h-[34rem] border-t' : 'max-lg:order-2 max-lg:border-t lg:border-r']}>
-    <div role="tablist" aria-label={`${name} files`} class="flex shrink-0 overflow-x-auto border-b border-line [scrollbar-width:none]">
-      {
-        files.map((f, i) => (
-          <button
-            type="button"
-            role="tab"
-            id={`${name}-tab-${i}`}
-            aria-controls={`${name}-file-${i}`}
-            aria-selected={i === 0 ? 'true' : 'false'}
-            title={f.path ?? f.label}
-            data-on:click={`$_file = ${i}`}
-            data-attr:aria-selected={`$_file === ${i} ? 'true' : 'false'`}
-            class="relative flex h-10 shrink-0 cursor-pointer items-center gap-2 border-r border-line px-4 font-mono text-[0.78rem] whitespace-nowrap text-muted transition-colors hover:text-bright aria-selected:bg-bg aria-selected:text-bright before:absolute before:inset-x-0 before:top-0 before:h-0.5 before:bg-accent before:opacity-0 aria-selected:before:opacity-100"
-          >
-            <span class:list={['size-2 rounded-sm', DOT[f.lang] ?? 'bg-faint']} />
-            {f.label ?? f.path?.split('/').pop()}
-          </button>
-        ))
-      }
+    <div class="flex shrink-0 border-b border-line">
+      <div
+        role="tablist"
+        aria-label={`${name} files`}
+        data-on:keydown="const tabs = [...el.querySelectorAll('[role=tab]:enabled:not([hidden],[inert])')].filter(t => t.checkVisibility?.({ visibilityProperty: true }) !== false), i = tabs.indexOf(evt.target), n = tabs.length, k = evt.key, j = k === 'ArrowRight' ? (i + 1) % n : k === 'ArrowLeft' ? (i + n - 1) % n : k === 'Home' ? 0 : k === 'End' ? n - 1 : -1; if (i >= 0 && j >= 0) { evt.preventDefault(); tabs[j].focus(); tabs[j].click() }"
+        class="flex min-w-0 overflow-x-auto [scrollbar-width:none]"
+      >
+        {
+          files.map((f, i) => (
+            <button
+              type="button"
+              role="tab"
+              id={`${name}-tab-${i}`}
+              aria-controls={`${name}-file-${i}`}
+              aria-selected={i === 0 ? 'true' : 'false'}
+              tabindex={i === 0 ? 0 : -1}
+              data-attr:tabindex={`$_file === ${i} ? 0 : -1`}
+              title={f.path ?? f.label}
+              data-on:click={`$_file = ${i}`}
+              data-attr:aria-selected={`$_file === ${i} ? 'true' : 'false'`}
+              class="relative flex h-10 shrink-0 cursor-pointer items-center gap-2 border-r border-line px-4 font-mono text-[0.78rem] whitespace-nowrap text-muted transition-colors hover:text-bright aria-selected:bg-bg aria-selected:text-bright before:absolute before:inset-x-0 before:top-0 before:h-0.5 before:bg-accent before:opacity-0 aria-selected:before:opacity-100"
+            >
+              <span class:list={['size-2 rounded-sm', DOT[f.lang] ?? 'bg-faint']} />
+              {f.label ?? f.path?.split('/').pop()}
+            </button>
+          ))
+        }
+      </div>
       <a
         href={github(files[0]?.path ?? home)}
         data-attr:href={githubFor}
-        class="sticky right-0 ml-auto hidden shrink-0 items-center bg-panel pr-4 pl-6 font-mono text-[0.72rem] text-faint hover:text-accent-high sm:flex"
+        class="ml-auto hidden shrink-0 items-center bg-panel pr-4 pl-6 font-mono text-[0.72rem] text-muted hover:text-accent-high sm:flex"
       >
         GitHub ↗
       </a>

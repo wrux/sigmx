@@ -1,7 +1,7 @@
-import { dir } from '../def.js';
+import { dir, render } from '../def.js';
 
-export const text = dir('text', 6, ({ el, evaluate, effect }) =>
-  effect(() => {
-    el.textContent = String(evaluate() ?? '');
+export const text = dir('text', 6, (ctx) =>
+  render(ctx, (result) => {
+    ctx.el.textContent = String(result ?? '');
   }),
 );

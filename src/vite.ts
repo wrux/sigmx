@@ -8,6 +8,8 @@ import {
   customPluginMeta,
   discoverPluginMeta,
   generatePluginsModule,
+  type PluginImport,
+  type PluginMeta,
   type Selection,
   selectPlugins,
 } from './kernel/scan.js';
@@ -93,15 +95,16 @@ const files = (o: ScanOptions) => {
 
 const rootPath = (root: string, abs: string) => `/${relative(root, abs).replace(/\\/g, '/')}`;
 
-const customMeta = (root: string, custom: Record<string, string> = {}) =>
-  Object.entries(custom).flatMap(([exp, path]) => {
+const customMeta = (root: string, custom: Record<string, string> = {}): { meta: PluginImport; file: string }[] =>
+  Object.entries(custom).map(([exp, path]) => {
     const abs = isAbsolute(path) ? path : join(root, path);
-    const meta = customPluginMeta(exp, readFileSync(abs, 'utf8'), rootPath(root, abs));
+    const from = rootPath(root, abs);
+    const meta = customPluginMeta(exp, readFileSync(abs, 'utf8'), from);
     if (!meta)
       console.warn(
-        `[sigmx] could not read plugin metadata for "${exp}" in ${path}; include it via "always" if it must ship`,
+        `[sigmx] could not read plugin metadata for "${exp}" in ${path}. Only "always" can select it. Its expressions cannot be precompiled.`,
       );
-    return meta ? [{ meta, file: abs }] : [];
+    return { meta: meta ?? { export: exp, from }, file: abs };
   });
 
 /**
@@ -130,7 +133,7 @@ const ownPlugins = (root: string, o: { custom?: Record<string, string>; dir?: st
 };
 
 /** Scan once and pick plugins: what the Vite plugin and the CLI both do. */
-export const scanProject = (o: AutoOptions = {}): Selection & { files: string[] } => {
+export const scanProject = (o: AutoOptions = {}): Selection<PluginImport> & { files: string[] } => {
   const root = o.root ?? process.cwd();
   const own = ownPlugins(root, o);
   const list = files(o).filter((f) => !own.files.has(f));
@@ -182,7 +185,7 @@ export const sigmxAuto = (o: AutoOptions = {}) => ({
     const sel = scanProject(o);
     for (const f of sel.files) this.addWatchFile?.(f);
     if (o.log ?? true) {
-      const names = sel.plugins.map((p) => p.export);
+      const names = Object.keys(sel.reasons);
       console.info(`[sigmx] auto: ${names.length} plugins (${names.join(', ')}); ${sel.unused.length} unused`);
     }
     return generatePluginsModule(sel);
@@ -198,7 +201,7 @@ export const sigmxPrecompile = (o: PrecompileOptions = {}) => ({
     if (id !== `\0${EXPRESSIONS_ID}`) return;
     const root = o.root ?? process.cwd();
     const own = ownPlugins(root, o);
-    const meta = [...builtinPlugins(), ...own.meta].filter((p) => p.type === 'attribute');
+    const meta = [...builtinPlugins(), ...own.meta].filter((p): p is PluginMeta => p.type === 'attribute');
     for (const f of own.files) this.addWatchFile?.(f);
     const items = [];
     // A plugin's own file is skipped: the examples in its comments are not expressions to compile.
@@ -235,18 +238,18 @@ export const splitExpressionTables = (
   const root = o.root ?? process.cwd();
   const prefixes = o.prefixes ?? ['data-'];
   const own = ownPlugins(root, o);
-  const meta = [...builtinPlugins(), ...own.meta].filter((p) => p.type === 'attribute');
+  const meta = [...builtinPlugins(), ...own.meta].filter((p): p is PluginMeta => p.type === 'attribute');
   const onPages = pages.map((p) => extractExpressions(p.html, meta, prefixes));
-  const seen = new Set(onPages.flat().map((e) => expressionKey(e.src)));
+  const seen = new Set(onPages.flat().map((e) => expressionKey(e.src, e.params)));
   const unseen = files(o)
     .filter((f) => !own.files.has(f))
     .flatMap((f) => extractExpressions(readFileSync(f, 'utf8'), meta, prefixes))
-    .filter((e) => !seen.has(expressionKey(e.src)));
+    .filter((e) => !seen.has(expressionKey(e.src, e.params)));
   // Sorted by key, so two pages with the same expressions produce the same module.
-  const byKey = (list: Extracted[]) =>
-    [...new Map(list.map((e) => [expressionKey(e.src), e])).entries()]
-      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-      .map(([, e]) => e);
+  const byKey = (list: Extracted[]) => {
+    const items = new Map(list.map((e) => [expressionKey(e.src, e.params), e]));
+    return [...items.keys()].sort().map((key) => items.get(key) as Extracted);
+  };
   const modules = new Map<string, string>();
   const map = new Map<string, string>();
   pages.forEach((p, i) => {
@@ -255,5 +258,5 @@ export const splitExpressionTables = (
     modules.set(name, code);
     map.set(p.file, name);
   });
-  return { modules, pages: map, shared: new Set(unseen.map((e) => expressionKey(e.src))).size };
+  return { modules, pages: map, shared: new Set(unseen.map((e) => expressionKey(e.src, e.params))).size };
 };

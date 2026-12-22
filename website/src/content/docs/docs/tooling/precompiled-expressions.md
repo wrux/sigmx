@@ -8,9 +8,9 @@ By default sigmx compiles each attribute expression in the browser with `new Fun
 
 What you gain:
 
-- the expression compiler (tokenizer, rewriter, cache) is not bundled: the core drops from 4.3 KB to 3.6 KB brotli (4,375 to 3,713 bytes, measured 2026-11-29), and the `examples/astro` build with thirteen plugins ships in 8.2 KB brotli;
-- the browser never calls `new Function`, so a strict Content-Security-Policy needs neither `'unsafe-eval'` nor the [nonce compiler](/docs/tooling/csp/);
-- expressions are compiled once at build time and shared: the same text used by two directives is one function.
+- Omitting the runtime expression compiler reduces the Brotli-compressed core from 5,165 to 4,404 bytes (measured 2026-12-21).
+- The browser never calls `new Function`, so a strict Content-Security-Policy needs neither `'unsafe-eval'` nor the [nonce compiler](/docs/tooling/csp/).
+- Directives with the same expression and argument names share a single compiled function.
 
 ## With Vite (any framework)
 
@@ -92,18 +92,23 @@ Reading the built HTML also catches expressions put together at render time, whi
 
 ```js
 export const table = {
+  [Symbol.for("sigmx.args")]: true,
   "$count": function($, __a, el, evt) { "use strict";return($.count) },
   "$count++; @get('/api/count')": function($, __a, el, evt) { "use strict";$.count++;return( __a.get('/api/count')) },
-  "console.log(patch)": function($, __a, el, evt, patch) { "use strict";return(console.log(patch)) },
+  " patch:console.log(patch)": function($, __a, el, evt, patch) { "use strict";return(console.log(patch)) },
 }
 ```
 
-Keys are the trimmed source text, so the same text used by two directives compiles once, and parameter names are not part of the key, so a plugin that gains an argument (arguments are only ever appended) keeps tables built before the upgrade valid. Every function takes the root store proxy as `$`, the actions object as `__a`, then `el`, `evt` and the directive's own arguments (`patch` for `on-signal-patch`, for example).
+Ordinary expressions use the trimmed source text as their key. Directives with extra arguments include those names in order. For example, `data-text` and `data-on-signal-patch` can both evaluate `typeof patch`. Only the second receives the patch object. To compute its key, use `expressionKey('typeof patch', ['el', 'evt', 'patch'])`.
+
+The runtime looks for an exact match first. If a plugin appends arguments, it can reuse a shorter entry when the expression does not mention the new names. With a newly generated table, a missing argument whose name appears in the source triggers `onMiss` and the configured fallback, or error 6 without a fallback. This check is conservative. Even a name inside a string or a Unicode escape can prevent reuse.
+
+Older tables without the symbol marker retain their original source-only lookup. Rebuild tables and deploy them with the updated runtime to distinguish argument lists. When copying a table, use `Object.assign` or object spread to keep the marker.
 
 `extractExpressions` keeps an attribute when its name starts with a configured prefix, names a directive the scanner knows, and has a non-empty value in double or single quotes; HTML entities in the value are decoded. Directives whose value is a literal (`mask`, `match-media`, `teleport`, `remove-me`) are skipped unless the attribute carries `__dynamic`. Values built by a template language (`data-text={expr}`, `data-text="<?= $expr ?>"`) are not literals the browser will see and are left to the fallback.
 
 ## How expressions change
 
-They do not. The runtime and the build use one pipeline: `transform()` rewrites `$name` into property access on the root store proxy (`$count++` becomes `$.count++`, `$user.name` becomes `$.user.name`, template-literal holes included, strings, comments and regular expressions untouched) and `@name(...)` into a call on the actions object, then the same strict-mode body is compiled. Behaviour, return values and error messages are identical whether an expression was precompiled or compiled in the browser.
+They do not. The runtime and the build use one pipeline: `transform()` rewrites `$name` into property access on the root store proxy (`$count++` becomes `$.count++`, `$user.name` becomes `$.user.name`, template-literal holes included, strings and regular expressions untouched, comments treated as whitespace) and `@name(...)` into a call on the actions object, then the same strict-mode body is compiled. Behaviour, return values and error messages are identical whether an expression was precompiled or compiled in the browser.
 
 One plugin still parses text at runtime: `patch-signals` reads its payload with `JSON.parse` and only falls back to the compiler for a payload that is not valid JSON. The server helpers in every SDK send JSON, so with precompiled expressions nothing on the page calls `new Function`.

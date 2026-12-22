@@ -1,7 +1,7 @@
 {#
   A filter sheet: a panel that slides in from the right edge with a form of filters. A native modal
-  <dialog> with the registry's dialog and scroll-lock plugins; the form uses method="dialog", so submitting it closes
-  the sheet after `action` has run.
+  <dialog> with the registry's dialog and scroll-lock plugins. A form action prevents native submission,
+  so the dialog closes on the bubbling submit event in that case.
 
   {% include 'components/sheet.html.twig' with {
     id: 'filters',
@@ -24,7 +24,8 @@
 {% set submit = submit|default('Show results') %}
 {# The number of active filters, for the badge on the button: browser-only, so it starts with `_`. #}
 {% set count = '_' ~ id|replace({'-': '_'}) ~ '_count' %}
-{% set active = groups|map(g => g.options|filter(o => o.checked|default(false) and o.value)|length)|reduce((sum, n) => sum + n, 0) %}
+{% set recount = '$' ~ count ~ ' = [...new FormData(el).values()].filter(Boolean).length' %}
+{% set active = groups|map(g => g.options|filter(o => o.checked|default(false) and o.value is not same as(''))|length)|reduce((sum, n) => sum + n, 0) %}
 
 <button
   type="button"
@@ -48,13 +49,15 @@
   id="{{ id }}"
   data-dialog
   data-scroll-lock
+  {% if action is defined %}data-on:submit="el.close()"{% endif %}
   aria-labelledby="{{ id }}-title"
   {% if description is defined %}aria-describedby="{{ id }}-description"{% endif %}
   class="m-0 ml-auto h-dvh max-h-none w-[min(24rem,calc(100vw-3rem))] max-w-none flex-col border-l border-line-strong bg-panel p-0 text-ink shadow-card translate-x-full transition-[translate,display,overlay] transition-discrete duration-300 ease-out open:flex open:translate-x-0 starting:open:translate-x-full motion-reduce:transition-none backdrop:bg-black/60 backdrop:backdrop-blur-sm"
 >
   <form
     method="dialog"
-    data-on:change="${{ count }} = [...new FormData(el).values()].filter(Boolean).length"
+    data-on:change="{{ recount }}"
+    data-on:reset="setTimeout(() => { if (!evt.defaultPrevented && el.isConnected) { {{ recount }} } })"
     {% if action is defined %}data-on:submit="{{ action }}"{% endif %}
     class="flex min-h-0 flex-1 flex-col"
   >
@@ -99,7 +102,7 @@
     <footer class="flex gap-2 border-t border-line bg-bg/40 px-6 py-4">
       <button
         type="button"
-        data-on:click="for (const i of el.form.elements) i.checked = !i.value; ${{ count }} = 0"
+        data-on:click="for (const i of el.closest('dialog').querySelectorAll('input')) i.checked = !i.value; ${{ count }} = 0"
         class="rounded-lg border border-line px-4 py-2 text-sm font-medium text-soft transition-colors hover:bg-raised"
       >
         Clear all

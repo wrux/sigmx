@@ -1,6 +1,6 @@
 // Renders the README banner (and GitHub social preview), 1280×640, to .github/banner.png:
 // the lockup, the headline, measured sizes, and a still of the homepage's team board. Sizes come from
-// scripts/size.mjs output in website/src/data/sizes.json, so rerun `npm run size` first if the
+// scripts/size.mjs output in website/src/data/sizes.json, so rerun `npm run sizes` in website/ first if the
 // bundle changed. Uses the same fonts as the Open Graph images (src/lib/og/fonts.ts).
 //
 //   cd website && node scripts/readme-banner.mjs

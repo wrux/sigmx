@@ -20,3 +20,14 @@ test('style: keyed and object forms, falsy restores the original inline value, z
   await tick();
   assert.equal(el.style.color, 'blue');
 });
+
+test('removing a style map restores camel-case and custom properties without errors', async (t) => {
+  const { $, render, errors } = app(t);
+  $.styles = { fontSize: '20px', '--accent': 'red' };
+  const el = await render('<p style="font-size:16px;--accent:blue" data-style="$styles"></p>');
+  assert.equal(el.style.fontSize, '20px');
+  $.styles = null;
+  assert.equal(el.style.fontSize, '16px');
+  assert.equal(el.style.getPropertyValue('--accent'), 'blue');
+  assert.deepEqual(errors, []);
+});

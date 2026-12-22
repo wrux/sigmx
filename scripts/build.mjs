@@ -13,8 +13,9 @@ const tsFiles = (dir) =>
 // Start clean so renamed or removed modules never linger in the published package.
 rmSync('dist', { recursive: true, force: true });
 
+const precompiler = join('src', 'kernel', 'precompile.ts');
 await esbuild.build({
-  entryPoints: tsFiles('src'),
+  entryPoints: tsFiles('src').filter((file) => file !== precompiler),
   outdir: 'dist',
   format: 'esm',
   target: 'es2022',
@@ -22,6 +23,19 @@ await esbuild.build({
   mangleProps: /^_/,
   mangleCache: { ...privateMangleCache },
 });
+// Inline the HTML reference tables only in the Node precompiler. Both data packages share this license.
+await esbuild.build({
+  entryPoints: [precompiler],
+  outfile: 'dist/kernel/precompile.js',
+  bundle: true,
+  external: ['./compile.js', './precompiled.js'],
+  format: 'esm',
+  target: 'es2022',
+  sourcemap: true,
+  sourcesContent: false,
+  charset: 'utf8',
+});
+copyFileSync('node_modules/character-entities/license', 'dist/kernel/character-entities.LICENSE');
 execSync('npx tsc', { stdio: 'inherit' });
 // The registry is source you copy, not code the package runs: ship each item as written (.ts) and
 // with its types stripped (.js), plus the index `sigmx add` reads. `sigmx` stays a bare import.
@@ -80,6 +94,4 @@ for (const [entry, output] of [
   const [plain, tuned] = await Promise.all([squeeze(true), squeeze({ nth_identifier: names() })]);
   writeFileSync(output, brotli(tuned) < brotli(plain) ? tuned : plain);
 }
-// The Rust SDK embeds the client; keep its copy in step with dist/.
-execSync('node scripts/rust-client.mjs', { stdio: 'inherit' });
 console.log('built dist/');

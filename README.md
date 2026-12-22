@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://sigmx.dev"><img src=".github/banner.png" alt="sigmx: it’s just HTML. Your server streams HTML, sigmx morphs it in, and signals handle the rest, from a 4.3 KB core." width="100%"></a>
+  <a href="https://sigmx.dev"><img src=".github/banner.png" alt="sigmx: it’s just HTML. Your server streams HTML, sigmx morphs it in, and signals handle the rest, from a 5.1 KB core." width="100%"></a>
 </p>
 
 <p align="center">
@@ -21,7 +21,7 @@
 
 Your server renders HTML, as it always has. The browser asks for more of it with `@get` and `@post`, and sigmx morphs the response into the page without losing focus, typed input or scroll position. Client state lives in signals declared in markup; binding, computed values and effects keep the page in step; and when one request should keep delivering, the same call reads a stream of patches.
 
-Everything beyond the **4.3 KB** core is a plugin, and the build reads your markup and ships only the ones it uses.
+Everything beyond the **5.1 KB** core is a plugin, and the build reads your markup and ships only the ones it uses.
 
 ```html
 <div data-signals="{ count: 0, name: '' }">
@@ -36,7 +36,7 @@ Everything beyond the **4.3 KB** core is a plugin, and the build reads your mark
 
 ## Why sigmx
 
-- **Tiny.** Just 9.7 KB Brotli for the default standalone build with 40 plugins; auto mode can shrink your bundle further by including only the plugins your markup uses. The full 50-plugin build is 10.2 KB. Zero runtime dependencies.
+- **Tiny.** The default 40-plugin standalone is 12.3 KB Brotli. The full 50-plugin build is 12.9 KB. Auto mode includes only the plugins your markup uses. Zero runtime dependencies.
 - **Server-driven.** Return HTML from any endpoint and it is morphed in by id. Return JSON to merge signals, or an event stream to push many patches over one request, with `Last-Event-ID` reconnects.
 - **Reactive where it matters.** Signals declared in markup; `bind`, `show`, `class`, computed values and effects. No component model, no virtual DOM.
 - **The build decides what ships.** Auto mode scans your source and bundles only the plugins it finds. Precompilation turns every expression into a function at build time, so the browser never calls `new Function` and a strict CSP needs no exceptions.
@@ -70,7 +70,6 @@ This default script includes 40 plugins. To serve all 50 in one file, use `dist/
 | **Astro** | `npm install sigmx @sigmx/astro`, add `sigmx()` to the integrations ([sdks/astro](sdks/astro)) |
 | **EmDash** | `npm install sigmx @sigmx/emdash`: the client on theme pages, Astro components as patches, pages that update live while content is edited, and EmDash plugin routes ([sdks/emdash](sdks/emdash)) |
 | **Hono** | `npm install sigmx @sigmx/hono`; `app.use(sigmx())` gives every handler `c.var.sigmx` ([sdks/hono](sdks/hono)) |
-| **Rust** | the `sigmx` crate for axum and Cloudflare Workers, with the client embedded ([sdks/rust](sdks/rust)) |
 | **Anything else** | `sigmx/server` has the event builders, responses, streams and signal reading as plain Fetch-API code |
 
 ## How it works
@@ -113,7 +112,7 @@ The runtime stays small because choosing plugins and compiling expressions happe
 npx sigmx scan src --out src/sigmx-plugins.js
 ```
 
-The same scanner is a Vite plugin for any framework (`sigmxAuto` from `sigmx/vite`), an option of the Astro integration (`plugins: 'auto'`) and part of the Rust crate. [Precompilation](https://sigmx.dev/docs/tooling/precompiled-expressions/) ships every expression as a real function; with Astro, each page gets a table of only its own expressions.
+The same scanner is a Vite plugin for any framework (`sigmxAuto` from `sigmx/vite`) and an option of the Astro integration (`plugins: 'auto'`). [Precompilation](https://sigmx.dev/docs/tooling/precompiled-expressions/) ships every expression as a real function; with Astro, each page gets a table of only its own expressions.
 
 ## Plugins
 
@@ -160,11 +159,11 @@ Brotli, measured from the real source by `npm run size` and `npm run compare`:
 
 | | brotli |
 | --- | ---: |
-| **sigmx** core | **4.3 KB** |
-| **sigmx** core, precompiled expressions | **3.6 KB** |
-| **sigmx** essentials (state, rendering, forms, requests, morph) | **8.2 KB** |
-| **sigmx** compact standalone, 40 plugins | **9.7 KB** |
-| **sigmx** everything, 50 plugins | **10.2 KB** |
+| **sigmx** core | **5.1 KB** |
+| **sigmx** core, precompiled expressions | **4.4 KB** |
+| **sigmx** essentials (state, rendering, forms, requests, morph) | **10.7 KB** |
+| **sigmx** compact standalone, 40 plugins | **12.3 KB** |
+| **sigmx** everything, 50 plugins | **12.9 KB** |
 | Datastar 1.0.3 | 11.8 KB |
 | htmx 4.0.2 | 11.8 KB |
 | Alpine.js 3.17.6 | 17.6 KB |
@@ -182,7 +181,7 @@ src/presets/    minimal, essentials, all
 src/server.ts   sigmx/server: event builders, sse/html/json responses, readSignals
 src/vite.ts     sigmx/vite: auto mode and precompilation; src/cli.ts is `npx sigmx`
 registry/       plugins for `npx sigmx add`
-sdks/           @sigmx/astro, @sigmx/emdash, @sigmx/hono and the Rust crate
+sdks/           @sigmx/astro, @sigmx/emdash, @sigmx/hono
 examples/       standalone Vite, Express, Hono, Astro and EmDash projects
 website/        sigmx.dev: docs, UI components and example apps (Astro, Tailwind)
 tests/          unit (node:test), dom (happy-dom) and browser (Playwright) suites

@@ -25,7 +25,7 @@
   data-scroll-lock
   aria-labelledby="{{ id }}-title"
   aria-describedby="{{ id }}-message"
-  class="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-2xl border border-line-strong bg-panel p-0 text-ink opacity-0 shadow-card transition-[opacity,scale,display,overlay] transition-discrete duration-200 open:opacity-100 starting:open:scale-95 starting:open:opacity-0 backdrop:bg-black/60 backdrop:backdrop-blur-sm"
+  class="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-2xl border border-line-strong bg-panel p-0 text-ink opacity-0 shadow-card transition-[opacity,scale,display,overlay] transition-discrete duration-200 motion-reduce:transition-none open:opacity-100 starting:open:scale-95 starting:open:opacity-0 backdrop:bg-black/60 backdrop:backdrop-blur-sm"
 >
   <div class="flex gap-4 p-6">
     <span class="grid size-10 shrink-0 place-items-center rounded-full bg-bad/15 text-bad" aria-hidden="true">
@@ -44,7 +44,7 @@
       type="button"
       data-dialog-close
       {% if action is defined %}data-on:click="{{ action }}"{% endif %}
-      class="rounded-lg bg-bad px-4 py-2 text-sm font-semibold text-white hover:bg-bad/85"
+      class="rounded-lg bg-danger px-4 py-2 text-sm font-semibold text-white hover:bg-danger/90"
     >
       {{ confirm }}
     </button>

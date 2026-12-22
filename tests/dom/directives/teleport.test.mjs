@@ -17,3 +17,20 @@ test('teleport moves the element and reports a missing target', async (t) => {
   assert.equal(stage.querySelectorAll('p').length, 1);
   assert.match(errors.at(-1).message, /: 14$/);
 });
+
+test('initial apply mounts descendants teleported outside its root', (t) => {
+  const { sigmx, $ } = app(t);
+  const root = document.createElement('main');
+  const target = document.createElement('section');
+  target.id = 'teleport-outside';
+  document.body.append(root, target);
+  t.after(() => {
+    root.remove();
+    target.remove();
+  });
+  $.hits = 0;
+  root.innerHTML = '<article data-teleport="#teleport-outside"><button data-on:click="$hits++">Add</button></article>';
+  sigmx.apply(root);
+  target.querySelector('button').click();
+  assert.equal($.hits, 1);
+});

@@ -10,7 +10,7 @@ You will get an acknowledgement, a fix or a mitigation, and credit in the releas
 
 - The client: the `sigmx` npm package, its plugins, presets, the standalone build and the precompiler.
 - The server helpers in `sigmx/server`.
-- The SDKs: `@sigmx/astro`, `@sigmx/emdash`, `@sigmx/hono` and the `sigmx` Rust crate.
+- The SDKs: `@sigmx/astro`, `@sigmx/emdash` and `@sigmx/hono`.
 
 Vulnerabilities in the example applications or the documentation site are welcome reports too, though they are not shipped to users.
 
@@ -24,7 +24,7 @@ Hardening already in place:
 - The server helpers split multi-line values into separate `data:` lines and strip newlines from event `id` and `event` fields, so no value can inject a field or an event into a stream.
 - Requests from the client are marked with the `Sigmx-Request: true` header; server-side checks should rely on your own authentication, not on that header alone.
 
-Each item has a regression test in `tests/unit/hardening.test.mjs` or `tests/dom/hardening.test.mjs`.
+The unit and DOM suites cover these boundaries in `hardening.test.mjs` and `security.test.mjs`. The browser suite checks nonce enforcement and precompiled expressions under a strict policy in `tests/browser/security.spec.mjs`.
 
 ## Supported versions
 

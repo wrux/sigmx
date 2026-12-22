@@ -43,6 +43,14 @@ Numbers stay numbers: if the signal currently holds a number, the bound string i
 
 Modifiers: `__event.blur` picks the events to listen for, `__case.kebab` changes the signal name casing.
 
+## Resetting a form
+
+A reset button or `form.reset()` restores the browser's defaults. These come from the form markup, including any updated defaults from a server patch. They can differ from the values you set in `data-signals`.
+
+The browser fires `reset` before it restores the fields. Sigmx reads the resulting values together in the next task, including controls associated by `form="…"`. If you read signals immediately after `form.reset()`, you can still see the previous values. To read the updated signals in JavaScript, wait for the next task with `await new Promise(resolve => setTimeout(resolve, 0))`.
+
+Cancelling the reset with `preventDefault()` leaves the signals alone. A completed reset clears a previously bound file selection to `[]` and a radio group with no default selection to `''`.
+
 ## Validation
 
 `data-custom-validity` sets the field's validity message from an expression; an empty string means valid. The browser then blocks submission and shows the message.
