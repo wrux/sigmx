@@ -8,7 +8,7 @@ Use Node 22 with dependencies installed for the root and SDKs. Run these checks 
 
 ```bash
 npm run test:coverage
-npm run test:sdks
+npm run build:sdks
 npm run test:coverage:sdks
 npm run test:package -- --sdks
 ```

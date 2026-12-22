@@ -102,6 +102,7 @@
     "lint": "biome check .",
     "format": "biome format --write .",
     "build": "node scripts/build.mjs",
+    "build:sdks": "npm --prefix sdks/astro run build && npm --prefix sdks/hono run build && npm --prefix sdks/emdash run build",
     "size": "node scripts/size.mjs",
     "bench": "node scripts/build.mjs && node scripts/bench.mjs",
     "test": "node scripts/build.mjs && node --test tests/unit/*.test.mjs tests/dom/*.test.mjs tests/dom/*/*.test.mjs tests/audit/*.test.mjs",

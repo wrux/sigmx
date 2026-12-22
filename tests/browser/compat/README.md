@@ -18,6 +18,8 @@ Run `npm run build`, then `SIGMX_CROSS_BROWSER=1 npm run test:browser -- compat/
 
 Each named test pairs a specific example with a shared assertion helper. Run a single example with Playwright's `-g` filter. The [bundled fixture](bundled.mjs) builds the kernel and full preset from `dist` in memory once per worker. Each case still gets an isolated browser context.
 
+When adding a case, identify the failure it would catch. Repeat an example across modes when the interaction matters. For example, line endings and file fields can change with form encoding, while a disabled fieldset determines which values enter the form before encoding. Keep a focused regression for every confirmed defect.
+
 | Suite | What it verifies |
 |---|---|
 | [Submission](submission.spec.mjs) | Query parameters, URL-encoded bodies and multipart bytes preserve field order, inclusion and encoding. |

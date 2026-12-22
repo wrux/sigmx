@@ -33,7 +33,7 @@ The separate `test:website` and `test:examples` scripts exercise built pages and
 
 ## Coverage and generated cases
 
-`npm run test:coverage` rebuilds sigmx and requires 100% line, branch and function coverage across the emitted JavaScript modules in the unit, DOM and audit suites. The reporter also checks for executable modules the tests never loaded. The two minified standalone bundles run separately in browsers. After `npm run test:sdks`, use `npm run test:coverage:sdks` to check the same thresholds in each SDK.
+`npm run test:coverage` rebuilds sigmx and requires 100% line, branch and function coverage across the emitted JavaScript modules in the unit, DOM and audit suites. The reporter also checks for executable modules the tests never loaded. The two minified standalone bundles run separately in browsers. After `npm run build:sdks`, use `npm run test:coverage:sdks` to check the same thresholds in each SDK.
 
 Use `npm run test:generated` to exercise stream boundaries, signals, DOM updates and lifecycle sequences with a repeatable seed. To reproduce a failure, run the failing property alone with the reported `SIGMX_SEED` and `SIGMX_PATH`. Keep a small regression test for any bug you confirm.
 

@@ -11,31 +11,30 @@ const view = (page) =>
     return el.value;
   });
 const displayed = (v) => (typeof v === 'number' ? String(v) : v);
-const initial =
-  (html, value) =>
-  async ({ mount, page }) => {
-    await mount(bind(html), { draft: { other: 1 } });
-    expect(await read(page)).toEqual(value);
-    expect(await page.evaluate(() => window.app.$.draft.other)).toBe(1);
-  };
-const restore =
+// Observe a missing value, then mount a fresh field with an explicit model.
+// Reset the parent and replace its editor before attempting a stale edit.
+const lifecycle =
   (html, value, next) =>
   async ({ mount, page }) => {
     await mount(`<main data-on:change="$changes++" data-on:input="$changes++">${bind(html)}</main>`, {
-      draft: { field: next },
+      draft: { other: 1 },
       changes: 0,
     });
+    expect(await read(page)).toEqual(value);
+    expect(await page.evaluate(() => window.app.$.draft.other)).toBe(1);
+    await page.evaluate((field) => {
+      const main = document.querySelector('main');
+      const fresh = main.innerHTML;
+      main.replaceChildren();
+      window.app.$.draft = { field };
+      main.innerHTML = fresh;
+    }, next);
     expect(await view(page)).toEqual(displayed(next));
     await page.evaluate((field) => {
       window.app.$.draft = { field };
     }, value);
     expect(await view(page)).toEqual(displayed(value));
     expect(await page.evaluate(() => window.app.$.changes)).toBe(0);
-  };
-const replace =
-  (html, value, next) =>
-  async ({ mount, page }) => {
-    await mount(`<main>${bind(html)}</main>`, { draft: { field: value } });
     await page.evaluate((next) => {
       const main = document.querySelector('main');
       window.old = main;
@@ -96,95 +95,33 @@ const scenarios = {
   disabled: ['<select><option disabled selected>x</option><option>y</option></select>', 'x', 'y'],
 };
 
-test('seed a missing dotted path from leading zeroes', initial(...scenarios.text));
-test('seed a missing dotted path from password whitespace', initial(...scenarios.password));
-test('seed a missing dotted path from search clear', initial(...scenarios.search));
-test('seed a missing dotted path from URL trimming', initial(...scenarios.url));
-test('seed a missing dotted path from international telephone', initial(...scenarios.tel));
-test('seed a missing dotted path from multiple addresses', initial(...scenarios.email));
-test('seed a missing dotted path from negative decimal', initial(...scenarios.numeric));
-test('seed a missing dotted path from numeric zero', initial(...scenarios.zero));
-test('seed a missing dotted path from clearing a number', initial(...scenarios.empty));
-test('seed a missing dotted path from stepped range', initial(...scenarios.range));
-test('seed a missing dotted path from color normalization', initial(...scenarios.color));
-test('seed a missing dotted path from leap day', initial(...scenarios.date));
-test('seed a missing dotted path from time with seconds', initial(...scenarios.time));
-test('seed a missing dotted path from local date and time', initial(...scenarios.local));
-test('seed a missing dotted path from multiline draft', initial(...scenarios.textarea));
-test('seed a missing dotted path from decoded entities', initial(...scenarios.escaped));
-test('seed a missing dotted path from hidden value', initial(...scenarios.hidden));
-test('seed a missing dotted path from checked default', initial(...scenarios.checkbox));
-test('seed a missing dotted path from unchecked default', initial(...scenarios.unchecked));
-test('seed a missing dotted path from custom checkbox value', initial(...scenarios.token));
-test('seed a missing dotted path from implicit radio name', initial(...scenarios.radio));
-test('seed a missing dotted path from explicit radio name', initial(...scenarios.named));
-test('seed a missing dotted path from first option fallback', initial(...scenarios.first));
-test('seed a missing dotted path from explicit selection', initial(...scenarios.chosen));
-test('seed a missing dotted path from option text fallback', initial(...scenarios.option));
-test('seed a missing dotted path from grouped options', initial(...scenarios.group));
-test('seed a missing dotted path from noncontiguous selection', initial(...scenarios.multi));
-test('seed a missing dotted path from clearing multiple choices', initial(...scenarios.unselect));
-test('seed a missing dotted path from empty multiple select', initial(...scenarios.noSelection));
-test('seed a missing dotted path from disabled selected option', initial(...scenarios.disabled));
-
-test('restore from parent state without feedback for leading zeroes', restore(...scenarios.text));
-test('restore from parent state without feedback for password whitespace', restore(...scenarios.password));
-test('restore from parent state without feedback for search clear', restore(...scenarios.search));
-test('restore from parent state without feedback for URL trimming', restore(...scenarios.url));
-test('restore from parent state without feedback for international telephone', restore(...scenarios.tel));
-test('restore from parent state without feedback for multiple addresses', restore(...scenarios.email));
-test('restore from parent state without feedback for negative decimal', restore(...scenarios.numeric));
-test('restore from parent state without feedback for numeric zero', restore(...scenarios.zero));
-test('restore from parent state without feedback for clearing a number', restore(...scenarios.empty));
-test('restore from parent state without feedback for stepped range', restore(...scenarios.range));
-test('restore from parent state without feedback for color normalization', restore(...scenarios.color));
-test('restore from parent state without feedback for leap day', restore(...scenarios.date));
-test('restore from parent state without feedback for time with seconds', restore(...scenarios.time));
-test('restore from parent state without feedback for local date and time', restore(...scenarios.local));
-test('restore from parent state without feedback for multiline draft', restore(...scenarios.textarea));
-test('restore from parent state without feedback for decoded entities', restore(...scenarios.escaped));
-test('restore from parent state without feedback for hidden value', restore(...scenarios.hidden));
-test('restore from parent state without feedback for checked default', restore(...scenarios.checkbox));
-test('restore from parent state without feedback for unchecked default', restore(...scenarios.unchecked));
-test('restore from parent state without feedback for custom checkbox value', restore(...scenarios.token));
-test('restore from parent state without feedback for implicit radio name', restore(...scenarios.radio));
-test('restore from parent state without feedback for explicit radio name', restore(...scenarios.named));
-test('restore from parent state without feedback for first option fallback', restore(...scenarios.first));
-test('restore from parent state without feedback for explicit selection', restore(...scenarios.chosen));
-test('restore from parent state without feedback for option text fallback', restore(...scenarios.option));
-test('restore from parent state without feedback for grouped options', restore(...scenarios.group));
-test('restore from parent state without feedback for noncontiguous selection', restore(...scenarios.multi));
-test('restore from parent state without feedback for clearing multiple choices', restore(...scenarios.unselect));
-test('restore from parent state without feedback for empty multiple select', restore(...scenarios.noSelection));
-test('restore from parent state without feedback for disabled selected option', restore(...scenarios.disabled));
-
-test('ignore stale edits after replacing leading zeroes', replace(...scenarios.text));
-test('ignore stale edits after replacing password whitespace', replace(...scenarios.password));
-test('ignore stale edits after replacing search clear', replace(...scenarios.search));
-test('ignore stale edits after replacing URL trimming', replace(...scenarios.url));
-test('ignore stale edits after replacing international telephone', replace(...scenarios.tel));
-test('ignore stale edits after replacing multiple addresses', replace(...scenarios.email));
-test('ignore stale edits after replacing negative decimal', replace(...scenarios.numeric));
-test('ignore stale edits after replacing numeric zero', replace(...scenarios.zero));
-test('ignore stale edits after replacing clearing a number', replace(...scenarios.empty));
-test('ignore stale edits after replacing stepped range', replace(...scenarios.range));
-test('ignore stale edits after replacing color normalization', replace(...scenarios.color));
-test('ignore stale edits after replacing leap day', replace(...scenarios.date));
-test('ignore stale edits after replacing time with seconds', replace(...scenarios.time));
-test('ignore stale edits after replacing local date and time', replace(...scenarios.local));
-test('ignore stale edits after replacing multiline draft', replace(...scenarios.textarea));
-test('ignore stale edits after replacing decoded entities', replace(...scenarios.escaped));
-test('ignore stale edits after replacing hidden value', replace(...scenarios.hidden));
-test('ignore stale edits after replacing checked default', replace(...scenarios.checkbox));
-test('ignore stale edits after replacing unchecked default', replace(...scenarios.unchecked));
-test('ignore stale edits after replacing custom checkbox value', replace(...scenarios.token));
-test('ignore stale edits after replacing implicit radio name', replace(...scenarios.radio));
-test('ignore stale edits after replacing explicit radio name', replace(...scenarios.named));
-test('ignore stale edits after replacing first option fallback', replace(...scenarios.first));
-test('ignore stale edits after replacing explicit selection', replace(...scenarios.chosen));
-test('ignore stale edits after replacing option text fallback', replace(...scenarios.option));
-test('ignore stale edits after replacing grouped options', replace(...scenarios.group));
-test('ignore stale edits after replacing noncontiguous selection', replace(...scenarios.multi));
-test('ignore stale edits after replacing clearing multiple choices', replace(...scenarios.unselect));
-test('ignore stale edits after replacing empty multiple select', replace(...scenarios.noSelection));
-test('ignore stale edits after replacing disabled selected option', replace(...scenarios.disabled));
+test('model lifecycle for leading zeroes', lifecycle(...scenarios.text));
+test('model lifecycle for password whitespace', lifecycle(...scenarios.password));
+test('model lifecycle for search clear', lifecycle(...scenarios.search));
+test('model lifecycle for URL trimming', lifecycle(...scenarios.url));
+test('model lifecycle for international telephone', lifecycle(...scenarios.tel));
+test('model lifecycle for multiple addresses', lifecycle(...scenarios.email));
+test('model lifecycle for negative decimal', lifecycle(...scenarios.numeric));
+test('model lifecycle for numeric zero', lifecycle(...scenarios.zero));
+test('model lifecycle for clearing a number', lifecycle(...scenarios.empty));
+test('model lifecycle for stepped range', lifecycle(...scenarios.range));
+test('model lifecycle for color normalization', lifecycle(...scenarios.color));
+test('model lifecycle for leap day', lifecycle(...scenarios.date));
+test('model lifecycle for time with seconds', lifecycle(...scenarios.time));
+test('model lifecycle for local date and time', lifecycle(...scenarios.local));
+test('model lifecycle for multiline draft', lifecycle(...scenarios.textarea));
+test('model lifecycle for decoded entities', lifecycle(...scenarios.escaped));
+test('model lifecycle for hidden value', lifecycle(...scenarios.hidden));
+test('model lifecycle for checked default', lifecycle(...scenarios.checkbox));
+test('model lifecycle for unchecked default', lifecycle(...scenarios.unchecked));
+test('model lifecycle for custom checkbox value', lifecycle(...scenarios.token));
+test('model lifecycle for implicit radio name', lifecycle(...scenarios.radio));
+test('model lifecycle for explicit radio name', lifecycle(...scenarios.named));
+test('model lifecycle for first option fallback', lifecycle(...scenarios.first));
+test('model lifecycle for explicit selection', lifecycle(...scenarios.chosen));
+test('model lifecycle for option text fallback', lifecycle(...scenarios.option));
+test('model lifecycle for grouped options', lifecycle(...scenarios.group));
+test('model lifecycle for noncontiguous selection', lifecycle(...scenarios.multi));
+test('model lifecycle for clearing multiple choices', lifecycle(...scenarios.unselect));
+test('model lifecycle for empty multiple select', lifecycle(...scenarios.noSelection));
+test('model lifecycle for disabled selected option', lifecycle(...scenarios.disabled));

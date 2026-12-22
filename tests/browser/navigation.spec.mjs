@@ -385,14 +385,17 @@ for (const file of ['sigmx.standalone.js', 'sigmx.standalone.all.js']) {
     const before = await page.evaluate(() => history.length);
     const searches = [
       ['one', '/catalog/find?q=one'],
-      ['two', '/archive/find?q=two'],
+      ['two', '/archive/find?q=two', 'pointer'],
       ['three', '/archive/find?q=three'],
     ];
-    for (const [term, path] of searches) {
+    for (const [term, path, activation] of searches) {
       await page.getByRole('textbox').fill(term);
-      // Activate the external submitter explicitly so its formaction participates.
-      // Rapid pointer sequences in Firefox can deliver mouseup without a click.
-      await page.getByRole('button', { name: 'Search' }).press('Enter');
+      const submit = page.getByRole('button', { name: 'Search' });
+      // Exercise the replacement submitter's formaction with a real pointer.
+      if (activation === 'pointer') {
+        await submit.hover();
+        await submit.click();
+      } else await submit.press('Enter');
       await expect(page).toHaveURL(path);
     }
     expect(visits).toEqual(searches.map(([, path]) => ['fetch', path]));
