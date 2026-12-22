@@ -4,19 +4,44 @@ description: "The repository's test suites and dev server."
 sidebar: { order: 13 }
 ---
 
-The suite has five layers, each runnable on its own:
+## Run the checks
 
-| command | what it covers | how |
-|---|---|---|
-| `npm run test:unit` | reactive graph, store, compiler, precompiler, scan, `sigmx/server`, the helper libraries | `node:test`, no DOM |
-| `npm run test:dom` | every directive, function and server-event handler, the morph, the request client with a mocked `fetch`, the runtime's mount and teardown rules | `node:test` with happy-dom as the global DOM |
-| `npm run test:audit` | the feature audit: `tests/audit/probes.mjs` holds 148 behavioural probes against the public API, and `tests/audit/features.test.mjs` pins which must pass and which are flagged as removed | `node:test` against the built `dist` |
-| `npm run test:browser` | what a simulated DOM cannot do: transitions and animations, observers, WebSocket, boost, the standalone script-tag build | Playwright drives `tests/browser/index.html` against the dev server in headless Chromium |
-| `npm run test:sdks` | the Astro integration hooks and the Hono middleware | `node:test`, requests made with `app.request()` |
+Use Node 22 for coverage. From the repository root, install dependencies with `npm ci`, then run `npm test`. This builds sigmx and runs the unit, DOM and audit suites. After a build, you can run any of these suites separately.
 
-`npm test` builds, then runs the unit, DOM and audit layers; `npm run test:all` adds the browser and SDK layers. `npm run test:coverage` prints Node's coverage report for the unit and DOM layers. `npm run audit` runs the probes against an earlier build (`main` by default, or `--ref v0.1.1`) and prints a before/after matrix. The browser layer needs Chromium once: `npx playwright install chromium`.
+| Command | What it checks |
+|---|---|
+| `npm run test:unit` | Reactive graph, store, compiler, precompiler, plugin scanner and server helpers |
+| `npm run test:dom` | Plugins, DOM updates, mocked requests, mounting and teardown |
+| `npm run test:audit` | Public API behavior, including checks that intentionally removed features stay removed |
+| `npm run test:browser` | Browser interactions, accessibility, security, layout, streaming and the standalone bundles |
+| `npm run test:sdks` | Astro, Hono and EmDash integrations. Run `npm ci` in each SDK directory first. |
 
-The DOM layer mirrors `src/plugins/`: every plugin source file has a test file of the same name under `tests/dom/directives`, `tests/dom/functions` or `tests/dom/server-events`, and a guard test fails when one is missing. Browser-only APIs (observers, `animate`, WebSocket, `CSS.supports`) are stubbed in those tests; the browser layer runs the real thing.
+`npm run test:all` combines `npm test`, the browser suite and the SDK suites. To compare public API behavior against another revision, use `npm run audit` for `main` or `npm run audit -- --ref v0.1.1` for a specific tag.
+
+## Browser checks
+
+The default browser is Chromium. To run the same projects as CI with retries disabled, install all three engines and run the suite from the repository root.
+
+```bash
+npx playwright install chromium firefox webkit
+SIGMX_CROSS_BROWSER=1 npm run test:browser -- --retries=0
+```
+
+For a focused run, add a file name such as `navigation.spec.mjs` after `--`. A scenario run on three engines produces three results. Check the skipped cases as well as the pass count. For example, native input composition tests use a Chromium-specific interface.
+
+The separate `test:website` and `test:examples` scripts exercise built pages and applications. See the [contributor guide](https://github.com/wrux/sigmx/blob/main/CONTRIBUTING.md) for build steps and the manual screen-reader checklist. Automated checks can inspect focus and accessibility information, but actual speech needs a listening pass.
+
+## Coverage and generated cases
+
+`npm run test:coverage` rebuilds sigmx and requires 100% line, branch and function coverage across the emitted JavaScript modules in the unit, DOM and audit suites. The reporter also checks for executable modules the tests never loaded. The two minified standalone bundles run separately in browsers. After `npm run test:sdks`, use `npm run test:coverage:sdks` to check the same thresholds in each SDK.
+
+Use `npm run test:generated` to exercise stream boundaries, signals, DOM updates and lifecycle sequences with a repeatable seed. To reproduce a failure, run the failing property alone with the reported `SIGMX_SEED` and `SIGMX_PATH`. Keep a small regression test for any bug you confirm.
+
+Pull requests also run mutation tests on selected modules. These deliberately change code to check whether an assertion fails. The extended **Generated checks** workflow runs on demand for changes that need more scrutiny or for a release candidate. It includes a longer cross-browser endurance test.
+
+## Writing a DOM test
+
+The DOM layer mirrors `src/plugins/`: every plugin source file has a test file of the same name under `tests/dom/directives`, `tests/dom/functions` or `tests/dom/server-events`, and a guard test fails when one is missing. Browser-only APIs (observers, `animate`, WebSocket, `CSS.supports`) use stubs in those tests. Verify native behavior in the browser suite.
 
 The DOM layer is where most tests belong. Its helper (`tests/dom/helpers.mjs`) creates an instance observing a stage element, collects everything reported through `onError`, and tears it all down when the test ends:
 
@@ -29,14 +54,10 @@ test('text renders a signal', async (t) => {
 });
 ```
 
-`mockFetch(t, handler)` replaces `fetch` for one test and records every request; `htmlResponse`, `jsonResponse`, `sseResponse` and `streamResponse` build the replies. Reach for the browser harness only when the behaviour depends on layout, animation or a real network stack.
+`mockFetch(t, handler)` replaces `fetch` for one test and records every request. `htmlResponse`, `jsonResponse`, `sseResponse` and `streamResponse` build the replies. Reach for the browser harness only when the behaviour depends on layout, animation or a real network stack.
 
-The dev server the browser layer uses is also handy on its own; it serves the repository and provides event-stream, JSON, HTML, form and WebSocket endpoints under `/api`:
+## Development server
 
-```bash
-npm run dev       # http://localhost:8765, suite at /tests/browser/index.html
-```
+Run `npm run dev` to serve the repository at `http://localhost:8765`. Open `/tests/browser/index.html` for the in-page checks. The server also provides event-stream, JSON, HTML, form and WebSocket endpoints under `/api`.
 
-Continuous integration runs every layer on each push and pull request (`.github/workflows/ci.yml`): lint, type-check, the unit, DOM and audit tests and the size script on Node 20 and 22, the Astro, EmDash and Hono SDK suites, the browser layer, the docs build and the example apps.
-
-Other scripts: `npm run check` (type-check), `npm run lint` and `npm run format` (Biome), `npm run build` (one ESM module per source file plus `.d.ts`, and the standalone bundle), `npm run size` (this site's size tables).
+[CI](https://github.com/wrux/sigmx/blob/main/.github/workflows/ci.yml) runs on pull requests, pushes to `main` and manual dispatch. Before submitting a change, use `npm run check` for types, `npm run lint` for style and `npm run size -- --check` after a build to verify the published size tables.
