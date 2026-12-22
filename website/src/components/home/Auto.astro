@@ -118,10 +118,8 @@ const marked = lines
 ---
 <Section id="auto" title="You write the markup. The scanner writes the bundle.">
   <Fragment slot="lede">
-    Auto mode reads your source the way a CSS framework scans for class names. Every attribute and action it finds
-    drops its plugin into the bundle, along with the plugins that one needs; the other
-    {sizes.perPlugin.length - sel.plugins.length} never leave the bundler. Nothing to maintain, nothing to forget,
-    nothing shipped by accident.
+    Auto mode scans your markup for attributes and actions. It bundles the plugins they use and their dependencies.
+    In this example, the other {sizes.perPlugin.length - sel.plugins.length} plugins stay out of the bundle.
   </Fragment>
 
   <div class:list={['run grid grid-cols-2 items-stretch gap-4 max-[60rem]:grid-cols-1', figure]}>
