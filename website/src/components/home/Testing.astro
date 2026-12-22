@@ -1,0 +1,52 @@
+---
+import Section from './Section.astro';
+import { figure } from './ui';
+
+const checks = [
+  ['DOM updates', 'Move a row mid-edit. The field keeps its draft, focus and selection.'],
+  ['Accessibility', 'Press Escape to close a dialog. Focus returns to the button that opened it.'],
+  ['Requests', 'Go back, then forward. A late response can’t overwrite the current page.'],
+  ['Performance', 'Replay 500 unchanged rows. The browser makes zero DOM writes.'],
+  ['Security', 'Precompiled expressions run under a strict Content Security Policy.'],
+];
+---
+<Section id="testing" title="Tested in real browsers.">
+  <Fragment slot="lede">
+    What happens when the server updates a form while you’re typing? Every pull request runs through <strong class="text-bright">Chromium, Firefox and WebKit</strong> to check details like these.
+  </Fragment>
+
+  <div class:list={[figure, 'grid overflow-hidden rounded-2xl border border-line-strong bg-panel min-[54rem]:grid-cols-[2fr_3fr]']}>
+    <div class="relative isolate flex flex-col justify-center gap-5 overflow-hidden border-line-strong p-[clamp(1.35rem,4vw,3.25rem)] max-[54rem]:border-b min-[54rem]:border-r">
+      <svg class="absolute top-0 right-0 -z-1 h-32 w-40 text-accent/15" viewBox="0 0 160 128" aria-hidden="true">
+        {Array.from({ length: 12 }, (_, i) => <path d={`M${i * 14} 0l-72 128`} stroke="currentColor" stroke-width="4" />)}
+      </svg>
+      <div>
+        <p class="font-mono text-xs tracking-[0.12em] text-soft uppercase">Coverage required in CI</p>
+        <p class="mt-3 text-[clamp(4.5rem,8vw,7rem)] leading-none font-bold tracking-[-0.075em] text-accent">100%</p>
+      </div>
+      <p class="max-w-[33ch] text-[1.05rem] leading-relaxed text-soft">
+        The core and SDK suites cover every line, branch and function in the emitted JavaScript modules.
+      </p>
+      <a href="/docs/guides/testing/" class="group inline-flex min-h-11 w-fit items-center gap-2 font-bold text-bright hover:text-accent">
+        How we test sigmx
+        <svg class="size-4 text-accent transition-transform group-hover:translate-x-1 motion-reduce:transition-none" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path d="M2 8h12M9 3l5 5-5 5" />
+        </svg>
+      </a>
+    </div>
+    <div class="px-[clamp(1.35rem,3vw,2.5rem)] py-7">
+      <h3 class="mb-2 text-xl leading-tight font-bold tracking-tight text-bright">Inside the browser suite</h3>
+      <ul class="divide-y divide-line">
+        {checks.map(([name, detail]) => (
+          <li class="grid grid-cols-[1.15rem_1fr] items-start gap-x-3 py-4 text-[0.94rem] leading-normal last:pb-0">
+            <svg class="mt-0.5 size-[1.15rem] text-accent" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true">
+              <circle cx="10" cy="10" r="9" stroke-opacity=".4" />
+              <path d="m5.5 10 3 3 6-6" stroke-width="1.7" />
+            </svg>
+            <p class="text-pretty text-soft"><strong class="mr-1 text-bright">{name}.</strong> {detail}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</Section>

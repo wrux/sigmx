@@ -1,8 +1,22 @@
 ---
 title: "Testing and development"
-description: "The repository's test suites and dev server."
+description: "How sigmx checks coverage, browser behaviour, accessibility and performance, and how to run the suites locally."
 sidebar: { order: 13 }
 ---
+
+## What the tests protect
+
+The core and SDK suites require 100% line, branch and function coverage of the emitted JavaScript modules. That tells us which code ran. To check how it behaves, we also exercise the standalone builds and real interactions in Chromium, Firefox and WebKit.
+
+| When this happens | What we check |
+|---|---|
+| The server moves a row while you type | The same field keeps focus, its draft and the selected text. Removed rows stop receiving events. |
+| Back and Forward requests finish out of order | A late response cannot overwrite the current page. |
+| A server replays 500 unchanged rows | A mutation observer sees zero writes. Updating a single label changes only its text node. |
+| A keyboard user closes a dialog | Focus returns to the opener. The background becomes available again. |
+| A site blocks dynamic code evaluation | Precompiled expressions still work under a strict Content Security Policy. |
+
+See the [browser scenarios](https://github.com/wrux/sigmx/tree/main/tests/browser) or the [CI workflow](https://github.com/wrux/sigmx/blob/main/.github/workflows/ci.yml) for the assertions and commands.
 
 ## Run the checks
 
