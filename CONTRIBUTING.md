@@ -63,11 +63,11 @@ SIGMX_CROSS_BROWSER=1 npm run test:browser
 - To check build-time plugin selection separately, run `npm run test:mutation -- stryker.scan.config.mjs` after building. Inspect `test-results/scan-mutation.json`. The scanner tests killed 176 of 187 mutations (94.12%) with no timeouts. Six survivors relax metadata checks on built-ins that currently all export plugin objects. Two omit direct boost dependencies that its HTTP actions also include. Two relax quote stripping for argument names that are already valid identifiers. One adds an unknown default export that selection ignores.
 - Before a release, repeat the generated runs with fresh seeds, review the race and cleanup cases and compare performance on the same machine. Record the ten-minute stress results and the manual screen reader checks separately.
 
-### Stream proof
+### Lean proofs
 
-For changes to [SSE framing](src/lib/sse.ts), install Lean via elan and run `npm run test:lean` on Node 22. Elan reads the pinned version from `proofs/lean-toolchain`. The command rebuilds Sigmx and checks [the model](proofs/Stream.lean) and [the production reader](proofs/check.mjs) together. The [stream workflow](.github/workflows/lean.yml) runs on relevant pull requests and on demand.
+For changes to stream framing, signal merging or reactive scheduling, install Lean via elan and run `npm run test:lean` on Node 22. Elan reads the pinned version from `proofs/lean-toolchain`. The command rebuilds Sigmx, checks the theorems in [proofs](proofs) and [compares the executable models with the compiled runtime](proofs/check.mjs). The [workflow](.github/workflows/lean.yml) runs on relevant pull requests and on demand.
 
-The model starts with decoded characters. Keep the whole-input specification independent of the streaming implementation. When changing framing, check the theorem against the intended behaviour and preserve any failing byte sequences as regression tests. See the [testing guide](website/src/content/docs/docs/guides/testing.md#the-lean-proof) for the proof boundary.
+Keep the models independent of production code. List new theorems in the module’s axiom check, update the [documented assumptions](website/src/content/docs/docs/guides/testing.md#lean-proofs) and preserve minimal failing inputs as regression tests.
 
 ### Screen reader release check
 
