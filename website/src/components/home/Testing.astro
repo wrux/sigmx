@@ -2,6 +2,13 @@
 import Section from './Section.astro';
 import { figure } from './ui';
 
+// Count a browser scenario once, regardless of how many engines run it.
+const stats = [
+  ['1,006', 'Core and SDK tests'],
+  ['796', 'Browser scenarios'],
+  ['180,000', 'Generated cases per extended run'],
+];
+
 const checks = [
   ['DOM updates', 'Move a row mid-edit. The field keeps its draft, focus and selection.'],
   ['Accessibility', 'Press Escape to close a dialog. Focus returns to the button that opened it.'],
@@ -10,12 +17,21 @@ const checks = [
   ['Security', 'Precompiled expressions run under a strict Content Security Policy.'],
 ];
 ---
-<Section id="testing" title="Tested in real browsers.">
+<Section id="testing" title="The most thoroughly tested sigmx yet.">
   <Fragment slot="lede">
-    What happens when the server updates a form while you’re typing? Every pull request runs through <strong class="text-bright">Chromium, Firefox and WebKit</strong> to check details like these.
+    We even test the tests. On every pull request, we deliberately change parts of the engine to see which mistakes the suite catches. We also check real interactions in three browser engines.
   </Fragment>
 
-  <div class:list={[figure, 'grid overflow-hidden rounded-2xl border border-line-strong bg-panel min-[54rem]:grid-cols-[2fr_3fr]']}>
+  <dl class:list={[figure, 'grid grid-cols-[1fr_1fr_1.2fr] gap-y-6 border-t border-line-strong py-8 max-[36rem]:grid-cols-2']}>
+    {stats.map(([value, label]) => (
+      <div class="flex flex-col-reverse justify-end gap-2 border-line-strong px-[clamp(1rem,3vw,3rem)] first:pl-0 last:pr-0 not-first:border-l max-[36rem]:last:col-span-2 max-[36rem]:last:border-l-0 max-[36rem]:last:pl-0">
+        <dt class="text-sm leading-snug text-soft">{label}</dt>
+        <dd class="text-[clamp(2.1rem,4vw,3.25rem)] leading-none font-bold tracking-[-0.05em] text-bright tabular-nums">{value}</dd>
+      </div>
+    ))}
+  </dl>
+
+  <div class="grid overflow-hidden rounded-2xl border border-line-strong bg-panel min-[54rem]:grid-cols-[2fr_3fr]">
     <div class="relative isolate flex flex-col justify-center gap-5 overflow-hidden border-line-strong p-[clamp(1.35rem,4vw,3.25rem)] max-[54rem]:border-b min-[54rem]:border-r">
       <svg class="absolute top-0 right-0 -z-1 h-32 w-40 text-accent/15" viewBox="0 0 160 128" aria-hidden="true">
         {Array.from({ length: 12 }, (_, i) => <path d={`M${i * 14} 0l-72 128`} stroke="currentColor" stroke-width="4" />)}
@@ -35,7 +51,7 @@ const checks = [
       </a>
     </div>
     <div class="px-[clamp(1.35rem,3vw,2.5rem)] py-7">
-      <h3 class="mb-2 text-xl leading-tight font-bold tracking-tight text-bright">Inside the browser suite</h3>
+      <h3 class="mb-2 text-xl leading-tight font-bold tracking-tight text-bright">Chromium, Firefox and WebKit</h3>
       <ul class="divide-y divide-line">
         {checks.map(([name, detail]) => (
           <li class="grid grid-cols-[1.15rem_1fr] items-start gap-x-3 py-4 text-[0.94rem] leading-normal last:pb-0">

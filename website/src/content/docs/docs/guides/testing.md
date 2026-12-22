@@ -18,6 +18,14 @@ The core and SDK suites require 100% line, branch and function coverage of the e
 
 See the [browser scenarios](https://github.com/wrux/sigmx/tree/main/tests/browser) or the [CI workflow](https://github.com/wrux/sigmx/blob/main/.github/workflows/ci.yml) for the assertions and commands.
 
+## How we count tests
+
+The homepage counts 916 core tests and 90 SDK tests. Each of the 796 browser scenarios counts once, even when it runs on all three engines. You can inspect the browser list with `npm run test:browser -- --list`.
+
+The optional [extended run](https://github.com/wrux/sigmx/blob/main/.github/workflows/generated.yml) generates 20,000 inputs for each of nine properties. Those 180,000 cases use a seed so that failures can be reproduced. The workflow also exercises 10,000 sequences of actions such as mounting a component, cancelling a request and removing the component before the response arrives.
+
+Mutation testing checks whether a deliberate change to the engine makes a test fail. In the [core mutation review](https://github.com/wrux/sigmx/blob/main/CONTRIBUTING.md#coverage-and-generated-checks), tests failed for 646 of 671 changes. Six more timed out. We reviewed the remaining 19 to identify equivalent behaviour and assumptions the tests rely on.
+
 ## Run the checks
 
 Use Node 22 for coverage. From the repository root, install dependencies with `npm ci`, then run `npm test`. This builds sigmx and runs the unit, DOM and audit suites. After a build, you can run any of these suites separately.
