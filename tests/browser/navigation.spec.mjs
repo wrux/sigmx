@@ -390,7 +390,9 @@ for (const file of ['sigmx.standalone.js', 'sigmx.standalone.all.js']) {
     ];
     for (const [term, path] of searches) {
       await page.getByRole('textbox').fill(term);
-      await page.getByRole('button', { name: 'Search' }).click();
+      // Activate the external submitter explicitly so its formaction participates.
+      // Rapid pointer sequences in Firefox can deliver mouseup without a click.
+      await page.getByRole('button', { name: 'Search' }).press('Enter');
       await expect(page).toHaveURL(path);
     }
     expect(visits).toEqual(searches.map(([, path]) => ['fetch', path]));
