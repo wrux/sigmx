@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `data-boost` now respects the document’s base URL and default target. As with native forms, GET submissions replace the action’s query string and POST submissions keep it. Put parameters that should survive a GET submission in hidden inputs.
+
+- When a morph removes `open` from a dialog, it now closes the dialog through the browser’s native API. A hidden modal can no longer block interaction with the page after that patch.
+
 - Back and Forward now restore the right page when a morph replaces a `data-boost` container. Sibling and nested containers issue one history request per Sigmx instance.
 
 - Named form controls no longer mask DOM methods during directive discovery, listener registration, cleanup, form submission or DOM patches. Signal objects now render as `[object Object]` during string conversion.
