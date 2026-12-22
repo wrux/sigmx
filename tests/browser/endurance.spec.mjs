@@ -248,10 +248,14 @@ test('repeated mount, replacement and teardown release handlers and detached nod
   const heapBytes = session ? quarters(samples.map((s) => s.after.heapBytes)) : null;
   const first = cycleMs[0];
   const last = cycleMs.at(-1);
+  const elapsedMs = samples.at(-1).elapsed;
+  const totalOverrunMs = elapsedMs - paced * 1000;
   const maxOverrunMs = Math.max(...samples.map((s) => s.overrunMs));
   const summary = {
     completed,
     paced,
+    elapsedMs,
+    totalOverrunMs,
     maxOverrunMs,
     before,
     after: samples.at(-1).after,
@@ -267,7 +271,9 @@ test('repeated mount, replacement and teardown release handlers and detached nod
       `| ${label} | ${values.map((v) => v.toFixed(3)).join(' | ')} | ${values[0] ? `${((values[3] / values[0] - 1) * 100).toFixed(1)}%` : 'n/a'} |\n`;
     appendFileSync(
       process.env.GITHUB_STEP_SUMMARY,
-      `### ${browserName} endurance\n\n${completed} cycles. Largest sampling overrun ${maxOverrunMs} ms.\n\n` +
+      `### ${browserName} endurance\n\n${completed} cycles. After the initial burst, ` +
+        `${paced} one-second batches took ${(elapsedMs / 1000).toFixed(3)} s. ` +
+        `Sampling overrun totaled ${totalOverrunMs} ms, with a maximum of ${maxOverrunMs} ms.\n\n` +
         '| Paced median | Q1 | Q2 | Q3 | Q4 | Change from Q1 to Q4 |\n|---|---:|---:|---:|---:|---:|\n' +
         row('ms per cycle', cycleMs) +
         (heapBytes
