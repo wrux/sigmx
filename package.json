@@ -118,6 +118,7 @@
     "test:coverage": "npm run build && node tests/package/coverage.mjs && node scripts/test-coverage.mjs .",
     "test:coverage:sdks": "node scripts/test-coverage.mjs sdks/astro sdks/hono sdks/emdash",
     "test:generated": "node --test tests/unit/properties.test.mjs tests/dom/properties.test.mjs",
+    "test:lean": "npm run build && node proofs/check.mjs",
     "test:mutation": "npx --yes @stryker-mutator/core@9.6.1 run",
     "test:sdks": "npm --prefix sdks/astro test && npm --prefix sdks/hono test && npm --prefix sdks/emdash test",
     "test:all": "npm test && npm run test:browser && npm run test:sdks",

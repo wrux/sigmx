@@ -66,4 +66,17 @@ const checks = [
       </ul>
     </div>
   </div>
+
+  <div class="mt-7 flex items-start gap-5 max-[36rem]:gap-3">
+    <span aria-hidden="true" class="grid size-11 shrink-0 place-items-center rounded-lg bg-accent-low font-mono text-2xl text-accent">∀</span>
+    <div>
+      <h3 class="text-xl leading-tight font-bold tracking-tight text-bright">What happens if a signal changes twice?</h3>
+      <p class="mt-2 max-w-[78ch] text-pretty text-soft">
+        A direct observer should see the final value once per batch. Dispose it before the batch ends and it should stay silent. We use <strong class="text-bright">Lean 4</strong> to prove rules like these for models of signals, effects and event streams. Then we check the shipped code against those models.
+      </p>
+      <a class="mt-2 inline-flex items-center gap-2 font-bold text-accent-high hover:underline" href="/docs/guides/testing/#lean-proofs">
+        Explore the proofs <span aria-hidden="true">→</span>
+      </a>
+    </div>
+  </div>
 </Section>

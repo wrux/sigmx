@@ -26,6 +26,43 @@ The optional [extended run](https://github.com/wrux/sigmx/blob/main/.github/work
 
 Mutation testing checks whether a deliberate change to the engine makes a test fail. In the [core mutation review](https://github.com/wrux/sigmx/blob/main/CONTRIBUTING.md#coverage-and-generated-checks), tests failed for 646 of 671 changes. Six more timed out. We reviewed the remaining 19 to identify equivalent behaviour and assumptions the tests rely on.
 
+## Lean proofs
+
+Lean checks mathematical models of three parts of sigmx. We also [run those models alongside the compiled TypeScript](https://github.com/wrux/sigmx/blob/main/proofs/check.mjs) on repeatable inputs. A theorem applies to every input satisfying its assumptions. The comparison can uncover mistakes in either implementation, but it only checks the inputs we run.
+
+### Signal merges
+
+Suppose a form already has a value for `user`. A default for `user.name` must leave that value alone. Conversely, if `user.name` already exists, a default for `user` must preserve the namespace and its children.
+
+The [merge model](https://github.com/wrux/sigmx/blob/main/proofs/Merge.lean) represents each path as missing, a namespace or a numeric leaf. It assumes a leaf’s ancestors are namespaces. Lean checks that `ifMissing` preserves existing leaves, unrelated paths stay unchanged, and rejected paths have no effect. An ordinary valid write wins at its path after any sequence of earlier writes. Repeating that write or deletion has no further effect.
+
+We compare 942 sequences with the compiled store after each operation, using nested objects, dotted keys and scoped merges. Empty path segments stay in the key because an empty scope means the root. The model covers individual leaf writes and removals. Arrays, computed leaves and empty object patches are outside its scope.
+
+### Batches and effects
+
+Consider a signal that goes from 0 to 1 and back to 0 in a batch. An effect reading it directly runs once at the end and sees 0. An effect reading only its computed parity sees no change and skips the run, provided nobody reads that computed value mid-batch.
+
+The [reactive model](https://github.com/wrux/sigmx/blob/main/proofs/Reactive.lean) proves when a direct observer is queued and that disposal cancels queued work. It also proves that two pure computed branches joined downstream produce the same notification as one combined computation. For a single store path, replaying the reported patch gives the same final value as applying every write, including deletion.
+
+We compare 2,048 sequences of nested batches with the runtime, checking intermediate silence, final notifications, patch contents and later writes after disposal. The model assumes natural numbers, fixed dependencies, pure computations and observers that do not write back. Dynamic dependencies, errors, reentrant writes and browser scheduling still need runtime tests.
+
+### Event streams
+
+A network read can end halfway through a line ending. Imagine one read ends in `data: hello\r` and the next starts with `\n`. Counting those characters as two line breaks would end the event too early.
+
+We modelled two ways to read a finite stream in [Lean 4](https://github.com/wrux/sigmx/blob/main/proofs/Stream.lean). One takes the entire decoded text, normalises CR, LF and CRLF, then splits at blank lines. The other reads one chunk at a time, remembering a trailing CR and a pending newline. Both keep the final block at the end of the stream.
+
+Lean checks two results for every finite input.
+
+- `StreamModel.correct` shows that the incremental reader produces exactly the blocks specified by the whole-input reader.
+- `StreamModel.chunk_invariant` shows that any two ways of splitting the same decoded text produce identical blocks in the same order. This includes empty chunks.
+
+The proof covers the model after decoding. UTF-8 decoding, field parsing, cancellation and the TypeScript implementation remain outside the theorem. A [separate check](https://github.com/wrux/sigmx/blob/main/proofs/check.mjs) runs the compiled Sigmx reader on 2,896 byte chunkings, including cuts inside multibyte characters. It compares emitted events and final stream metadata with the model’s blocks processed through the same field parser.
+
+### Reproduce the proofs
+
+To reproduce the checks, install the repository dependencies and make Lean 4 available through elan. Run `npm run test:lean` from the repository root. The `proofs/lean-toolchain` file pins the version. Lean runs only during development and CI.
+
 ## Run the checks
 
 Use Node 22 for coverage. From the repository root, install dependencies with `npm ci`, then run `npm test`. This builds sigmx and runs the unit, DOM and audit suites. After a build, you can run any of these suites separately.
