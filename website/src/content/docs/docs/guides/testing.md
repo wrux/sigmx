@@ -26,6 +26,21 @@ The optional [extended run](https://github.com/wrux/sigmx/blob/main/.github/work
 
 Mutation testing checks whether a deliberate change to the engine makes a test fail. In the [core mutation review](https://github.com/wrux/sigmx/blob/main/CONTRIBUTING.md#coverage-and-generated-checks), tests failed for 646 of 671 changes. Six more timed out. We reviewed the remaining 19 to identify equivalent behaviour and assumptions the tests rely on.
 
+## The Lean proof
+
+A network read can end halfway through a line ending. Imagine one read ends in `data: hello\r` and the next starts with `\n`. Counting those characters as two line breaks would end the event too early.
+
+We modelled two ways to read a finite stream in [Lean 4](https://github.com/wrux/sigmx/blob/main/proofs/Stream.lean). One takes the entire decoded text, normalises CR, LF and CRLF, then splits at blank lines. The other reads one chunk at a time, remembering a trailing CR and a pending newline. Both keep the final block at the end of the stream.
+
+Lean checks two results for every finite input.
+
+- `StreamModel.correct` shows that the incremental reader produces exactly the blocks specified by the whole-input reader.
+- `StreamModel.chunk_invariant` shows that any two ways of splitting the same decoded text produce identical blocks in the same order. This includes empty chunks.
+
+The proof covers the model after decoding. UTF-8 decoding, field parsing, cancellation and the TypeScript implementation remain outside the theorem. A [separate check](https://github.com/wrux/sigmx/blob/main/proofs/check.mjs) runs the compiled Sigmx reader on 2,896 byte chunkings, including cuts inside multibyte characters. It compares emitted events and final stream metadata with the model’s blocks processed through the same field parser.
+
+To reproduce the check, install the repository dependencies and make Lean 4 available through elan. Run `npm run test:lean` from the repository root. The `proofs/lean-toolchain` file pins the version. Lean runs only during development and CI.
+
 ## Run the checks
 
 Use Node 22 for coverage. From the repository root, install dependencies with `npm ci`, then run `npm test`. This builds sigmx and runs the unit, DOM and audit suites. After a build, you can run any of these suites separately.

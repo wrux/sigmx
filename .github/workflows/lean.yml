@@ -1,0 +1,31 @@
+name: Stream proof
+
+on:
+  pull_request:
+    paths:
+      - 'proofs/**'
+      - 'src/lib/sse.ts'
+      - '.github/workflows/lean.yml'
+      - 'package.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  stream:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install the pinned Lean toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends elan
+          elan toolchain install "$(cat proofs/lean-toolchain)"
+      - run: npm run test:lean
