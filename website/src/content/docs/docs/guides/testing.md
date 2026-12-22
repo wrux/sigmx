@@ -37,7 +37,7 @@ The separate `test:website` and `test:examples` scripts exercise built pages and
 
 Use `npm run test:generated` to exercise stream boundaries, signals, DOM updates and lifecycle sequences with a repeatable seed. To reproduce a failure, run the failing property alone with the reported `SIGMX_SEED` and `SIGMX_PATH`. Keep a small regression test for any bug you confirm.
 
-Pull requests also run mutation tests on selected modules. These deliberately change code to check whether an assertion fails. The extended **Generated checks** workflow runs on demand for changes that need more scrutiny or for a release candidate. It includes a longer cross-browser endurance test.
+Pull requests also run mutation tests on selected modules. These deliberately change code to check whether an assertion fails. The **Generated checks** workflow runs on demand. Choose 120 seconds for a quick browser stress test or 600 seconds for a release candidate. The three browser engines run in parallel.
 
 ## Writing a DOM test
 

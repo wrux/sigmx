@@ -13,7 +13,7 @@ npm run test:coverage:sdks
 npm run test:package -- --sdks
 ```
 
-Check the browser and example results for the same revision. Follow the [release checks](CONTRIBUTING.md#coverage-and-generated-checks) for generated cases, endurance and screen-reader verification. The npm publish hooks only run a subset of these checks.
+Check the browser and example results for the same revision. Follow the [release checks](CONTRIBUTING.md#coverage-and-generated-checks) for generated cases, the ten-minute browser stress test and screen-reader verification. The npm publish hooks only run a subset of these checks.
 
 ## Publish
 

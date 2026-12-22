@@ -2,6 +2,12 @@ name: Generated checks
 
 on:
   workflow_dispatch:
+    inputs:
+      stress_seconds:
+        description: Browser stress duration in seconds (120 for a quick check, 600 for a release)
+        type: choice
+        default: '120'
+        options: ['120', '600']
 
 permissions:
   contents: read
@@ -30,7 +36,7 @@ jobs:
         env:
           SIGMX_CROSS_BROWSER: '1'
           SIGMX_BROWSER_CYCLES: '10000'
-          SIGMX_SOAK_SECONDS: '120'
+          SIGMX_SOAK_SECONDS: ${{ inputs.stress_seconds }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

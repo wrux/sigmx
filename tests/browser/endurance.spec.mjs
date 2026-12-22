@@ -179,14 +179,15 @@ test('repeated mount, replacement and teardown release handlers and detached nod
       }
       return (performance.now() - start) / n;
     };
-    // Keep Playwright traces bounded during a long soak by sampling in-page.
-    // Count completed batches. A suspended machine must not skip work or catch up in a burst.
-    window.sample = async (count) => {
+    // Run batches back to back, yielding to browser tasks after each one.
+    // Cap the time credited to a batch so sleep cannot satisfy the stress target.
+    window.sample = async (ms) => {
       const times = [];
-      for (let i = 0; i < count; i++) {
+      while (ms > 0) {
         const start = performance.now();
         times.push(await window.cycle(100));
-        await new Promise((resolve) => delay(resolve, Math.max(0, 1000 - (performance.now() - start))));
+        await new Promise((resolve) => delay(resolve, 0));
+        ms -= Math.min(1000, performance.now() - start);
       }
       return times;
     };
@@ -207,22 +208,22 @@ test('repeated mount, replacement and teardown release handlers and detached nod
   const burst = times.length;
   const start = performance.now();
   let completed = cycles;
-  let paced = 0;
+  let stressSeconds = 0;
   do {
-    const count = Math.min(30, seconds - paced);
+    const count = Math.min(10, seconds - stressSeconds);
     if (count) {
-      const batch = await page.evaluate((n) => window.sample(n), count);
-      expect(batch).toHaveLength(count);
+      const batch = await page.evaluate((n) => window.sample(n), count * 1000);
+      expect(batch.length).toBeGreaterThanOrEqual(count);
       times.push(...batch);
       completed += batch.length * 100;
-      paced += count;
+      stressSeconds += count;
     }
     const elapsed = Math.round(performance.now() - start);
     const overrunMs = elapsed - (samples.at(-1)?.elapsed ?? 0) - count * 1000;
     const after = session && (await counters());
     const bundleBatches = await page.evaluate(() => window.bundleBatches);
     // Include the warm-up batch in each standalone's count.
-    for (const file of bundles) expect(bundleBatches[file]).toBe(1 + burst + paced);
+    for (const file of bundles) expect(bundleBatches[file]).toBe(1 + times.length);
     samples.push({ elapsed, completed, overrunMs, after, bundleBatches });
     if (seconds) console.log(browserName, samples.at(-1));
     if (session) {
@@ -231,9 +232,9 @@ test('repeated mount, replacement and teardown release handlers and detached nod
       expect(after.nodes).toBeLessThanOrEqual(before.nodes + 5);
     }
     expect(errors).toEqual([]);
-  } while (paced < seconds);
-  expect(completed).toBe(cycles + seconds * 100);
-  // Keep the burst out of paced measurements. Sort only copies so the attachment
+  } while (stressSeconds < seconds);
+  expect(completed).toBe(cycles + (times.length - burst) * 100);
+  // Keep the burst out of stress measurements. Sort only copies so the attachment
   // retains the original time series, including stalls inside a quarter.
   const comparable = seconds ? times.slice(burst) : times;
   const quarters = (values) => {
@@ -249,11 +250,11 @@ test('repeated mount, replacement and teardown release handlers and detached nod
   const first = cycleMs[0];
   const last = cycleMs.at(-1);
   const elapsedMs = samples.at(-1).elapsed;
-  const totalOverrunMs = elapsedMs - paced * 1000;
+  const totalOverrunMs = elapsedMs - stressSeconds * 1000;
   const maxOverrunMs = Math.max(...samples.map((s) => s.overrunMs));
   const summary = {
     completed,
-    paced,
+    stressSeconds,
     elapsedMs,
     totalOverrunMs,
     maxOverrunMs,
@@ -272,9 +273,9 @@ test('repeated mount, replacement and teardown release handlers and detached nod
     appendFileSync(
       process.env.GITHUB_STEP_SUMMARY,
       `### ${browserName} endurance\n\n${completed} cycles. After the initial burst, ` +
-        `${paced} one-second batches took ${(elapsedMs / 1000).toFixed(3)} s. ` +
+        `the ${stressSeconds} s stress phase took ${(elapsedMs / 1000).toFixed(3)} s. ` +
         `Sampling overrun totaled ${totalOverrunMs} ms, with a maximum of ${maxOverrunMs} ms.\n\n` +
-        '| Paced median | Q1 | Q2 | Q3 | Q4 | Change from Q1 to Q4 |\n|---|---:|---:|---:|---:|---:|\n' +
+        '| Stress median | Q1 | Q2 | Q3 | Q4 | Change from Q1 to Q4 |\n|---|---:|---:|---:|---:|---:|\n' +
         row('ms per cycle', cycleMs) +
         (heapBytes
           ? row(
