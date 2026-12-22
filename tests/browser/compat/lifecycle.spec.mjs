@@ -168,12 +168,16 @@ for (const directive of ['collapse', 'transition']) {
 }
 
 test('a resized element stops reporting when removed', async ({ page, mount }) => {
-  await mount('<aside style="width:10px" data-on-resize="$width=el.clientWidth"></aside>');
+  // Give the observer a visible box and resize in a fresh rendering frame.
+  await mount('<aside style="width:10px;height:10px" data-on-resize="$width=el.clientWidth"></aside>');
   const width = () => page.evaluate(() => window.app.$.width);
   await expect.poll(width).toBe(10);
-  await page.locator('aside').evaluate((el) => {
+  const actual = await page.locator('aside').evaluate(async (el) => {
+    await new Promise(requestAnimationFrame);
     el.style.width = '80px';
+    return el.clientWidth;
   });
+  expect(actual).toBe(80);
   await expect.poll(width).toBe(80);
   await page.locator('aside').evaluate((el) => {
     el.remove();
