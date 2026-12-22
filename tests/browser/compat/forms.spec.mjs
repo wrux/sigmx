@@ -1,6 +1,5 @@
 import { expect, test } from './fixture.mjs';
 
-// htmx validation, parameters, hx-include, hx-boost, hx-params. Use real successful controls.
 for (const [name, field] of [
   ['required', '<input required>'],
   ['pattern', '<input pattern="[0-9]+" value="bad">'],

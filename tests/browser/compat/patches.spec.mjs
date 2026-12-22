@@ -1,6 +1,6 @@
 import { expect, test } from './fixture.mjs';
 
-// htmx partials and out-of-band swaps use top-level ids in Sigmx.
+// Without a selector, each top-level id identifies a separate patch target.
 for (const id of ['row', 'a.b', 'a:b', 'a[b]', '42', '東京', 'a b']) {
   test(`a multi-target response matches the literal id "${id}" and ignores missing targets`, async ({
     page,
@@ -71,7 +71,6 @@ for (const [name, markup, selector, content] of [
   });
 }
 
-// Alpine morph, x-for and x-if share identity and cleanup expectations with server-rendered rows.
 for (const [name, order] of Object.entries({
   prepend: 'dabc',
   append: 'abcd',

@@ -31,7 +31,7 @@ npx playwright install chromium firefox webkit
 SIGMX_CROSS_BROWSER=1 npm run test:browser
 ```
 
-- The [browser scenario map](tests/browser/compat/README.md) connects the htmx and Alpine reference suites to Sigmx behavior. Run `SIGMX_CROSS_BROWSER=1 npm run test:browser -- compat/ --retries=0` for the shared scenarios.
+- The [browser scenario map](tests/browser/compat/README.md) lists Sigmx behaviors and the tests that cover them. Run `SIGMX_CROSS_BROWSER=1 npm run test:browser -- compat/ --retries=0` for the compatibility scenarios.
 - After building the docs site as in the [website CI job](.github/workflows/ci.yml), run `SIGMX_CROSS_BROWSER=1 npm run test:website -- --retries=0`. Python 3 serves the built Astro examples on loopback.
 - To run the same suite against Twig too, export `SIGMX_UI_FIXTURES=$(mktemp -d)` **before** building the site and keep it set for the test run. Follow the “Render Twig previews and check initial form values” step in CI between build and test. PHP renders each Twig template with the exact props used by Astro. The Twig projects serve the substituted preview from the temporary directory with the same built scripts and styles. This mode also exercises [multilingual inputs and form actions](tests/website/variants.json) in both templates without changing the published demos. Use `--project=twig-chromium` to isolate a failure.
 - `npm run test:browser -- bundles.spec` checks a shared reactive sequence against expected output in six builds. It covers an unmangled source build, both modular entries, both minified bundles and an automatically selected plugin set with precompiled expressions and no fallback.

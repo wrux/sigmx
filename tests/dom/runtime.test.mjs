@@ -18,14 +18,14 @@ test('parseAttr splits plugin, key and modifiers', () => {
 });
 
 test('a configurable attribute prefix, or several', async (t) => {
-  const hx = app(t, { prefix: 'hx-' });
-  hx.$.n = 5;
-  const el = await hx.render('<span hx-text="$n"></span><i data-text="$n"></i>');
+  const custom = app(t, { prefix: 'app-' });
+  custom.$.n = 5;
+  const el = await custom.render('<span app-text="$n"></span><i data-text="$n"></i>');
   assert.equal(el.textContent, '5');
   assert.equal(el.nextElementSibling.textContent, '', 'other prefixes are ignored');
-  const both = app(t, { prefix: ['data-', 'ds-'] });
+  const both = app(t, { prefix: ['data-', 'alt-'] });
   both.$.n = 7;
-  const el2 = await both.render('<span ds-text="$n"></span><i data-text="$n"></i>');
+  const el2 = await both.render('<span alt-text="$n"></span><i data-text="$n"></i>');
   assert.equal(el2.textContent, '7');
   assert.equal(el2.nextElementSibling.textContent, '7');
   assert.equal(both.sigmx.runtime.attr('on'), 'data-on', 'the first prefix is primary');

@@ -1,6 +1,5 @@
 import { expect, test } from './fixture.mjs';
 
-// htmx hx-boost, hx-replace-url, redirects, titles, fragments and independent partial updates.
 for (const [name, attrs, button, base = ''] of [
   ['dialog', 'method="dialog"', ''],
   ['dialog override', 'method="post"', 'formmethod="dialog"'],
@@ -95,7 +94,6 @@ test('an external script in a partial initializes once when identical HTML is re
   ]);
 });
 
-// Alpine x-data, x-model, $refs, persist and x-teleport.
 for (const event of ['change', 'blur']) {
   test(`a real ${event} commits the draft before a pointer submit`, async ({ page, mount }) => {
     await mount(

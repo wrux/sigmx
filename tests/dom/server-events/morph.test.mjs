@@ -136,9 +136,9 @@ test('an id that changes tag is recreated rather than kept', (t) => {
 });
 
 test('custom attribute names for ignore and preserve, and template contents', (t) => {
-  const a = mount(t, '<div><p hx-ignore-morph>old</p><template id="tpl"><i>old</i></template></div>');
-  morph(a, el('<div><p hx-ignore-morph>new</p><template id="tpl"><i>new</i></template></div>'), {
-    ignoreAttr: 'hx-ignore-morph',
+  const a = mount(t, '<div><p app-ignore-morph>old</p><template id="tpl"><i>old</i></template></div>');
+  morph(a, el('<div><p app-ignore-morph>new</p><template id="tpl"><i>new</i></template></div>'), {
+    ignoreAttr: 'app-ignore-morph',
   });
   assert.equal(a.querySelector('p').textContent, 'old');
   assert.equal(a.querySelector('template').innerHTML, '<i>new</i>');

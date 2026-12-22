@@ -14,7 +14,7 @@ test('server helpers are re-exported from sigmx/server', async () => {
 test('bootScript wires presets, plugin lists and options', () => {
   assert.match(bootScript(), /import \{ all as plugins \} from 'sigmx\/presets\/all'/);
   assert.match(
-    bootScript({ plugins: ['text', 'on'], prefix: 'hx-', expose: false }),
+    bootScript({ plugins: ['text', 'on'], prefix: 'app-', expose: false }),
     /import \{ text, on \} from 'sigmx\/plugins'/,
   );
   assert.doesNotMatch(bootScript({ expose: false }), /window\[/);

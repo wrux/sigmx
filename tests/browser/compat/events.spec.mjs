@@ -1,6 +1,5 @@
 import { expect, test } from './fixture.mjs';
 
-// Alpine x-on/$dispatch, htmx triggers and event filters. Sigmx filters are expressions.
 for (const [key, type] of [
   ['item-ready', 'item-ready'],
   ['item-ready__case.camel', 'itemReady'],

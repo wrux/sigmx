@@ -2,8 +2,7 @@ import { expect, test } from '@playwright/test';
 import { extractExpressions, generateTable } from '../../../dist/kernel/precompile.js';
 import { selectPlugins } from '../../../dist/kernel/scan.js';
 
-// Alpine's CSP suite tests a restricted interpreter. Sigmx supports trusted JS.
-// Test its actual guarantees under script-src 'self', with no runtime fallback.
+// Precompiled expressions must work under script-src 'self' without a runtime fallback.
 for (const [name, markup, expected] of [
   ['dotted model', '<input data-bind:user.name><output data-text="$user.name"></output>', '東京'],
   [

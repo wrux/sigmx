@@ -1,6 +1,5 @@
 import { expect, test } from './fixture.mjs';
 
-// Alpine x-bind, x-bind-class, x-bind-style, x-show and x-text.
 for (const [name, initial, next, before, after] of [
   ['title', '', null, '', null],
   ['data-rank2', 0, false, '0', null],
@@ -101,7 +100,7 @@ for (const tag of ['p', 'svg', 'output']) {
   });
 }
 
-// Alpine x-model, x-init, x-cloak and reset cases. The default event is input for inputs.
+// Input bindings listen for the input event by default.
 for (const [type, value, updated] of [
   ['text', '011', '012'],
   ['password', 'secret', 'changed'],

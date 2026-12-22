@@ -133,8 +133,8 @@ test('builtin metadata covers every plugin with export and registered names', ()
 test('mentions: directives by prefix, functions by @name(, handlers by string', () => {
   const text = builtinPlugins().find((p) => p.export === 'text');
   assert.equal(mentions('<b data-text="$n">', text, ['data-']), true);
-  assert.equal(mentions('<b hx-text="$n">', text, ['data-']), false);
-  assert.equal(mentions('<b hx-text="$n">', text, ['data-', 'hx-']), true);
+  assert.equal(mentions('<b app-text="$n">', text, ['data-']), false);
+  assert.equal(mentions('<b app-text="$n">', text, ['data-', 'app-']), true);
   assert.equal(mentions('<b data-textual="x">', text, ['data-']), false);
   assert.equal(mentions('<b data-text__once="x">', text, ['data-']), true);
   const post = builtinPlugins().find((p) => p.export === 'httpPost');

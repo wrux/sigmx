@@ -1,6 +1,6 @@
 import { expect, test } from './fixture.mjs';
 
-// Alpine UI radio, switch, listbox, disclosure and focus. Native inputs supply keyboard behaviour.
+// Use native inputs as the reference for keyboard behaviour.
 for (const [initial, disabled, key] of [
   [0, 1, 'ArrowRight'],
   [2, 0, 'ArrowRight'],

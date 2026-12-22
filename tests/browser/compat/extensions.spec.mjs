@@ -1,6 +1,6 @@
 import { expect, test } from './fixture.mjs';
 
-// Alpine x-ignore, deferred trees and mutation processing. Releasing data-ignore starts a fresh scan.
+// Removing data-ignore starts a fresh scan of the subtree.
 for (const change of ['append', 'edit', 'move', 'remove', 'nested']) {
   test(`ignored subtree handles ${change} while another subtree stays live`, async ({ page, mount }) => {
     await mount(

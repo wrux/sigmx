@@ -170,14 +170,14 @@ test('in dev, adding or removing a source file rebuilds the plugin modules and r
 
 test('scan CLI reads prefix, custom and always flags and writes an importable plugin list', (t) => {
   const root = project(t);
-  writeFileSync(join(root, 'home.html'), '<p hx-upper="$名前" hx-text="$名前"></p>');
+  writeFileSync(join(root, 'home.html'), '<p app-upper="$名前" app-text="$名前"></p>');
   writeFileSync(join(root, 'upper.ts'), "export const upper = attribute({name:'upper'})");
   const result = run(
     root,
     'scan',
     'home.html',
     '--prefix',
-    'hx-',
+    'app-',
     '--always',
     'signals',
     '--custom',

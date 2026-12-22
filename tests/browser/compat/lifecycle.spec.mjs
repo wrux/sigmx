@@ -1,6 +1,5 @@
 import { expect, test } from './fixture.mjs';
 
-// Alpine mutation, x-html, x-init, x-ignore, x-cloak, $refs and x-teleport.
 for (const mode of ['html', 'inner', 'replace', 'remove', 'ignore']) {
   test(`${mode} disposes nested listeners and effects once`, async ({ page, mount }) => {
     const tree =

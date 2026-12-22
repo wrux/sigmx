@@ -22,14 +22,14 @@ test('defaults inject the boot script on every page and add no vite plugins', ()
 });
 
 test('auto mode and precompile register vite plugins rooted at the project', () => {
-  const { injected, updates } = run({ plugins: 'auto', precompile: true, prefix: 'hx-' });
+  const { injected, updates } = run({ plugins: 'auto', precompile: true, prefix: 'app-' });
   assert.equal(updates.length, 1);
   const plugins = updates[0].vite.plugins;
   assert.equal(plugins.length, 2);
   for (const p of plugins) assert.match(p.name, /sigmx/);
   assert.match(injected[0].src, /virtual:sigmx-plugins/);
   assert.match(injected[0].src, /virtual:sigmx-expressions/);
-  assert.match(injected[0].src, /"hx-"/);
+  assert.match(injected[0].src, /"app-"/);
 });
 
 test('inject: false injects nothing; entrypoint injects an import instead', () => {

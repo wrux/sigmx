@@ -141,15 +141,15 @@ probe('runtime', 'text directive renders a signal and blanks null', async (h) =>
   assert.equal(el.querySelector('i').textContent, '');
 });
 probe('runtime', 'custom attribute prefix', async (h) => {
-  const { $ } = h.app({ prefix: 'hx-' });
+  const { $ } = h.app({ prefix: 'app-' });
   $.n = 5;
-  const el = await h.render('<span hx-text="$n"></span>');
+  const el = await h.render('<span app-text="$n"></span>');
   assert.equal(el.textContent, '5');
 });
 probe('runtime', 'several attribute prefixes at once', async (h) => {
-  const { $ } = h.app({ prefix: ['data-', 'ds-'] });
+  const { $ } = h.app({ prefix: ['data-', 'alt-'] });
   $.n = 7;
-  const el = await h.render('<div><span ds-text="$n"></span><i data-text="$n"></i></div>');
+  const el = await h.render('<div><span alt-text="$n"></span><i data-text="$n"></i></div>');
   assert.equal(el.textContent, '77');
 });
 probe('runtime', 'data-ignore skips a subtree', async (h) => {

@@ -3,7 +3,6 @@ import { expect, test } from './fixture.mjs';
 for (const shadow of [false, true]) {
   test.describe(shadow ? 'shadow trigger' : 'document trigger', () => {
     test.use({ shadow });
-    // htmx core/ajax, verbs, headers, hx-{get,post,put,patch,delete,vals,params}.
     for (const verb of ['get', 'post', 'put', 'patch', 'delete']) {
       for (const form of [false, true]) {
         test(`${verb} sends ${form ? 'successful controls' : 'public signals'} and activates the response`, async ({
@@ -97,7 +96,6 @@ for (const shadow of [false, true]) {
       });
     }
 
-    // htmx hx-swap, hx-target, hx-swap-oob.
     for (const [mode, expected] of [
       ['outer', 'ANZ'],
       ['replace', 'ANZ'],

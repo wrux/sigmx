@@ -1,7 +1,6 @@
 import { expect, test } from './fixture.mjs';
 
-// htmx hx-sync, hx-indicator, hx-disabled-elt and request events. A late body is
-// completed even for an aborted fetch so a stale result cannot pass unnoticed.
+// Complete the response body even after abort so a stale update cannot pass unnoticed.
 for (const shadow of [false, true]) {
   test.describe(shadow ? 'shadow requests' : 'document requests', () => {
     test.use({ shadow });

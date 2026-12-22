@@ -26,11 +26,11 @@ test('patch-signals merges JSON, honouring onlyIfMissing; anything else is never
 });
 
 test('a legacy event prefix is accepted when configured', (t) => {
-  const { sigmx, $ } = app(t, { eventPrefix: ['sigmx-', 'datastar-'] });
-  assert.equal(sigmx.runtime.handle('datastar-patch-signals', { signals: '{"x": 1}' }), true);
+  const { sigmx, $ } = app(t, { eventPrefix: ['sigmx-', 'legacy-'] });
+  assert.equal(sigmx.runtime.handle('legacy-patch-signals', { signals: '{"x": 1}' }), true);
   assert.equal($.x, 1);
   const strict = app(t);
-  assert.equal(strict.sigmx.runtime.handle('datastar-patch-signals', { signals: '{"x": 1}' }), false);
+  assert.equal(strict.sigmx.runtime.handle('legacy-patch-signals', { signals: '{"x": 1}' }), false);
 });
 
 test('dotted server updates preserve computed bindings and respect onlyIfMissing on parent paths', async (t) => {
