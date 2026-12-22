@@ -1,0 +1,74 @@
+name: Publish sigmx 1.0.0
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+concurrency: npm-release-1.0.0
+
+jobs:
+  pack:
+    if: github.ref == 'refs/heads/main' && github.repository == 'wrux/sigmx'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: f12bf44ed953b62ea929df07d2f87d846ee189b4
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test and pack the three release tarballs
+        run: |
+          npm ci
+          npm run check
+          npm test
+          mkdir packages
+          npm pack --pack-destination packages
+          for sdk in astro hono; do
+            (cd "sdks/$sdk" && npm ci && npm test && npm pack --pack-destination ../../packages)
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-packages
+          path: packages/*.tgz
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: pack
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --global npm@11.6.2 --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-packages
+      - name: Publish core, Astro and Hono in order
+        run: |
+          for name in sigmx @sigmx/astro @sigmx/hono; do
+            file="${name#@}"
+            file="./${file//\//-}-1.0.0.tgz"
+            tar -xOf "$file" package/package.json |
+              jq -e --arg name "$name" '.name == $name and .version == "1.0.0"'
+            versions=$(npm view "$name" versions --json --prefer-online)
+            if ! jq -e 'index("1.0.0") != null' <<< "$versions" >/dev/null; then
+              npm publish "$file" --ignore-scripts --access public --tag latest
+            fi
+            # On retries, verify even previously published tarballs before continuing.
+            for attempt in {1..6}; do
+              if npm view "$name@latest" dist.shasum --prefer-online | grep -Fx "$(sha1sum "$file" | cut -d' ' -f1)"; then
+                break
+              fi
+              if [[ "$attempt" == 6 ]]; then exit 1; fi
+              sleep 10
+            done
+          done
